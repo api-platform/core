@@ -13,11 +13,13 @@ declare(strict_types=1);
 
 namespace ApiPlatform\State\Provider;
 
+use ApiPlatform\Metadata\CollectionOperationInterface;
 use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Parameter;
 use ApiPlatform\State\Exception\ParameterNotSupportedException;
 use ApiPlatform\State\Exception\ProviderNotFoundException;
+use ApiPlatform\State\Pagination\PaginationOptions;
 use ApiPlatform\State\ParameterNotFound;
 use ApiPlatform\State\ParameterProvider\ReadLinkParameterProvider;
 use ApiPlatform\State\ProviderInterface;
@@ -37,7 +39,7 @@ final class ParameterProvider implements ProviderInterface, StopwatchAwareInterf
     use ParameterParserTrait;
     use StopwatchAwareTrait;
 
-    public function __construct(private readonly ?ProviderInterface $decorated = null, private readonly ?ContainerInterface $locator = null)
+    public function __construct(private readonly ?ProviderInterface $decorated = null, private readonly ?ContainerInterface $locator = null, private readonly ?PaginationOptions $paginationOptions = null)
     {
     }
 
@@ -64,6 +66,10 @@ final class ParameterProvider implements ProviderInterface, StopwatchAwareInterf
             $keys = [];
             foreach ($parameters as $parameter) {
                 $keys[] = $parameter->getKey();
+            }
+
+            if ($operation instanceof CollectionOperationInterface) {
+                $keys = [...$keys, ...$this->getPaginationParameterNames($operation)];
             }
 
             foreach (array_keys($request->attributes->get('_api_query_parameters')) as $key) {
@@ -101,6 +107,36 @@ final class ParameterProvider implements ProviderInterface, StopwatchAwareInterf
         $this->stopwatch?->stop('api_platform.provider.parameter');
 
         return $this->decorated?->provide($operation, $uriVariables, $context);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function getPaginationParameterNames(CollectionOperationInterface&HttpOperation $operation): array
+    {
+        if (!$this->paginationOptions) {
+            return [];
+        }
+
+        $names = [];
+
+        if ($operation->getPaginationEnabled() ?? $this->paginationOptions->isPaginationEnabled()) {
+            $names[] = $this->paginationOptions->getPaginationPageParameterName();
+
+            if ($operation->getPaginationClientItemsPerPage() ?? $this->paginationOptions->getClientItemsPerPage()) {
+                $names[] = $this->paginationOptions->getItemsPerPageParameterName();
+            }
+        }
+
+        if ($operation->getPaginationClientEnabled() ?? $this->paginationOptions->isPaginationClientEnabled()) {
+            $names[] = $this->paginationOptions->getPaginationClientEnabledParameterName();
+        }
+
+        if ($operation->getPaginationClientPartial() ?? $this->paginationOptions->isClientPartialPaginationEnabled()) {
+            $names[] = $this->paginationOptions->getPartialPaginationParameterName();
+        }
+
+        return $names;
     }
 
     /**
