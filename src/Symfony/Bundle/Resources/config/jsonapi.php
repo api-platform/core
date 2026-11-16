@@ -82,7 +82,8 @@ return static function (ContainerConfigurator $container) {
             service('api_platform.serializer.operation_resource_resolver'),
             service('api_platform.api.identifiers_extractor'),
         ])
-        ->tag('serializer.normalizer', ['priority' => -890]);
+        ->tag('serializer.normalizer', ['priority' => -890])
+        ->tag('kernel.reset', ['method' => '?reset']);
 
     $services->set('api_platform.jsonapi.normalizer.object', ObjectNormalizer::class)
         ->args([

@@ -258,6 +258,12 @@ final class ItemNormalizer extends AbstractItemNormalizer
         );
     }
 
+    public function reset(): void
+    {
+        parent::reset();
+        $this->componentsCache = [];
+    }
+
     /**
      * {@inheritdoc}
      */
