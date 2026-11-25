@@ -19,6 +19,7 @@ API Platform 5.1 contains every change shipped in the v5.0.x releases, plus the 
 * Laravel: `api-platform.swagger_ui.extra_configuration` merges options into the Swagger UI configuration object. It is commented out in the published configuration ([#8890](https://github.com/api-platform/core/pull/8890)).
 * Swagger UI: scripts running before the `load` event can push plugins to `window.apiPlatformSwaggerUiPlugins`, and Laravel includes the optional `api-platform::swagger-ui-stylesheet` and `api-platform::swagger-ui-javascript` views when they exist ([#8891](https://github.com/api-platform/core/pull/8891)).
 * HTTP cache: when `http_cache.invalidation` and `doctrine_mongodb_odm` are enabled, a purge listener for Doctrine MongoDB ODM is registered, as the ORM one already was ([#8733](https://github.com/api-platform/core/pull/8733)).
+* The new `ApiPlatform\Metadata\UriVariablesFromIriInterface::getUriVariablesFromIri()` returns the URI variables (identifiers) of the item an IRI references without calling the state provider. The Symfony and Laravel IRI converters implement it; `IriConverterInterface` is unchanged ([#8841](https://github.com/api-platform/core/pull/8841)).
 
 ### Breaking changes
 
