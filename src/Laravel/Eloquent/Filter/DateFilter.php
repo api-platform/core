@@ -101,8 +101,12 @@ final class DateFilter implements FilterInterface, JsonSchemaFilterInterface, Op
         ];
     }
 
-    private function getDateTime(string $value): ?\DateTimeImmutable
+    private function getDateTime(mixed $value): ?\DateTimeImmutable
     {
+        if (!\is_string($value)) {
+            return null;
+        }
+
         try {
             return new \DateTimeImmutable($value);
         } catch (\DateMalformedStringException|\Exception) {
