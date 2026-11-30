@@ -81,6 +81,7 @@ use Workbench\App\Http\Requests\BookFormRequest;
     property: 'name'
 )]
 #[QueryParameter(key: 'properties', filter: PropertyFilter::class)]
+#[QueryParameter(key: 'authorOrder[:property]', filter: OrderFilter::class, properties: ['author.name', 'author.id'])]
 #[QueryParameter(key: 'published', filter: BooleanFilter::class, nativeType: new BuiltinType(TypeIdentifier::BOOL))]
 class Book extends Model
 {

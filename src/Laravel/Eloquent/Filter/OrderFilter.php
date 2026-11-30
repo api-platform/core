@@ -63,6 +63,8 @@ final class OrderFilter implements FilterInterface, JsonSchemaFilterInterface, O
         $leafProperty = $nestedInfo['leaf_property'];
 
         $currentModel = $builder->getModel();
+        $currentAlias = $currentModel->getTable();
+        $joinedTables = array_map(static fn ($join) => $join->table, $builder->getQuery()->joins ?? []);
         foreach ($relationSegments as $i => $segment) {
             if (!method_exists($currentModel, $segment)) {
                 return $builder;
@@ -70,33 +72,35 @@ final class OrderFilter implements FilterInterface, JsonSchemaFilterInterface, O
 
             $relation = $currentModel->{$segment}();
             $relatedTable = $relation->getRelated()->getTable();
+            // Alias the join by relation path: ordering on several properties of the same relation,
+            // or on a self-referencing relation, must not join the same table twice under the same name.
+            $alias = $relatedTable.'_'.implode('_', \array_slice($relationSegments, 0, $i + 1));
+            $joinTable = $relatedTable.' as '.$alias;
 
             if ($relation instanceof BelongsTo) {
-                $builder->leftJoin(
-                    $relatedTable,
-                    $currentModel->getTable().'.'.$relation->getForeignKeyName(),
-                    '=',
-                    $relatedTable.'.'.$relation->getOwnerKeyName()
-                );
+                $first = $currentAlias.'.'.$relation->getForeignKeyName();
+                $second = $alias.'.'.$relation->getOwnerKeyName();
             } elseif ($relation instanceof HasOneOrMany) {
-                $builder->leftJoin(
-                    $relatedTable,
-                    $currentModel->getTable().'.'.$relation->getLocalKeyName(),
-                    '=',
-                    $relatedTable.'.'.$relation->getForeignKeyName()
-                );
+                $first = $currentAlias.'.'.$relation->getLocalKeyName();
+                $second = $alias.'.'.$relation->getForeignKeyName();
             } else {
                 return $builder;
+            }
+
+            if (!\in_array($joinTable, $joinedTables, true)) {
+                $builder->leftJoin($joinTable, $first, '=', $second);
+                $joinedTables[] = $joinTable;
             }
 
             $nextClass = $relationClasses[$i + 1] ?? null;
             /** @var Model $currentModel */
             $currentModel = $nextClass ? new $nextClass() : $relation->getRelated();
+            $currentAlias = $alias;
         }
 
         $builder->select($builder->getModel()->getTable().'.*');
 
-        return $builder->orderBy($currentModel->getTable().'.'.$leafProperty, $direction);
+        return $builder->orderBy($currentAlias.'.'.$leafProperty, $direction);
     }
 
     /**
