@@ -81,7 +81,7 @@ final class DateFilter implements FilterInterface, JsonSchemaFilterInterface, Op
      */
     public function getSchema(Parameter $parameter): array
     {
-        return ['type' => 'date'];
+        return ['type' => 'string', 'format' => 'date'];
     }
 
     /**
