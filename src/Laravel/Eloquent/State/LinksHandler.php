@@ -153,12 +153,20 @@ final class LinksHandler implements LinksHandlerInterface
             }
 
             if ($relation instanceof BelongsTo) {
-                return $builder->getModel()
-                    ->join(
-                        $relation->getParent()->getTable(),
-                        $relation->getParent()->getQualifiedKeyName(),
-                        $identifier
-                    );
+                $child = $relation->getParent();
+                $model = $builder->getModel();
+
+                $builder = $builder
+                    ->join($child->getTable(), $relation->getQualifiedForeignKeyName(), '=', $relation->getQualifiedOwnerKeyName())
+                    ->where($child->qualifyColumn($identifierField), $identifier)
+                    ->select($model->qualifyColumn('*'));
+
+                // The child identifier is read back by the IdentifiersExtractor to build the IRI.
+                if ($identifierField !== $model->getKeyName()) {
+                    $builder->addSelect($child->qualifyColumn($identifierField));
+                }
+
+                return $builder;
             }
 
             if ($relation instanceof HasOneOrMany || $relation instanceof BelongsToMany) {
