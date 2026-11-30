@@ -35,6 +35,11 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class LinksHandler implements LinksHandlerInterface
 {
+    /**
+     * Prefix of the column alias carrying the identifier of the child model when a BelongsTo link is followed.
+     */
+    public const LINK_IDENTIFIER_ALIAS_PREFIX = 'api_platform_link_';
+
     public function __construct(
         private readonly Application $application,
         private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory,
@@ -156,17 +161,13 @@ final class LinksHandler implements LinksHandlerInterface
                 $child = $relation->getParent();
                 $model = $builder->getModel();
 
-                $builder = $builder
+                return $builder
                     ->join($child->getTable(), $relation->getQualifiedForeignKeyName(), '=', $relation->getQualifiedOwnerKeyName())
                     ->where($child->qualifyColumn($identifierField), $identifier)
-                    ->select($model->qualifyColumn('*'));
-
-                // The child identifier is read back by the IdentifiersExtractor to build the IRI.
-                if ($identifierField !== $model->getKeyName()) {
-                    $builder->addSelect($child->qualifyColumn($identifierField));
-                }
-
-                return $builder;
+                    ->select($model->qualifyColumn('*'))
+                    // The child identifier is read back by the IdentifiersExtractor to build the IRI. It is aliased
+                    // as it may share its name with a column of the related model (both are often called "id").
+                    ->addSelect($child->qualifyColumn($identifierField).' as '.self::LINK_IDENTIFIER_ALIAS_PREFIX.$identifierField);
             }
 
             if ($relation instanceof HasOneOrMany || $relation instanceof BelongsToMany) {

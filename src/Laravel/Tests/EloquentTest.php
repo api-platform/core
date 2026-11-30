@@ -23,6 +23,8 @@ use Orchestra\Testbench\TestCase;
 use Workbench\App\Http\Requests\StoreSlotRequest;
 use Workbench\App\Models\GrandSon;
 use Workbench\App\Models\PostWithMorphMany;
+use Workbench\App\Models\Pupil;
+use Workbench\App\Models\Teacher;
 use Workbench\Database\Factories\AreaFactory;
 use Workbench\Database\Factories\AuthorFactory;
 use Workbench\Database\Factories\AuthorWithGroupFactory;
@@ -525,6 +527,20 @@ class EloquentTest extends TestCase
         $this->assertSame($grandFather->getKey(), $json['idGrandFather']);
         $this->assertSame($grandFather->getAttribute('name'), $json['name']);
         $this->assertSame(['/api/grand_sons/3'], $json['sons']);
+    }
+
+    public function testBelongsToKeepsTheChildIdentifierWhenBothKeysAreNamedId(): void
+    {
+        $first = Teacher::create(['name' => 'first']);
+        $second = Teacher::create(['name' => 'second']);
+        Pupil::create(['name' => 'a', 'teacher_id' => $second->getKey()]);
+        Pupil::create(['name' => 'b', 'teacher_id' => $first->getKey()]);
+
+        $res = $this->get('/api/pupils/1/teacher', ['Accept' => ['application/ld+json']]);
+        $res->assertOk();
+        $json = $res->json();
+        $this->assertSame('/api/pupils/1/teacher', $json['@id']);
+        $this->assertSame('second', $json['name']);
     }
 
     public function testHasMany(): void
