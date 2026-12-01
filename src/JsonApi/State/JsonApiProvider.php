@@ -14,12 +14,14 @@ declare(strict_types=1);
 namespace ApiPlatform\JsonApi\State;
 
 use ApiPlatform\JsonApi\Util\ResourceLinkageResolver;
+use ApiPlatform\Metadata\Error;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\State\ProviderInterface;
 use ApiPlatform\State\Util\RequestParser;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 final class JsonApiProvider implements ProviderInterface
 {
@@ -43,6 +45,11 @@ final class JsonApiProvider implements ProviderInterface
 
         $filters = $request->attributes->get('_api_filters', []);
         $queryParameters = $request->query->all();
+
+        if (!$operation instanceof Error && isset($queryParameters['include']) && !\is_string($queryParameters['include'])) {
+            throw new BadRequestHttpException('The "include" query parameter must be a comma-separated string.');
+        }
+
         $orderParameter = $queryParameters['sort'] ?? null;
 
         if (
