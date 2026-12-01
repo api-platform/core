@@ -32,6 +32,7 @@ use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\Util\ResourceClassInfoTrait;
+use ApiPlatform\Metadata\Util\TypeHelper;
 use ApiPlatform\OpenApi\Model\Parameter as OpenApiParameter;
 use ApiPlatform\Serializer\Filter\FilterInterface as SerializerFilterInterface;
 use ApiPlatform\State\Parameter\ValueCaster;
@@ -356,7 +357,7 @@ final class ParameterResourceMetadataCollectionFactory implements ResourceMetada
                 }
             }
 
-            if (null === $parameter->getCastFn() && ($nativeType = $parameter->getNativeType()) && ValueCaster::resolveEnumType($nativeType)) {
+            if (null === $parameter->getCastFn() && ($nativeType = $parameter->getNativeType()) && TypeHelper::resolveEnumType($nativeType)) {
                 $parameter = $parameter->withCastFn([ValueCaster::class, 'toBackedEnum']);
                 if (null === $parameter->getCastToNativeType()) {
                     $parameter = $parameter->withCastToNativeType(true);
@@ -406,7 +407,7 @@ final class ParameterResourceMetadataCollectionFactory implements ResourceMetada
 
     private function addNativeTypeSchema(Parameter $parameter): Parameter
     {
-        if (!($nativeType = $parameter->getNativeType()) || !($enumType = ValueCaster::resolveEnumType($nativeType))) {
+        if (!($nativeType = $parameter->getNativeType()) || !($enumType = TypeHelper::resolveEnumType($nativeType))) {
             return $parameter;
         }
 

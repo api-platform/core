@@ -14,8 +14,8 @@ declare(strict_types=1);
 namespace ApiPlatform\Validator\Util;
 
 use ApiPlatform\Metadata\Parameter;
+use ApiPlatform\Metadata\Util\TypeHelper;
 use ApiPlatform\OpenApi\Model\Parameter as OpenApiParameter;
-use ApiPlatform\State\Parameter\ValueCaster;
 use Symfony\Component\TypeInfo\Type\BackedEnumType;
 use Symfony\Component\TypeInfo\Type\CollectionType;
 use Symfony\Component\TypeInfo\Type\UnionType;
@@ -101,7 +101,7 @@ trait ParameterValidationConstraints
         }
 
         $nativeType = $parameter->getNativeType();
-        $enumType = $nativeType && $parameter->getCastToNativeType() ? ValueCaster::resolveEnumType($nativeType) : null;
+        $enumType = $nativeType && $parameter->getCastToNativeType() ? TypeHelper::resolveEnumType($nativeType) : null;
         $castsToEnum = $enumType instanceof BackedEnumType;
 
         if ($castsToEnum) {

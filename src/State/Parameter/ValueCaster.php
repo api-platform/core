@@ -14,12 +14,8 @@ declare(strict_types=1);
 namespace ApiPlatform\State\Parameter;
 
 use ApiPlatform\Metadata\Parameter;
-use Symfony\Component\TypeInfo\Type;
+use ApiPlatform\Metadata\Util\TypeHelper;
 use Symfony\Component\TypeInfo\Type\BackedEnumType;
-use Symfony\Component\TypeInfo\Type\CollectionType;
-use Symfony\Component\TypeInfo\Type\EnumType;
-use Symfony\Component\TypeInfo\Type\NullableType;
-use Symfony\Component\TypeInfo\Type\UnionType;
 use Symfony\Component\TypeInfo\TypeIdentifier;
 
 /**
@@ -84,7 +80,7 @@ final class ValueCaster
 
     public static function toBackedEnum(mixed $v, ?Parameter $parameter = null): mixed
     {
-        $type = null !== $parameter?->getNativeType() ? self::resolveEnumType($parameter->getNativeType()) : null;
+        $type = null !== $parameter?->getNativeType() ? TypeHelper::resolveEnumType($parameter->getNativeType()) : null;
         if (!$type instanceof BackedEnumType || (!\is_string($v) && !\is_int($v))) {
             return $v;
         }
@@ -100,30 +96,5 @@ final class ValueCaster
         $class = $type->getClassName();
 
         return $class::tryFrom($value) ?? $v;
-    }
-
-    public static function resolveEnumType(Type $type): ?EnumType
-    {
-        if ($type instanceof EnumType) {
-            return $type;
-        }
-
-        if ($type instanceof CollectionType) {
-            return self::resolveEnumType($type->getCollectionValueType());
-        }
-
-        if ($type instanceof NullableType) {
-            return self::resolveEnumType($type->getWrappedType());
-        }
-
-        if ($type instanceof UnionType) {
-            foreach ($type->getTypes() as $t) {
-                if ($enum = self::resolveEnumType($t)) {
-                    return $enum;
-                }
-            }
-        }
-
-        return null;
     }
 }

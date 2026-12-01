@@ -19,7 +19,6 @@ use ApiPlatform\Metadata\FilterInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\Util\TypeHelper;
-use ApiPlatform\State\Parameter\ValueCaster;
 use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 use Symfony\Component\TypeInfo\Type\BackedEnumType;
 
@@ -231,7 +230,7 @@ final class UpgradeApiFilterResolver
             return null;
         }
 
-        $enumType = null !== $type ? ValueCaster::resolveEnumType($type) : null;
+        $enumType = null !== $type ? TypeHelper::resolveEnumType($type) : null;
 
         return $enumType instanceof BackedEnumType ? $enumType->getClassName() : null;
     }
