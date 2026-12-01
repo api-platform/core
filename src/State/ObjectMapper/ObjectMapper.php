@@ -17,19 +17,7 @@ use ApiPlatform\Metadata\Exception\RuntimeException;
 use Symfony\Component\ObjectMapper\ObjectMapperAwareInterface;
 use Symfony\Component\ObjectMapper\ObjectMapperInterface;
 
-if (false === interface_exists(ObjectMapperAwareInterface::class)) {
-    final class ObjectMapper implements ObjectMapperInterface
-    {
-        public function __construct(private ObjectMapperInterface $decorated)
-        {
-        }
-
-        public function map(object $source, object|string|null $target = null): object
-        {
-            return $this->decorated->map($source, $target);
-        }
-    }
-} else {
+if (interface_exists(ObjectMapperAwareInterface::class)) {
     final class ObjectMapper implements ObjectMapperInterface, ObjectMapperAwareInterface
     {
         public function __construct(private ObjectMapperInterface $decorated)
@@ -55,6 +43,18 @@ if (false === interface_exists(ObjectMapperAwareInterface::class)) {
             $s->decorated = $s->decorated->withObjectMapper($objectMapper);
 
             return $s;
+        }
+    }
+} else {
+    final class ObjectMapper implements ObjectMapperInterface
+    {
+        public function __construct(private ObjectMapperInterface $decorated)
+        {
+        }
+
+        public function map(object $source, object|string|null $target = null): object
+        {
+            return $this->decorated->map($source, $target);
         }
     }
 }
