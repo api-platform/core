@@ -64,7 +64,10 @@ final class OrderFilter implements FilterInterface, JsonSchemaFilterInterface, O
 
         $currentModel = $builder->getModel();
         $currentAlias = $currentModel->getTable();
-        $joinedTables = array_map(static fn ($join) => $join->table, $builder->getQuery()->joins ?? []);
+        $joinedTables = [];
+        foreach ($builder->getQuery()->joins ?? [] as $join) {
+            $joinedTables[$join->table] = true;
+        }
         foreach ($relationSegments as $i => $segment) {
             if (!method_exists($currentModel, $segment)) {
                 return $builder;
@@ -72,8 +75,6 @@ final class OrderFilter implements FilterInterface, JsonSchemaFilterInterface, O
 
             $relation = $currentModel->{$segment}();
             $relatedTable = $relation->getRelated()->getTable();
-            // Alias the join by relation path: ordering on several properties of the same relation,
-            // or on a self-referencing relation, must not join the same table twice under the same name.
             $alias = $relatedTable.'_'.implode('_', \array_slice($relationSegments, 0, $i + 1));
             $joinTable = $relatedTable.' as '.$alias;
 
@@ -87,9 +88,9 @@ final class OrderFilter implements FilterInterface, JsonSchemaFilterInterface, O
                 return $builder;
             }
 
-            if (!\in_array($joinTable, $joinedTables, true)) {
+            if (!isset($joinedTables[$joinTable])) {
                 $builder->leftJoin($joinTable, $first, '=', $second);
-                $joinedTables[] = $joinTable;
+                $joinedTables[$joinTable] = true;
             }
 
             $nextClass = $relationClasses[$i + 1] ?? null;
