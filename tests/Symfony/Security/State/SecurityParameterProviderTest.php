@@ -56,8 +56,7 @@ final class SecurityParameterProviderTest extends TestCase
 
     public function testGraphQlDoesNotExposeTheDecisionReason(): void
     {
-        $parameter = new QueryParameter(key: 'parentId', security: 'is_granted("VIEW")', extraProperties: ['resource_class' => \stdClass::class]);
-        $parameter->setValue(1);
+        $parameter = (new QueryParameter(key: 'parentId', security: 'is_granted("VIEW")', extraProperties: ['resource_class' => \stdClass::class]))->withValue(1);
         $operation = new QueryCollection(class: \stdClass::class, parameters: new Parameters(['parentId' => $parameter]));
         $decorated = $this->createStub(ProviderInterface::class);
         $decorated->method('provide')->willReturn([]);
