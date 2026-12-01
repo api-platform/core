@@ -319,6 +319,15 @@ class JsonApiTest extends TestCase
         $this->assertStringContainsString('select * from "books" limit 1 offset 1', $q);
     }
 
+    public function testIncludeAsArrayIsIgnored(): void
+    {
+        BookFactory::new()->has(AuthorFactory::new())->count(2)->create();
+
+        $response = $this->get('/api/books?include[]=author', headers: ['accept' => 'application/vnd.api+json']);
+        $response->assertOk();
+        $this->assertArrayNotHasKey('included', $response->json());
+    }
+
     public function testSparseFieldset(): void
     {
         BookFactory::new()->has(AuthorFactory::new())->count(10)->create();

@@ -53,7 +53,7 @@ final class JsonApiProvider implements ProviderInterface
 
         $includeParameter = $queryParameters['include'] ?? null;
 
-        if ($includeParameter) {
+        if (\is_string($includeParameter) && '' !== $includeParameter) {
             $request->attributes->set('_api_included', explode(',', $includeParameter));
         }
 
