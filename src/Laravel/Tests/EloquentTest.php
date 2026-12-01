@@ -235,6 +235,15 @@ class EloquentTest extends TestCase
         $this->assertSame(10, $response->json()['totalItems']);
     }
 
+    public function testDateFilterIncludeNullIgnoresNonStringValue(): void
+    {
+        BookFactory::new()->has(AuthorFactory::new())->count(10)->create();
+
+        $response = $this->get('/api/books?publicationDateWithNulls[gt][]=2024-01-01', ['Accept' => ['application/ld+json']]);
+        $response->assertOk();
+        $this->assertSame(10, $response->json()['totalItems']);
+    }
+
     public function testDateFilterLowerThanEqual(): void
     {
         BookFactory::new()->has(AuthorFactory::new())->count(10)->create();
