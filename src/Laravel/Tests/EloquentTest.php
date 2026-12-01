@@ -21,6 +21,7 @@ use Illuminate\Support\Str;
 use Orchestra\Testbench\Concerns\WithWorkbench;
 use Orchestra\Testbench\TestCase;
 use Workbench\App\Http\Requests\StoreSlotRequest;
+use Workbench\App\Models\Book;
 use Workbench\App\Models\PostWithMorphMany;
 use Workbench\Database\Factories\AreaFactory;
 use Workbench\Database\Factories\AuthorFactory;
@@ -322,6 +323,20 @@ class EloquentTest extends TestCase
         BookFactory::new()->has(AuthorFactory::new())->count(10)->create();
         $res = $this->get('/api/authors?order[id]=desc', ['Accept' => ['application/ld+json']])->json();
         $this->assertSame($res['member'][0]['id'], 10);
+    }
+
+    public function testOrderFilterOnSeveralPropertiesOfTheSameRelation(): void
+    {
+        BookFactory::new()->has(AuthorFactory::new())->count(3)->create();
+
+        $res = $this->get('/api/books?authorOrder[author.name]=asc&authorOrder[author.id]=desc', ['Accept' => ['application/ld+json']]);
+        $res->assertOk();
+        $this->assertSame(3, $res->json()['totalItems']);
+
+        $expected = Book::query()->get()
+            ->sortBy(static fn (Book $book) => $book->author()->firstOrFail()->getAttribute('name'))
+            ->pluck('id')->values()->all();
+        $this->assertSame($expected, array_column($res->json()['member'], 'id'));
     }
 
     public function testOrFilter(): void
