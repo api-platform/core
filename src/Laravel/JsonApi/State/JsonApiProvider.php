@@ -15,6 +15,7 @@ namespace ApiPlatform\Laravel\JsonApi\State;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 /**
  * This is a copy of ApiPlatform\JsonApi\State\JsonApiProvider without the support of sort,filter and fields as these should be implemented using QueryParameters and specific Filters.
@@ -53,7 +54,11 @@ final class JsonApiProvider implements ProviderInterface
 
         $includeParameter = $queryParameters['include'] ?? null;
 
-        if ($includeParameter) {
+        if (null !== $includeParameter && !\is_string($includeParameter)) {
+            throw new BadRequestHttpException('The "include" query parameter must be a comma-separated string.');
+        }
+
+        if (\is_string($includeParameter) && '' !== $includeParameter) {
             $request->attributes->set('_api_included', explode(',', $includeParameter));
         }
 

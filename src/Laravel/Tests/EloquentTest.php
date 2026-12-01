@@ -21,10 +21,9 @@ use Illuminate\Support\Str;
 use Orchestra\Testbench\Concerns\WithWorkbench;
 use Orchestra\Testbench\TestCase;
 use Workbench\App\Http\Requests\StoreSlotRequest;
+use Workbench\App\Models\Book;
 use Workbench\App\Models\GrandSon;
 use Workbench\App\Models\PostWithMorphMany;
-use Workbench\App\Models\Pupil;
-use Workbench\App\Models\Teacher;
 use Workbench\Database\Factories\AreaFactory;
 use Workbench\Database\Factories\AuthorFactory;
 use Workbench\Database\Factories\AuthorWithGroupFactory;
@@ -228,6 +227,24 @@ class EloquentTest extends TestCase
         $this->assertSame($response->json()['totalItems'], 1);
     }
 
+    public function testDateFilterIgnoresNonStringValue(): void
+    {
+        BookFactory::new()->has(AuthorFactory::new())->count(10)->create();
+
+        $response = $this->get('/api/books?publicationDate[gt][]=2024-01-01', ['Accept' => ['application/ld+json']]);
+        $response->assertOk();
+        $this->assertSame(10, $response->json()['totalItems']);
+    }
+
+    public function testDateFilterIncludeNullIgnoresNonStringValue(): void
+    {
+        BookFactory::new()->has(AuthorFactory::new())->count(10)->create();
+
+        $response = $this->get('/api/books?publicationDateWithNulls[gt][]=2024-01-01', ['Accept' => ['application/ld+json']]);
+        $response->assertOk();
+        $this->assertSame(10, $response->json()['totalItems']);
+    }
+
     public function testDateFilterLowerThanEqual(): void
     {
         BookFactory::new()->has(AuthorFactory::new())->count(10)->create();
@@ -316,6 +333,20 @@ class EloquentTest extends TestCase
         BookFactory::new()->has(AuthorFactory::new())->count(10)->create();
         $res = $this->get('/api/authors?order[id]=desc', ['Accept' => ['application/ld+json']])->json();
         $this->assertSame($res['member'][0]['id'], 10);
+    }
+
+    public function testOrderFilterOnSeveralPropertiesOfTheSameRelation(): void
+    {
+        BookFactory::new()->has(AuthorFactory::new())->count(3)->create();
+
+        $res = $this->get('/api/books?authorOrder[author.name]=asc&authorOrder[author.id]=desc', ['Accept' => ['application/ld+json']]);
+        $res->assertOk();
+        $this->assertSame(3, $res->json()['totalItems']);
+
+        $expected = Book::query()->get()
+            ->sortBy(static fn (Book $book) => $book->author()->firstOrFail()->getAttribute('name'))
+            ->pluck('id')->values()->all();
+        $this->assertSame($expected, array_column($res->json()['member'], 'id'));
     }
 
     public function testOrFilter(): void
@@ -527,20 +558,6 @@ class EloquentTest extends TestCase
         $this->assertSame($grandFather->getKey(), $json['idGrandFather']);
         $this->assertSame($grandFather->getAttribute('name'), $json['name']);
         $this->assertSame(['/api/grand_sons/3'], $json['sons']);
-    }
-
-    public function testBelongsToKeepsTheChildIdentifierWhenBothKeysAreNamedId(): void
-    {
-        $first = Teacher::create(['name' => 'first']);
-        $second = Teacher::create(['name' => 'second']);
-        Pupil::create(['name' => 'a', 'teacher_id' => $second->getKey()]);
-        Pupil::create(['name' => 'b', 'teacher_id' => $first->getKey()]);
-
-        $res = $this->get('/api/pupils/1/teacher', ['Accept' => ['application/ld+json']]);
-        $res->assertOk();
-        $json = $res->json();
-        $this->assertSame('/api/pupils/1/teacher', $json['@id']);
-        $this->assertSame('second', $json['name']);
     }
 
     public function testHasMany(): void

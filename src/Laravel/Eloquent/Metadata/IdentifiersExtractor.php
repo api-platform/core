@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Laravel\Eloquent\Metadata;
 
-use ApiPlatform\Laravel\Eloquent\State\LinksHandler;
 use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\IdentifiersExtractorInterface;
 use ApiPlatform\Metadata\Link;
@@ -37,6 +36,14 @@ final class IdentifiersExtractor implements IdentifiersExtractorInterface
         $identifiers = [];
         foreach ($operation->getUriVariables() ?? [] as $link) {
             $parameterName = $link->getParameterName();
+
+            // The item is reached through a property of the link's class, which holds the identifier
+            if ($link->getFromProperty() && !is_a($item, $link->getFromClass(), true) && isset($context['uri_variables'][$parameterName])) {
+                $identifiers[$parameterName] = $context['uri_variables'][$parameterName];
+
+                continue;
+            }
+
             $identifiers[$parameterName] = $this->getIdentifierValue($item, $link);
         }
 
@@ -45,14 +52,6 @@ final class IdentifiersExtractor implements IdentifiersExtractorInterface
 
     private function getIdentifierValue(object $item, Link $link): mixed
     {
-        if ($item instanceof Model && $link->getFromProperty() && null !== ($identifier = $link->getIdentifiers()[0] ?? null)) {
-            $alias = LinksHandler::LINK_IDENTIFIER_ALIAS_PREFIX.$identifier;
-
-            if (\array_key_exists($alias, $item->getAttributes())) {
-                return $item->getAttributes()[$alias];
-            }
-        }
-
         if (is_a($item, $link->getFromClass(), true)) {
             return $this->getEloquentProperty($item, $link->getIdentifiers()[0]);
         }

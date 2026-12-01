@@ -602,6 +602,13 @@ final class RelatedResourcesInclusionTest extends ApiTestCase
         $manager->flush();
     }
 
+    public function testIncludeAsArrayReturnsBadRequest(): void
+    {
+        self::createClient()->request('GET', '/dummy_properties/1?include[]=group', ['headers' => ['Accept' => 'application/vnd.api+json']]);
+
+        $this->assertResponseStatusCodeSame(400);
+    }
+
     private function seedRelatedOwningDummyOneToOne(): void
     {
         $manager = $this->getManager();
