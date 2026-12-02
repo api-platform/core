@@ -37,7 +37,6 @@ final class IdentifiersExtractor implements IdentifiersExtractorInterface
         foreach ($operation->getUriVariables() ?? [] as $link) {
             $parameterName = $link->getParameterName();
 
-            // The item is reached through a property of the link's class, which holds the identifier
             if ($link->getFromProperty() && !is_a($item, $link->getFromClass(), true) && isset($context['uri_variables'][$parameterName])) {
                 $identifiers[$parameterName] = $context['uri_variables'][$parameterName];
 
