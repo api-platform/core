@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace ApiPlatform\Laravel\Metadata;
 
 use ApiPlatform\Metadata\Parameter;
-use ApiPlatform\Metadata\Parameters;
+use ApiPlatform\Metadata\Resource\Factory\ParameterValidationResourceMetadataCollectionFactoryTrait;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use Illuminate\Validation\Rule;
@@ -22,6 +22,8 @@ use Psr\Container\ContainerInterface;
 
 final class ParameterValidationResourceMetadataCollectionFactory implements ResourceMetadataCollectionFactoryInterface
 {
+    use ParameterValidationResourceMetadataCollectionFactoryTrait;
+
     private const BOOLEAN_VALUES = ['true', 'false', '1', '0'];
 
     public function __construct(
@@ -35,37 +37,7 @@ final class ParameterValidationResourceMetadataCollectionFactory implements Reso
         $resourceMetadataCollection = $this->decorated?->create($resourceClass) ?? new ResourceMetadataCollection($resourceClass);
 
         foreach ($resourceMetadataCollection as $i => $resource) {
-            $operations = $resource->getOperations();
-
-            foreach ($operations as $operationName => $operation) {
-                $parameters = $operation->getParameters() ?? new Parameters();
-                foreach ($operation->getParameters() ?? [] as $key => $parameter) {
-                    $parameters = $parameters->with($key, $this->addSchemaValidation($parameter));
-                }
-
-                if (\count($parameters) > 0) {
-                    $operations->add($operationName, $operation->withParameters($parameters));
-                }
-            }
-
-            $resourceMetadataCollection[$i] = $resource->withOperations($operations->sort());
-
-            if (!$graphQlOperations = $resource->getGraphQlOperations()) {
-                continue;
-            }
-
-            foreach ($graphQlOperations as $operationName => $operation) {
-                $parameters = $operation->getParameters() ?? new Parameters();
-                foreach ($operation->getParameters() ?? [] as $key => $parameter) {
-                    $parameters = $parameters->with($key, $this->addSchemaValidation($parameter));
-                }
-
-                if (\count($parameters) > 0) {
-                    $graphQlOperations[$operationName] = $operation->withParameters($parameters);
-                }
-            }
-
-            $resourceMetadataCollection[$i] = $resource->withGraphQlOperations($graphQlOperations);
+            $resourceMetadataCollection[$i] = $this->addParametersValidation($resource);
         }
 
         return $resourceMetadataCollection;
@@ -154,14 +126,6 @@ final class ParameterValidationResourceMetadataCollectionFactory implements Reso
             $assertions[] = Rule::in(self::BOOLEAN_VALUES);
         }
 
-        if (!$assertions) {
-            return $parameter;
-        }
-
-        if (1 === \count($assertions)) {
-            return $parameter->withConstraints($assertions[0]);
-        }
-
-        return $parameter->withConstraints($assertions);
+        return $this->withConstraints($parameter, $assertions);
     }
 }
