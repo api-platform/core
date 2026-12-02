@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace ApiPlatform\GraphQl\Tests\Type;
 
 use ApiPlatform\GraphQl\Resolver\Factory\ResolverFactoryInterface;
+use ApiPlatform\GraphQl\Tests\Fixtures\ApiResource\Dummy;
 use ApiPlatform\GraphQl\Tests\Fixtures\Enum\GenderTypeEnum;
 use ApiPlatform\GraphQl\Tests\Fixtures\Serializer\NameConverter\CustomConverter;
 use ApiPlatform\GraphQl\Type\ContextAwareTypeBuilderInterface;
@@ -469,7 +470,7 @@ class FieldsBuilderTest extends TestCase
     {
         $resourceClassResolver = $this->createMock(ResourceClassResolverInterface::class);
         $resourceClassResolver->method('isResourceClass')->willReturnCallback(static function ($class) use ($resourceClass) {
-            return \in_array($class, [$resourceClass, 'nestedResourceClass', 'nestedResourceNoQueryClass'], true);
+            return \in_array($class, [$resourceClass, Dummy::class, 'nestedResourceNoQueryClass'], true);
         });
 
         $propertyNameCollectionFactory = $this->createStub(PropertyNameCollectionFactoryInterface::class);
@@ -501,10 +502,10 @@ class FieldsBuilderTest extends TestCase
                 if (method_exists($type, 'isList') && $type->isList()) {
                     return GraphQLType::nonNull(GraphQLType::listOf(GraphQLType::nonNull(GraphQLType::string())));
                 }
-                if ('objectClass' === $resourceClass) {
+                if (\ArrayObject::class === $resourceClass) {
                     return new ObjectType(['name' => 'objectType', 'fields' => []]);
                 }
-                if ('nestedResourceClass' === $resourceClass) {
+                if (Dummy::class === $resourceClass) {
                     return new ObjectType(['name' => 'objectType', 'fields' => []]);
                 }
 
@@ -518,7 +519,7 @@ class FieldsBuilderTest extends TestCase
 
         $nestedResourceQueryOperation = new Query();
         $resourceMetadataCollectionFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
-        $resourceMetadataCollectionFactory->method('create')->willReturnMap([['nestedResourceClass', new ResourceMetadataCollection('nestedResourceClass', [(new ApiResource())->withGraphQlOperations(['item_query' => $nestedResourceQueryOperation])])]]);
+        $resourceMetadataCollectionFactory->method('create')->willReturnMap([[Dummy::class, new ResourceMetadataCollection(Dummy::class, [(new ApiResource())->withGraphQlOperations(['item_query' => $nestedResourceQueryOperation])])]]);
 
         $typesContainer = $this->createStub(TypesContainerInterface::class);
         $typesContainer->method('has')->willReturnMap([['NotRegisteredType', false]]);
@@ -666,7 +667,7 @@ class FieldsBuilderTest extends TestCase
         ];
         yield 'query with nested resources' => [\stdClass::class, (new Query())->withClass(\stdClass::class),
             [
-                'propertyNestedResource' => (new ApiProperty())->withNativeType(Type::object('nestedResourceClass'))->withReadable(true)->withWritable(true),
+                'propertyNestedResource' => (new ApiProperty())->withNativeType(Type::object(Dummy::class))->withReadable(true)->withWritable(true),
             ],
             false, 0, null,
             [
@@ -688,7 +689,7 @@ class FieldsBuilderTest extends TestCase
                 'property' => new ApiProperty(),
                 'propertyBool' => (new ApiProperty())->withNativeType(Type::bool())->withReadable(false)->withWritable(true),
                 'propertyReadable' => (new ApiProperty())->withNativeType(Type::bool())->withReadable(true)->withWritable(true),
-                'propertyObject' => (new ApiProperty())->withNativeType(Type::object('objectClass'))->withReadable(true)->withWritable(true),
+                'propertyObject' => (new ApiProperty())->withNativeType(Type::object(\ArrayObject::class))->withReadable(true)->withWritable(true),
             ],
             false, 0, null,
             [
