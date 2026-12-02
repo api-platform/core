@@ -15,7 +15,7 @@ namespace ApiPlatform\Symfony\Tests\Bundle\Command;
 
 use ApiPlatform\Symfony\Bundle\Command\Upgrade\UpgradeApiFilterParameter;
 use ApiPlatform\Symfony\Bundle\Command\Upgrade\UpgradeApiFilterVisitor;
-use ApiPlatform\Tests\Fixtures\TestBundle\Entity\Issue7126\StringBackedEnum;
+use ApiPlatform\Symfony\Tests\Fixtures\Enum\StringBackedEnum;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\CloningVisitor;
 use PhpParser\ParserFactory;
@@ -125,7 +125,7 @@ namespace ApiPlatform\Tests\Fixtures\TestBundle\Entity;
 
 use ApiPlatform\Doctrine\Orm\Filter\ExactFilter;
 use ApiPlatform\Metadata\QueryParameter;
-use ApiPlatform\Tests\Fixtures\TestBundle\Entity\Issue7126\StringBackedEnum;
+use ApiPlatform\Symfony\Tests\Fixtures\Enum\StringBackedEnum;
 use Symfony\Component\TypeInfo\TypeIdentifier;
 use Symfony\Component\TypeInfo\Type\BackedEnumType;
 use Symfony\Component\TypeInfo\Type\BuiltinType;

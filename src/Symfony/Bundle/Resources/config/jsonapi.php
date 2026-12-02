@@ -43,6 +43,7 @@ return static function (ContainerConfigurator $container) {
             service('api_platform.json_schema.definition_name_factory')->ignoreOnInvalid(),
             service('api_platform.jsonapi.resource_linkage_resolver'),
             false,
+            service('api_platform.serializer.subtype_resolver')->ignoreOnInvalid(),
         ]);
 
     $services->set('api_platform.jsonapi.encoder', JsonEncoder::class)
@@ -84,6 +85,7 @@ return static function (ContainerConfigurator $container) {
             service('api_platform.serializer.operation_resource_resolver'),
             service('api_platform.api.identifiers_extractor'),
         ])
+        ->arg('$subtypeResolver', service('api_platform.serializer.subtype_resolver')->ignoreOnInvalid())
         ->tag('serializer.normalizer', ['priority' => -890])
         ->tag('kernel.reset', ['method' => '?reset']);
 
@@ -102,6 +104,7 @@ return static function (ContainerConfigurator $container) {
             service('api_platform.http_cache.tag_collector')->ignoreOnInvalid(),
             service('api_platform.serializer.operation_resource_resolver'),
         ])
+        ->arg('$subtypeResolver', service('api_platform.serializer.subtype_resolver')->ignoreOnInvalid())
         ->tag('serializer.normalizer', ['priority' => -889])
         ->tag('kernel.reset', ['method' => '?reset']);
 

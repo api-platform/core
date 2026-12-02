@@ -58,7 +58,7 @@ final class PersistProcessor implements ProcessorInterface
             $reflectionProperties = $this->getReflectionProperties($data);
 
             // TODO: the call to getReference is most likely to fail with complex identifiers
-            if ($previousData = $context['previous_data']) {
+            if ($previousData = $context['mapped_previous_data'] ?? $context['previous_data']) {
                 $classMetadata = $manager->getClassMetadata($class);
                 $identifiers = $classMetadata->getIdentifierValues($previousData);
                 $newData = 1 === \count($identifiers) ? $manager->getReference($class, current($identifiers)) : clone $previousData;

@@ -76,6 +76,7 @@ use ApiPlatform\JsonLd\ContextBuilderInterface;
 use ApiPlatform\JsonLd\Serializer\ItemDenormalizer as JsonLdItemDenormalizer;
 use ApiPlatform\JsonLd\Serializer\ItemNormalizer as JsonLdItemNormalizer;
 use ApiPlatform\JsonLd\Serializer\ObjectNormalizer as JsonLdObjectNormalizer;
+use ApiPlatform\JsonLd\Serializer\PotentialActionNormalizer as JsonLdPotentialActionNormalizer;
 use ApiPlatform\JsonSchema\DefinitionNameFactory;
 use ApiPlatform\JsonSchema\DefinitionNameFactoryInterface;
 use ApiPlatform\JsonSchema\Metadata\Property\Factory\SchemaPropertyMetadataFactory;
@@ -151,6 +152,8 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use ApiPlatform\Metadata\ResourceClassResolver;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
+use ApiPlatform\Metadata\SubtypeResolver;
+use ApiPlatform\Metadata\SubtypeResolverInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
 use ApiPlatform\Metadata\Util\Inflector;
 use ApiPlatform\OpenApi\Command\OpenApiCommand;
@@ -217,6 +220,7 @@ use Symfony\Component\PropertyInfo\PropertyInfoExtractor;
 use Symfony\Component\PropertyInfo\PropertyInfoExtractorInterface;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Serializer\Encoder\CsvEncoder;
+use Symfony\Component\Serializer\Mapping\ClassDiscriminatorFromClassMetadata;
 use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactory;
 use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactoryInterface;
 use Symfony\Component\Serializer\Mapping\Loader\AttributeLoader;
@@ -309,6 +313,14 @@ class ApiPlatformProvider extends ServiceProvider
                     new EloquentAttributeLoader(new AttributeLoader()),
                     new RelationMetadataLoader($app->make(ModelMetadata::class)),
                 ])
+            );
+        });
+
+        $this->app->singleton(SubtypeResolverInterface::class, static function (Application $app) {
+            return new SubtypeResolver(
+                new ClassDiscriminatorFromClassMetadata($app->make(ClassMetadataFactoryInterface::class)),
+                $app->make(ResourceNameCollectionFactoryInterface::class),
+                $app->make(ResourceMetadataCollectionFactoryInterface::class),
             );
         });
 
@@ -713,7 +725,8 @@ class ApiPlatformProvider extends ServiceProvider
                 $app->make(UrlGeneratorInterface::class),
                 $app->make(IriConverterInterface::class),
                 $app->make(NameConverterInterface::class),
-                $defaultContext
+                $defaultContext,
+                subtypeResolver: self::getSubtypeResolver($app),
             );
         });
 
@@ -745,6 +758,7 @@ class ApiPlatformProvider extends ServiceProvider
                 // $app->make(TagCollectorInterface::class)
                 null,
                 $app->make(OperationResourceClassResolverInterface::class),
+                subtypeResolver: self::getSubtypeResolver($app),
             );
         });
 
@@ -767,6 +781,7 @@ class ApiPlatformProvider extends ServiceProvider
                 $defaultContext,
                 null,
                 $app->make(OperationResourceClassResolverInterface::class),
+                subtypeResolver: self::getSubtypeResolver($app),
             );
         });
 
@@ -815,6 +830,7 @@ class ApiPlatformProvider extends ServiceProvider
                 $app->make(ResourceMetadataCollectionFactoryInterface::class),
                 $app->make(ResourceAccessCheckerInterface::class),
                 // $app->make(TagCollectorInterface::class),
+                subtypeResolver: self::getSubtypeResolver($app),
             );
         });
 
@@ -971,6 +987,8 @@ class ApiPlatformProvider extends ServiceProvider
                 $app->make(NameConverterInterface::class),
                 $app->make(ResourceClassResolverInterface::class),
                 $app->make(DefinitionNameFactoryInterface::class),
+                new ClassDiscriminatorFromClassMetadata($app->make(ClassMetadataFactoryInterface::class)),
+                null !== self::getSubtypeResolver($app),
             );
         });
         $this->app->singleton(JsonApiSchemaFactory::class, static function (Application $app) {
@@ -981,6 +999,7 @@ class ApiPlatformProvider extends ServiceProvider
                 $app->make(ResourceMetadataCollectionFactoryInterface::class),
                 $app->make(DefinitionNameFactoryInterface::class),
                 strictMemberNames: (bool) $app['config']->get('api-platform.jsonapi.strict_member_names', false),
+                subtypeResolver: self::getSubtypeResolver($app),
             );
         });
         $this->app->singleton(HydraSchemaFactory::class, static function (Application $app) {
@@ -1014,7 +1033,8 @@ class ApiPlatformProvider extends ServiceProvider
                 $app->make(UrlGeneratorInterface::class),
                 $app->make(NameConverterInterface::class),
                 $defaultContext,
-                $entrypointEnabled
+                $entrypointEnabled,
+                subtypeResolver: self::getSubtypeResolver($app),
             );
         });
 
@@ -1035,8 +1055,8 @@ class ApiPlatformProvider extends ServiceProvider
                     null, // filterLocator, we use only Parameters with Laravel and we don't need to call filters there
                     $defaultContext
                 ),
-                'page',
-                'pagination',
+                $config->get('api-platform.pagination.page_parameter_name', 'page'),
+                $config->get('api-platform.pagination.enabled_parameter_name', 'pagination'),
                 $app->make(ResourceMetadataCollectionFactoryInterface::class),
                 $app->make(PropertyAccessorInterface::class),
                 $config->get('api-platform.url_generation_strategy', UrlGeneratorInterface::ABS_PATH),
@@ -1109,6 +1129,7 @@ class ApiPlatformProvider extends ServiceProvider
                 operationResourceResolver: $app->make(OperationResourceClassResolverInterface::class),
                 identifiersExtractor: $app->make(IdentifiersExtractorInterface::class),
                 useIriAsId: $useIriAsId,
+                subtypeResolver: self::getSubtypeResolver($app),
             );
         });
 
@@ -1128,6 +1149,7 @@ class ApiPlatformProvider extends ServiceProvider
                 $defaultContext,
                 $app->make(ResourceMetadataCollectionFactoryInterface::class),
                 $app->make(ResourceAccessCheckerInterface::class),
+                subtypeResolver: self::getSubtypeResolver($app),
             );
         });
 
@@ -1147,15 +1169,27 @@ class ApiPlatformProvider extends ServiceProvider
         });
 
         $this->app->singleton('api_platform_normalizer_list', static function (Application $app) {
+            $withPotentialActions = static fn (NormalizerInterface $normalizer): JsonLdPotentialActionNormalizer => new JsonLdPotentialActionNormalizer(
+                $normalizer,
+                $app->make(ResourceMetadataCollectionFactoryInterface::class),
+                $app->make(PropertyNameCollectionFactoryInterface::class),
+                $app->make(PropertyMetadataFactoryInterface::class),
+                $app->make(IdentifiersExtractorInterface::class),
+                $app->make(UrlGeneratorInterface::class),
+                new ClassDiscriminatorFromClassMetadata($app->make(ClassMetadataFactoryInterface::class)),
+                $app->make(NameConverterInterface::class),
+                $app->make(ResourceAccessCheckerInterface::class),
+            );
+
             $list = new \SplPriorityQueue();
             $list->insert($app->make(HydraEntrypointNormalizer::class), -800);
-            $list->insert($app->make(HydraPartialCollectionViewNormalizer::class), -800);
+            $list->insert($withPotentialActions($app->make(HydraPartialCollectionViewNormalizer::class)), -800);
             $list->insert($app->make(HydraCollectionObjectNormalizer::class), -984);
             $list->insert($app->make(HalCollectionNormalizer::class), -800);
             $list->insert($app->make(HalEntrypointNormalizer::class), -985);
             $list->insert($app->make(HalObjectNormalizer::class), -995);
             $list->insert($app->make(HalItemNormalizer::class), -890);
-            $list->insert($app->make(JsonLdItemNormalizer::class), -890);
+            $list->insert($withPotentialActions($app->make(JsonLdItemNormalizer::class)), -890);
             $list->insert($app->make(JsonLdItemDenormalizer::class), -889);
             $list->insert($app->make(JsonLdObjectNormalizer::class), -995);
             $list->insert($app->make(ArrayDenormalizer::class), -990);
@@ -1231,6 +1265,7 @@ class ApiPlatformProvider extends ServiceProvider
                 null,
                 null,
                 $app->make(OperationResourceClassResolverInterface::class),
+                subtypeResolver: self::getSubtypeResolver($app),
             );
         });
 
@@ -1251,6 +1286,7 @@ class ApiPlatformProvider extends ServiceProvider
                 $app->make(ResourceAccessCheckerInterface::class),
                 null,
                 $app->make(OperationResourceClassResolverInterface::class),
+                subtypeResolver: self::getSubtypeResolver($app),
             );
         });
 
@@ -1690,5 +1726,10 @@ class ApiPlatformProvider extends ServiceProvider
         });
 
         $this->loadRoutesFrom(__DIR__.'/routes/api.php');
+    }
+
+    private static function getSubtypeResolver(Application $app): ?SubtypeResolverInterface
+    {
+        return $app['config']->get('api-platform.serializer.discriminator_map', false) ? $app->make(SubtypeResolverInterface::class) : null;
     }
 }

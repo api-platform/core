@@ -14,6 +14,9 @@ declare(strict_types=1);
 namespace ApiPlatform\JsonLd;
 
 use ApiPlatform\JsonLd\Serializer\HydraPrefixTrait;
+use ApiPlatform\JsonLd\Serializer\PotentialActionNormalizer;
+use ApiPlatform\Metadata\ApiProperty;
+use ApiPlatform\Metadata\Exception\RuntimeException;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\IriConverterInterface;
@@ -22,6 +25,7 @@ use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
+use ApiPlatform\Metadata\SubtypeResolverInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
 use ApiPlatform\Metadata\Util\ClassInfoTrait;
 use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
@@ -35,12 +39,13 @@ final class ContextBuilder implements AnonymousContextBuilderInterface, Operatio
 {
     use ClassInfoTrait;
     use HydraPrefixTrait;
+    use SubtypePropertyScopeTrait;
 
     public const FORMAT = 'jsonld';
     public const HYDRA_PREFIX = 'hydra:';
     public const HYDRA_CONTEXT_HAS_PREFIX = 'hydra_prefix';
 
-    public function __construct(private readonly ResourceNameCollectionFactoryInterface $resourceNameCollectionFactory, private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory, private readonly PropertyNameCollectionFactoryInterface $propertyNameCollectionFactory, private readonly PropertyMetadataFactoryInterface $propertyMetadataFactory, private readonly UrlGeneratorInterface $urlGenerator, private readonly ?IriConverterInterface $iriConverter = null, private readonly ?NameConverterInterface $nameConverter = null, private array $defaultContext = [])
+    public function __construct(private readonly ResourceNameCollectionFactoryInterface $resourceNameCollectionFactory, private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory, private readonly PropertyNameCollectionFactoryInterface $propertyNameCollectionFactory, private readonly PropertyMetadataFactoryInterface $propertyMetadataFactory, private readonly UrlGeneratorInterface $urlGenerator, private readonly ?IriConverterInterface $iriConverter = null, private readonly ?NameConverterInterface $nameConverter = null, private array $defaultContext = [], private readonly ?SubtypeResolverInterface $subtypeResolver = null)
     {
     }
 
@@ -88,7 +93,7 @@ final class ContextBuilder implements AnonymousContextBuilderInterface, Operatio
         // Every operation resolves to this same /contexts/{shortName} URI, so union their groups.
         $sharedGroups = $this->getOperationsGroups($resourceMetadataCollection, $operation->getShortName());
 
-        return $this->buildOperationContext($operation, $resourceClass, $referenceType, $sharedGroups);
+        return $this->addPotentialAction($this->buildOperationContext($operation, $resourceClass, $referenceType, $sharedGroups), $resourceMetadataCollection);
     }
 
     /**
@@ -161,7 +166,22 @@ final class ContextBuilder implements AnonymousContextBuilderInterface, Operatio
      */
     public function getResourceContextFromOperation(HttpOperation $operation, string $resourceClass, int $referenceType = UrlGeneratorInterface::ABS_PATH): array
     {
-        return $this->buildOperationContext($operation, $resourceClass, $referenceType);
+        return $this->addPotentialAction($this->buildOperationContext($operation, $resourceClass, $referenceType), $this->resourceMetadataFactory->create($resourceClass));
+    }
+
+    private function addPotentialAction(array $context, ResourceMetadataCollection $resourceMetadataCollection): array
+    {
+        foreach ($resourceMetadataCollection as $resource) {
+            foreach ($resource->getOperations() ?? [] as $operation) {
+                if ($operation instanceof HttpOperation && $operation->getPotentialAction()) {
+                    $context['potentialAction'] = PotentialActionNormalizer::JSONLD_CONTEXT;
+
+                    return $context;
+                }
+            }
+        }
+
+        return $context;
     }
 
     private function buildOperationContext(HttpOperation $operation, string $resourceClass, int $referenceType, ?array $additionalGroups = []): array
@@ -234,40 +254,89 @@ final class ContextBuilder implements AnonymousContextBuilderInterface, Operatio
             $propertyNameCollectionContext = $serializerGroups ? ['serializer_groups' => $serializerGroups] : [];
         }
 
+        $propertyNames = [];
         foreach ($this->propertyNameCollectionFactory->create($resourceClass, $propertyNameCollectionContext) as $propertyName) {
-            $propertyMetadata = $this->propertyMetadataFactory->create($resourceClass, $propertyName, $propertyContext);
+            $propertyNames[$propertyName] = true;
+            $this->addPropertyContext($context, $resourceClass, $propertyName, $shortName, $propertyContext);
+        }
 
-            if ($propertyMetadata->isIdentifier() && true !== $propertyMetadata->isWritable()) {
-                continue;
-            }
+        if (null === $this->subtypeResolver) {
+            return $context;
+        }
 
-            $convertedName = $this->nameConverter ? $this->nameConverter->normalize($propertyName, $resourceClass, self::FORMAT) : $propertyName;
-            $jsonldContext = $propertyMetadata->getJsonldContext() ?? [];
+        $this->addTypePropertyContext($context, $resourceClass, $resourceClass, $shortName);
 
-            if ($id = $propertyMetadata->getIris()) {
-                $id = 1 === (is_countable($id) ? \count($id) : 0) ? $id[0] : $id;
-            }
+        [$scopes, $iris, $typeProperties] = $this->getSubtypePropertyScopes($this->subtypeResolver, $this->propertyMetadataFactory, $this->propertyNameCollectionFactory, $resourceClass, array_keys($propertyNames), $propertyNameCollectionContext, $propertyContext);
+        $termOwners = [];
+        foreach ($scopes as $subtype => $properties) {
+            foreach ($properties as $propertyName => [$scope, $propertyMetadata]) {
+                $scopeName = $this->subtypeResolver->getTypeName($scope);
+                $subtypeContext = [];
+                if (isset($typeProperties[$subtype][$propertyName])) {
+                    $this->addTypePropertyContext($subtypeContext, $subtype, $scope, $scopeName);
+                } else {
+                    $this->addPropertyContext($subtypeContext, $subtype, $propertyName, $scopeName, $propertyContext, $iris[$propertyName] ?? null, $propertyMetadata);
+                }
 
-            if (!$id) {
-                $id = \sprintf('%s/%s', $shortName, $convertedName);
-            }
+                foreach ($subtypeContext as $term => $definition) {
+                    if (isset($termOwners[$term]) && $context[$term] !== $definition) {
+                        throw new RuntimeException(\sprintf('The subtypes "%s" and "%s" of the resource "%s" define the "%s" property differently in JSON-LD: declare the same "iris" and "jsonldContext" or rename one of the properties.', $termOwners[$term], $subtype, $resourceClass, $term));
+                    }
 
-            if (false === $propertyMetadata->isReadableLink()) {
-                $jsonldContext += [
-                    '@id' => $id,
-                    '@type' => '@id',
-                ];
-            }
-
-            if (empty($jsonldContext)) {
-                $context[$convertedName] = $id;
-            } else {
-                $context[$convertedName] = $jsonldContext + [
-                    '@id' => $id,
-                ];
+                    $termOwners[$term] ??= $subtype;
+                    $context[$term] = $definition;
+                }
             }
         }
 
         return $context;
+    }
+
+    private function addTypePropertyContext(array &$context, string $class, string $scope, string $scopeName): void
+    {
+        if (null === $typeProperty = $this->subtypeResolver?->getMapping($class)?->getTypeProperty()) {
+            return;
+        }
+
+        $convertedName = $this->nameConverter ? $this->nameConverter->normalize($typeProperty, $scope, self::FORMAT) : $typeProperty;
+        $context[$convertedName] ??= \sprintf('%s/%s', $scopeName, $convertedName);
+    }
+
+    /**
+     * @param string|list<string>|null $iris
+     */
+    private function addPropertyContext(array &$context, string $resourceClass, string $propertyName, string $shortName, array $propertyContext, string|array|null $iris = null, ?ApiProperty $propertyMetadata = null): void
+    {
+        $propertyMetadata ??= $this->propertyMetadataFactory->create($resourceClass, $propertyName, $propertyContext);
+
+        if ($propertyMetadata->isIdentifier() && true !== $propertyMetadata->isWritable()) {
+            return;
+        }
+
+        $convertedName = $this->nameConverter ? $this->nameConverter->normalize($propertyName, $resourceClass, self::FORMAT) : $propertyName;
+        $jsonldContext = $propertyMetadata->getJsonldContext() ?? [];
+
+        if ($id = $iris ?? $propertyMetadata->getIris()) {
+            $id = \is_array($id) && 1 === \count($id) ? $id[0] : $id;
+        }
+
+        if (!$id) {
+            $id = \sprintf('%s/%s', $shortName, $convertedName);
+        }
+
+        if (false === $propertyMetadata->isReadableLink()) {
+            $jsonldContext += [
+                '@id' => $id,
+                '@type' => '@id',
+            ];
+        }
+
+        if (empty($jsonldContext)) {
+            $context[$convertedName] = $id;
+        } else {
+            $context[$convertedName] = $jsonldContext + [
+                '@id' => $id,
+            ];
+        }
     }
 }
