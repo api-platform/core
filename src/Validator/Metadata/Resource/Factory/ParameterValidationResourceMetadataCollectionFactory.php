@@ -18,6 +18,7 @@ use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\Parameter;
 use ApiPlatform\Metadata\Parameters;
 use ApiPlatform\Metadata\QueryParameter;
+use ApiPlatform\Metadata\Resource\Factory\ParameterValidationResourceMetadataCollectionFactoryTrait;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\OpenApi\Model\Parameter as OpenApiParameter;
@@ -28,6 +29,7 @@ use Symfony\Component\Serializer\NameConverter\CamelCaseToSnakeCaseNameConverter
 final class ParameterValidationResourceMetadataCollectionFactory implements ResourceMetadataCollectionFactoryInterface
 {
     use ParameterValidationConstraints;
+    use ParameterValidationResourceMetadataCollectionFactoryTrait;
 
     public function __construct(
         private readonly ?ResourceMetadataCollectionFactoryInterface $decorated = null,
@@ -43,15 +45,12 @@ final class ParameterValidationResourceMetadataCollectionFactory implements Reso
         $defaultParams = $this->buildDefaultParameters();
 
         foreach ($resourceMetadataCollection as $i => $resource) {
-            $resource = $this->applyDefaults($resource, $defaultParams);
+            $resource = $this->addParametersValidation($this->applyDefaults($resource, $defaultParams));
 
             $operations = $resource->getOperations();
 
             foreach ($operations as $operationName => $operation) {
                 $parameters = $operation->getParameters() ?? new Parameters();
-                foreach ($operation->getParameters() ?? [] as $key => $parameter) {
-                    $parameters = $parameters->with($key, $this->addSchemaValidation($parameter));
-                }
 
                 // As we deprecate the parameter validator, we declare a parameter for each filter transfering validation to the new system.
                 $explicitParametersCount = 0;
@@ -72,24 +71,7 @@ final class ParameterValidationResourceMetadataCollectionFactory implements Reso
                 }
             }
 
-            $resourceMetadataCollection[$i] = $resource->withOperations($operations->sort());
-
-            if (!$graphQlOperations = $resource->getGraphQlOperations()) {
-                continue;
-            }
-
-            foreach ($graphQlOperations as $operationName => $operation) {
-                $parameters = $operation->getParameters() ?? new Parameters();
-                foreach ($operation->getParameters() ?? [] as $key => $parameter) {
-                    $parameters = $parameters->with($key, $this->addSchemaValidation($parameter));
-                }
-
-                if (\count($parameters) > 0) {
-                    $graphQlOperations[$operationName] = $operation->withParameters($parameters);
-                }
-            }
-
-            $resourceMetadataCollection[$i] = $resource->withGraphQlOperations($graphQlOperations);
+            $resourceMetadataCollection[$i] = $resource->withOperations($operations);
         }
 
         return $resourceMetadataCollection;
@@ -101,16 +83,7 @@ final class ParameterValidationResourceMetadataCollectionFactory implements Reso
             return $parameter;
         }
 
-        $assertions = $this->getParameterValidationConstraints($parameter, $schema, $required, $openApi);
-        if (!$assertions) {
-            return $parameter;
-        }
-
-        if (1 === \count($assertions)) {
-            return $parameter->withConstraints($assertions[0]);
-        }
-
-        return $parameter->withConstraints($assertions);
+        return $this->withConstraints($parameter, $this->getParameterValidationConstraints($parameter, $schema, $required, $openApi));
     }
 
     private function addFilterValidation(HttpOperation $operation): Parameters

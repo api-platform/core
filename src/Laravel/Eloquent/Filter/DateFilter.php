@@ -53,6 +53,9 @@ final class DateFilter implements FilterInterface, JsonSchemaFilterInterface, Op
 
         if (true === ($parameter->getFilterContext()['include_nulls'] ?? false)) {
             foreach ($values as $key => $value) {
+                if (!\is_string($value)) {
+                    continue;
+                }
                 $datetime = $this->getDateTime($value);
                 if (null === $datetime) {
                     continue;
@@ -68,6 +71,9 @@ final class DateFilter implements FilterInterface, JsonSchemaFilterInterface, Op
         }
 
         foreach ($values as $key => $value) {
+            if (!\is_string($value)) {
+                continue;
+            }
             $datetime = $this->getDateTime($value);
             if (null === $datetime) {
                 continue;

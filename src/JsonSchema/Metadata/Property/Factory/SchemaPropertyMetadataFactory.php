@@ -144,7 +144,18 @@ final class SchemaPropertyMetadataFactory implements PropertyMetadataFactoryInte
             $type = $type->getCollectionValueType();
         }
 
-        return $propertySchema + $this->getJsonSchemaFromType($type, $link);
+        $typeSchema = $this->getJsonSchemaFromType($type, $link);
+
+        if (\in_array('object', (array) ($typeSchema['type'] ?? []), true)) {
+            foreach (['minItems' => 'minProperties', 'maxItems' => 'maxProperties'] as $itemsKeyword => $propertiesKeyword) {
+                if (\array_key_exists($itemsKeyword, $propertySchema)) {
+                    $propertySchema[$propertiesKeyword] ??= $propertySchema[$itemsKeyword];
+                    unset($propertySchema[$itemsKeyword]);
+                }
+            }
+        }
+
+        return $propertySchema + $typeSchema;
     }
 
     /**

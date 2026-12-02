@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace ApiPlatform\GraphQl\Tests\Type;
 
+use ApiPlatform\GraphQl\Tests\Fixtures\ApiResource\Dummy;
 use ApiPlatform\GraphQl\Tests\Fixtures\Enum\GenderTypeEnum;
 use ApiPlatform\GraphQl\Tests\Fixtures\Type\Definition\DateTimeType;
 use ApiPlatform\GraphQl\Type\ContextAwareTypeBuilderInterface;
@@ -121,9 +122,9 @@ class TypeConverterTest extends TestCase
 
     public function testConvertTypeNoGraphQlResourceMetadata(): void
     {
-        $type = Type::object('dummy');
+        $type = Type::object(Dummy::class);
 
-        $this->resourceMetadataCollectionFactoryProphecy->create('dummy')->shouldBeCalled()->willReturn(new ResourceMetadataCollection('dummy', [new ApiResource()]));
+        $this->resourceMetadataCollectionFactoryProphecy->create(Dummy::class)->shouldBeCalled()->willReturn(new ResourceMetadataCollection(Dummy::class, [new ApiResource()]));
 
         $operation = (new Query())->withName('test');
         $graphqlType = $this->typeConverter->convertPhpType($type, false, $operation, 'resourceClass', 'rootClass', null, 0);
@@ -132,9 +133,9 @@ class TypeConverterTest extends TestCase
 
     public function testConvertTypeNodeResource(): void
     {
-        $type = Type::object('node');
+        $type = Type::object(Dummy::class);
 
-        $this->resourceMetadataCollectionFactoryProphecy->create('node')->shouldBeCalled()->willReturn(new ResourceMetadataCollection('node', [(new ApiResource())->withShortName('Node')->withGraphQlOperations(['test' => new Query()])]));
+        $this->resourceMetadataCollectionFactoryProphecy->create(Dummy::class)->shouldBeCalled()->willReturn(new ResourceMetadataCollection(Dummy::class, [(new ApiResource())->withShortName('Node')->withGraphQlOperations(['test' => new Query()])]));
 
         $this->expectException(\UnexpectedValueException::class);
         $this->expectExceptionMessage('A "Node" resource cannot be used with GraphQL because the type is already used by the Relay specification.');
@@ -145,9 +146,9 @@ class TypeConverterTest extends TestCase
 
     public function testConvertTypeResourceClassNotFound(): void
     {
-        $type = Type::object('dummy');
+        $type = Type::object(Dummy::class);
 
-        $this->resourceMetadataCollectionFactoryProphecy->create('dummy')->shouldBeCalled()->willThrow(new ResourceClassNotFoundException());
+        $this->resourceMetadataCollectionFactoryProphecy->create(Dummy::class)->shouldBeCalled()->willThrow(new ResourceClassNotFoundException());
 
         $operation = (new Query())->withName('test');
         $graphqlType = $this->typeConverter->convertPhpType($type, false, $operation, 'resourceClass', 'rootClass', null, 0);
@@ -156,30 +157,30 @@ class TypeConverterTest extends TestCase
 
     public function testConvertTypeResourceIri(): void
     {
-        $type = Type::object('dummy');
+        $type = Type::object(Dummy::class);
 
-        $graphqlResourceMetadata = new ResourceMetadataCollection('dummy', [(new ApiResource())->withGraphQlOperations(['test' => new Query()])]);
-        $this->resourceMetadataCollectionFactoryProphecy->create('dummy')->willReturn($graphqlResourceMetadata);
+        $graphqlResourceMetadata = new ResourceMetadataCollection(Dummy::class, [(new ApiResource())->withGraphQlOperations(['test' => new Query()])]);
+        $this->resourceMetadataCollectionFactoryProphecy->create(Dummy::class)->willReturn($graphqlResourceMetadata);
         $this->propertyMetadataFactoryProphecy->create('rootClass', 'dummyProperty', Argument::type('array'))->shouldBeCalled()->willReturn((new ApiProperty())->withWritableLink(false));
 
         $operation = (new Query())->withName('test');
-        $graphqlType = $this->typeConverter->convertPhpType($type, true, $operation, 'dummy', 'rootClass', 'dummyProperty', 1);
+        $graphqlType = $this->typeConverter->convertPhpType($type, true, $operation, Dummy::class, 'rootClass', 'dummyProperty', 1);
         $this->assertSame(GraphQLType::string(), $graphqlType);
     }
 
     public function testConvertTypeInputResource(): void
     {
-        $type = Type::object('dummy');
+        $type = Type::object(Dummy::class);
         $operation = new Query();
         $propertyMetadata = (new ApiProperty())->withWritableLink(true);
-        $graphqlResourceMetadata = new ResourceMetadataCollection('dummy', [(new ApiResource())->withGraphQlOperations(['item_query' => $operation])]);
+        $graphqlResourceMetadata = new ResourceMetadataCollection(Dummy::class, [(new ApiResource())->withGraphQlOperations(['item_query' => $operation])]);
         $expectedGraphqlType = new ObjectType(['name' => 'resourceObjectType', 'fields' => []]);
 
-        $this->resourceMetadataCollectionFactoryProphecy->create('dummy')->willReturn($graphqlResourceMetadata);
+        $this->resourceMetadataCollectionFactoryProphecy->create(Dummy::class)->willReturn($graphqlResourceMetadata);
         $this->propertyMetadataFactoryProphecy->create('rootClass', 'dummyProperty', Argument::type('array'))->shouldBeCalled()->willReturn((new ApiProperty())->withWritableLink(true));
         $this->typeBuilderProphecy->getResourceObjectType($graphqlResourceMetadata, $operation, $propertyMetadata, ['input' => true, 'wrapped' => false, 'depth' => 1])->shouldBeCalled()->willReturn($expectedGraphqlType);
 
-        $graphqlType = $this->typeConverter->convertPhpType($type, true, $operation, 'dummy', 'rootClass', 'dummyProperty', 1);
+        $graphqlType = $this->typeConverter->convertPhpType($type, true, $operation, Dummy::class, 'rootClass', 'dummyProperty', 1);
         $this->assertSame($expectedGraphqlType, $graphqlType);
     }
 
@@ -187,11 +188,11 @@ class TypeConverterTest extends TestCase
     public function testConvertTypeCollectionResource(Type $type, ObjectType $expectedGraphqlType): void
     {
         $collectionOperation = new QueryCollection();
-        $graphqlResourceMetadata = new ResourceMetadataCollection('dummyValue', [
+        $graphqlResourceMetadata = new ResourceMetadataCollection(Dummy::class, [
             (new ApiResource())->withShortName('DummyValue')->withGraphQlOperations(['collection_query' => $collectionOperation]),
         ]);
 
-        $this->resourceMetadataCollectionFactoryProphecy->create('dummyValue')->shouldBeCalled()->willReturn($graphqlResourceMetadata);
+        $this->resourceMetadataCollectionFactoryProphecy->create(Dummy::class)->shouldBeCalled()->willReturn($graphqlResourceMetadata);
         $this->typeBuilderProphecy->getResourceObjectType($graphqlResourceMetadata, $collectionOperation, null, [
             'input' => false,
             'wrapped' => false,
@@ -206,8 +207,8 @@ class TypeConverterTest extends TestCase
     public static function convertTypeResourceProvider(): array
     {
         return [
-            [Type::collection(Type::object('dummyValue'), Type::object('dummyValue')), new ObjectType(['name' => 'resourceObjectType', 'fields' => []])], // @phpstan-ignore-line
-            [Type::array(Type::object('dummyValue')), new ObjectType(['name' => 'resourceObjectType', 'fields' => []])],
+            [Type::collection(Type::object(Dummy::class), Type::object(Dummy::class)), new ObjectType(['name' => 'resourceObjectType', 'fields' => []])],
+            [Type::array(Type::object(Dummy::class)), new ObjectType(['name' => 'resourceObjectType', 'fields' => []])],
         ];
     }
 
