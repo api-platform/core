@@ -170,4 +170,28 @@ final class ParameterValidatorProviderTest extends TestCase
             $this->assertEquals('foo[bar]', $e->getConstraintViolationList()->get(0)->getPropertyPath());
         }
     }
+
+    public function testGetPropertyWithObjectSchema(): void
+    {
+        $violationList = new ConstraintViolationList();
+        $violation = $this->createStub(\Symfony\Component\Validator\ConstraintViolationInterface::class);
+        $violation->method('getPropertyPath')->willReturn('[after]');
+        $violationList->add($violation);
+
+        $validator = $this->createStub(ValidatorInterface::class);
+        $validator->method('validate')->willReturn($violationList);
+
+        $parameter = (new QueryParameter(key: 'createdAt', schema: ['type' => 'object']))->withConstraints([new NotBlank()])->withValue(['after' => ['2024-01-01']]);
+        $operation = new Get(parameters: new Parameters(['createdAt' => $parameter]));
+        $request = new Request();
+        $request->attributes->set('_api_operation', $operation);
+
+        $provider = new ParameterValidatorProvider($validator, $this->createStub(ProviderInterface::class));
+        try {
+            $provider->provide($operation, [], ['request' => $request]);
+            $this->fail('A ValidationException should be thrown.');
+        } catch (ValidationException $e) {
+            $this->assertSame('createdAt[after]', $e->getConstraintViolationList()->get(0)->getPropertyPath());
+        }
+    }
 }

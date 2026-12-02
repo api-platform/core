@@ -18,11 +18,14 @@ use ApiPlatform\Validator\Util\ParameterValidationConstraints;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Validator\Constraint;
+use Symfony\Component\Validator\Constraints\Collection;
 use Symfony\Component\Validator\Constraints\GreaterThan;
 use Symfony\Component\Validator\Constraints\GreaterThanOrEqual;
 use Symfony\Component\Validator\Constraints\LessThan;
 use Symfony\Component\Validator\Constraints\LessThanOrEqual;
+use Symfony\Component\Validator\Constraints\Optional;
 use Symfony\Component\Validator\Constraints\Range;
+use Symfony\Component\Validator\Constraints\Type;
 
 final class ParameterValidationConstraintsTest extends TestCase
 {
@@ -46,5 +49,20 @@ final class ParameterValidationConstraintsTest extends TestCase
         yield 'minimum and exclusive maximum' => [['type' => 'integer', 'minimum' => -10, 'exclusiveMaximum' => 0], new LessThan(value: 0)];
         yield 'exclusive minimum only' => [['type' => 'integer', 'exclusiveMinimum' => 0], new GreaterThan(value: 0)];
         yield 'exclusive maximum only' => [['type' => 'integer', 'exclusiveMaximum' => 0], new LessThan(value: 0)];
+    }
+
+    public function testClosedObjectSchema(): void
+    {
+        $validation = new class {
+            use ParameterValidationConstraints;
+        };
+
+        $closed = ['type' => 'object', 'properties' => ['after' => ['type' => 'string', 'format' => 'date'], 'before' => ['type' => 'string']], 'additionalProperties' => false];
+        $this->assertEquals([
+            new Collection(fields: ['after' => new Optional([new Type(type: 'string')]), 'before' => new Optional([new Type(type: 'string')])]),
+        ], $validation::getParameterValidationConstraints(new QueryParameter(schema: $closed)));
+
+        $open = ['type' => 'object', 'properties' => ['gt' => ['type' => 'string']]];
+        $this->assertSame([], $validation::getParameterValidationConstraints(new QueryParameter(schema: $open)));
     }
 }

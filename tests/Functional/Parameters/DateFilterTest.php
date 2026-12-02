@@ -77,6 +77,7 @@ final class DateFilterTest extends ApiTestCase
         yield 'created_at_before_single_result' => ['/filtered_date_parameters?createdAt[before]=2024-01-02', 1];
         yield 'created_at_strictly_after' => ['/filtered_date_parameters?createdAt[strictly_after]=2024-01-01', 2];
         yield 'created_at_strictly_before' => ['/filtered_date_parameters?createdAt[strictly_before]=2024-12-31T23:59:59Z', 3];
+        yield 'created_at_after_empty_value' => ['/filtered_date_parameters?createdAt[after]=', 4];
         yield 'date_alias_after' => ['/filtered_date_parameters?date[after]=2024-01-01', 3];
         yield 'date_alias_before' => ['/filtered_date_parameters?date[before]=2024-12-31', 3];
         yield 'date_alias_before_first' => ['/filtered_date_parameters?date[before]=2024-01-02', 1];
@@ -95,28 +96,42 @@ final class DateFilterTest extends ApiTestCase
         yield 'comparison_gt_and_lt' => ['/filtered_date_parameters?createdAtComparison[gt]=2024-01-01&createdAtComparison[lt]=2024-12-25', 1];
     }
 
-    #[DataProvider('dateFilterNullAndEmptyScenariosProvider')]
-    public function testDateFilterWithNullAndEmptyValues(string $url, int $expectedCount): void
+    #[DataProvider('dateFilterInvalidValuesProvider')]
+    public function testDateFilterRejectsInvalidValues(string $url, string $propertyPath): void
     {
-        $response = self::createClient()->request('GET', $url);
-        $this->assertResponseIsSuccessful();
+        self::createClient()->request('GET', $url);
 
-        $responseData = $response->toArray();
-        $filteredItems = $responseData['hydra:member'];
-
-        $this->assertCount($expectedCount, $filteredItems, \sprintf('Expected %d items for URL %s', $expectedCount, $url));
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertJsonContains(['violations' => [['propertyPath' => $propertyPath]]]);
     }
 
-    public static function dateFilterNullAndEmptyScenariosProvider(): \Generator
+    public static function dateFilterInvalidValuesProvider(): \Generator
     {
-        yield 'created_at_null_value' => ['/filtered_date_parameters?createdAt=null', 4];
-        yield 'created_at_empty_value' => ['/filtered_date_parameters?createdAt=', 4];
-        yield 'date_null_value_alias' => ['/filtered_date_parameters?date=null', 4];
-        yield 'date_empty_value_alias' => ['/filtered_date_parameters?date=', 4];
-        yield 'date_alias__include_null_always_with_null_alias' => ['/filtered_date_parameters?date_include_null_always=null', 4];
-        yield 'date__alias_include_null_always_with_empty_alias' => ['/filtered_date_parameters?date_include_null_always=', 4];
-        yield 'date_alias_old_way_with_null_alias' => ['/filtered_date_parameters?date_old_way=null', 4];
-        yield 'date__alias_old_way_with_empty_alias' => ['/filtered_date_parameters?date_old_way=', 4];
+        yield 'created_at_array_value' => ['/filtered_date_parameters?createdAt[after][]=2024-01-01', 'createdAt[after]'];
+        yield 'created_at_formatted_array_value' => ['/filtered_date_parameters?createdAtFormatted[before][]=15/06/2024', 'createdAtFormatted[before]'];
+        yield 'created_at_unknown_operator' => ['/filtered_date_parameters?createdAt[foo]=2024-01-01', 'createdAt[foo]'];
+        yield 'created_at_without_operator' => ['/filtered_date_parameters?createdAt=2024-01-01', 'createdAt'];
+        yield 'created_at_null_value' => ['/filtered_date_parameters?createdAt=null', 'createdAt'];
+        yield 'created_at_empty_value' => ['/filtered_date_parameters?createdAt=', 'createdAt'];
+        yield 'date_null_value_alias' => ['/filtered_date_parameters?date=null', 'date'];
+        yield 'date_empty_value_alias' => ['/filtered_date_parameters?date=', 'date'];
+        yield 'date_alias__include_null_always_with_null_alias' => ['/filtered_date_parameters?date_include_null_always=null', 'date_include_null_always'];
+        yield 'date__alias_include_null_always_with_empty_alias' => ['/filtered_date_parameters?date_include_null_always=', 'date_include_null_always'];
+        yield 'date_alias_old_way_with_null_alias' => ['/filtered_date_parameters?date_old_way=null', 'date_old_way'];
+        yield 'date__alias_old_way_with_empty_alias' => ['/filtered_date_parameters?date_old_way=', 'date_old_way'];
+    }
+
+    public function testOpenApiOperatorParametersAreScalar(): void
+    {
+        $parameters = self::createClient()->request('GET', '/docs', [
+            'headers' => ['Accept' => 'application/vnd.openapi+json'],
+        ])->toArray()['paths']['/filtered_date_parameters']['get']['parameters'];
+        $dateParameters = array_values(array_filter($parameters, static fn (array $p): bool => str_starts_with($p['name'], 'createdAtFormatted[')));
+
+        $this->assertSame(['createdAtFormatted[after]', 'createdAtFormatted[before]', 'createdAtFormatted[strictly_after]', 'createdAtFormatted[strictly_before]'], array_column($dateParameters, 'name'));
+        foreach ($dateParameters as $parameter) {
+            $this->assertSame(['type' => 'string'], $parameter['schema'], $parameter['name']);
+        }
     }
 
     public function testDateFilterWithInputFormat(): void
