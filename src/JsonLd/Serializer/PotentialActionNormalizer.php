@@ -21,8 +21,10 @@ use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
+use Symfony\Component\Serializer\Exception\LogicException;
 use Symfony\Component\Serializer\Mapping\ClassDiscriminatorResolverInterface;
 use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
+use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Serializer\SerializerAwareInterface;
@@ -34,7 +36,7 @@ use Symfony\Contracts\Service\ResetInterface;
  *
  * @see https://schema.org/docs/actions.html
  */
-final class PotentialActionNormalizer implements NormalizerInterface, NormalizerAwareInterface, SerializerAwareInterface, ResetInterface
+final class PotentialActionNormalizer implements NormalizerInterface, DenormalizerInterface, NormalizerAwareInterface, SerializerAwareInterface, ResetInterface
 {
     public const JSONLD_CONTEXT = [
         '@id' => 'https://schema.org/potentialAction',
@@ -106,6 +108,20 @@ final class PotentialActionNormalizer implements NormalizerInterface, Normalizer
     public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
     {
         return $this->decorated->supportsNormalization($data, $format, $context);
+    }
+
+    public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): mixed
+    {
+        if (!$this->decorated instanceof DenormalizerInterface) {
+            throw new LogicException(\sprintf('The decorated normalizer must implement "%s".', DenormalizerInterface::class));
+        }
+
+        return $this->decorated->denormalize($data, $type, $format, $context);
+    }
+
+    public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool
+    {
+        return $this->decorated instanceof DenormalizerInterface && $this->decorated->supportsDenormalization($data, $type, $format, $context);
     }
 
     public function getSupportedTypes(?string $format): array
