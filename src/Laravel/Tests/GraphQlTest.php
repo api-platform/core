@@ -114,6 +114,20 @@ class GraphQlTest extends TestCase
         $this->assertArrayNotHasKey('errors', $data);
     }
 
+    public function testGetBooksWithDateFilter(): void
+    {
+        BookFactory::new()
+            ->count(3)
+            ->sequence(['publication_date' => '2020-01-01'], ['publication_date' => '2022-01-01'], ['publication_date' => '2024-01-01'])
+            ->has(AuthorFactory::new())
+            ->create();
+
+        $response = $this->postJson('/api/graphql', ['query' => '{books(publicationDate: {gt: "2021-01-01"}) { totalCount }}'], ['accept' => ['application/json']]);
+        $response->assertStatus(200);
+        $this->assertArrayNotHasKey('errors', $response->json());
+        $this->assertSame(2, $response->json('data.books.totalCount'));
+    }
+
     public function testCreateBook(): void
     {
         /** @var \Workbench\App\Models\Author $author */

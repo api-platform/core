@@ -80,6 +80,14 @@ final class ParameterValidatorProvider implements ProviderInterface
             $ruleKey = str_replace(['[', ']'], ['.', ''], $key);
 
             $queryConstraints[$ruleKey] = $constraints;
+
+            // String keys hold the rules of nested values, e.g. ['array', 'gt' => 'string'] for "date[gt]".
+            foreach (\is_array($constraints) ? $constraints : [] as $nestedKey => $nestedConstraints) {
+                if (\is_string($nestedKey)) {
+                    $queryConstraints[$ruleKey.'.'.$nestedKey] = $nestedConstraints;
+                    unset($queryConstraints[$ruleKey][$nestedKey]);
+                }
+            }
         }
 
         foreach ([[$request->query->all(), $queryConstraints], [$headerData, $headerConstraints]] as [$data, $constraints]) {

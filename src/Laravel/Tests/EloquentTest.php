@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Orchestra\Testbench\Concerns\WithWorkbench;
 use Orchestra\Testbench\TestCase;
+use PHPUnit\Framework\Attributes\TestWith;
 use Workbench\App\Http\Requests\StoreSlotRequest;
 use Workbench\App\Models\Book;
 use Workbench\App\Models\PostWithMorphMany;
@@ -226,22 +227,15 @@ class EloquentTest extends TestCase
         $this->assertSame($response->json()['totalItems'], 1);
     }
 
-    public function testDateFilterIgnoresNonStringValue(): void
+    #[TestWith(['publicationDate[gt][]=2024-01-01', 'publicationDate.gt'])]
+    #[TestWith(['publicationDateWithNulls[gt][]=2024-01-01', 'publicationDateWithNulls.gt'])]
+    #[TestWith(['publicationDate[foo]=2024-01-01', 'publicationDate'])]
+    #[TestWith(['publicationDate=2024-01-01', 'publicationDate'])]
+    public function testDateFilterRejectsInvalidValue(string $query, string $propertyPath): void
     {
-        BookFactory::new()->has(AuthorFactory::new())->count(10)->create();
-
-        $response = $this->get('/api/books?publicationDate[gt][]=2024-01-01', ['Accept' => ['application/ld+json']]);
-        $response->assertOk();
-        $this->assertSame(10, $response->json()['totalItems']);
-    }
-
-    public function testDateFilterIncludeNullIgnoresNonStringValue(): void
-    {
-        BookFactory::new()->has(AuthorFactory::new())->count(10)->create();
-
-        $response = $this->get('/api/books?publicationDateWithNulls[gt][]=2024-01-01', ['Accept' => ['application/ld+json']]);
-        $response->assertOk();
-        $this->assertSame(10, $response->json()['totalItems']);
+        $response = $this->get('/api/books?'.$query, ['Accept' => ['application/ld+json']]);
+        $response->assertStatus(422);
+        $this->assertSame($propertyPath, $response->json('violations.0.propertyPath'));
     }
 
     public function testDateFilterLowerThanEqual(): void

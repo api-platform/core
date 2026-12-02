@@ -33,6 +33,8 @@ final class DateFilter implements FilterInterface, JsonSchemaFilterInterface, Op
         'lte' => '<=',
     ];
 
+    private const VALUE_SCHEMA = ['type' => 'string', 'format' => 'date'];
+
     /**
      * @param Builder<Model>       $builder
      * @param array<string, mixed> $context
@@ -87,7 +89,11 @@ final class DateFilter implements FilterInterface, JsonSchemaFilterInterface, Op
      */
     public function getSchema(Parameter $parameter): array
     {
-        return ['type' => 'string', 'format' => 'date'];
+        return [
+            'type' => 'object',
+            'properties' => array_fill_keys(array_keys(self::OPERATOR_VALUE), self::VALUE_SCHEMA),
+            'additionalProperties' => false,
+        ];
     }
 
     /**
@@ -99,11 +105,11 @@ final class DateFilter implements FilterInterface, JsonSchemaFilterInterface, Op
         $key = $parameter->getKey();
 
         return [
-            new OpenApiParameter(name: $key.'[eq]', in: $in),
-            new OpenApiParameter(name: $key.'[gt]', in: $in),
-            new OpenApiParameter(name: $key.'[lt]', in: $in),
-            new OpenApiParameter(name: $key.'[gte]', in: $in),
-            new OpenApiParameter(name: $key.'[lte]', in: $in),
+            new OpenApiParameter(name: $key.'[eq]', in: $in, schema: self::VALUE_SCHEMA),
+            new OpenApiParameter(name: $key.'[gt]', in: $in, schema: self::VALUE_SCHEMA),
+            new OpenApiParameter(name: $key.'[lt]', in: $in, schema: self::VALUE_SCHEMA),
+            new OpenApiParameter(name: $key.'[gte]', in: $in, schema: self::VALUE_SCHEMA),
+            new OpenApiParameter(name: $key.'[lte]', in: $in, schema: self::VALUE_SCHEMA),
         ];
     }
 

@@ -56,4 +56,25 @@ final class ParameterValidationResourceMetadataCollectionFactoryTest extends Tes
         $this->assertNotNull($graphQlParameters);
         $this->assertSame('lte:30', $graphQlParameters->get('page')?->getConstraints());
     }
+
+    public function testAddsNestedRulesFromClosedObjectSchema(): void
+    {
+        $decorated = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
+        $decorated->method('create')->willReturn(new ResourceMetadataCollection(\stdClass::class, [
+            new ApiResource(
+                operations: [
+                    'get_collection' => new GetCollection(parameters: [
+                        'date' => new QueryParameter(key: 'date', schema: ['type' => 'object', 'properties' => ['gt' => ['type' => 'string'], 'lt' => ['type' => 'string']], 'additionalProperties' => false]),
+                        'range' => new QueryParameter(key: 'range', schema: ['type' => 'object', 'properties' => ['gt' => ['type' => 'string']]]),
+                    ]),
+                ],
+            ),
+        ]));
+
+        $parameters = (new ParameterValidationResourceMetadataCollectionFactory($decorated))->create(\stdClass::class)->getOperation('get_collection')->getParameters();
+
+        $this->assertNotNull($parameters);
+        $this->assertSame(['array:gt,lt', 'gt' => 'string', 'lt' => 'string'], $parameters->get('date')?->getConstraints());
+        $this->assertNull($parameters->get('range')?->getConstraints());
+    }
 }
