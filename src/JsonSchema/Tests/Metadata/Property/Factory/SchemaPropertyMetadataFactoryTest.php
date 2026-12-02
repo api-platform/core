@@ -235,4 +235,21 @@ class SchemaPropertyMetadataFactoryTest extends TestCase
         $this->assertSame('object', $schema['type']);
         $this->assertSame('{}', json_encode($schema['additionalProperties']));
     }
+
+    public function testItemCountKeywordsBecomePropertyCountKeywordsOnStringKeyedMap(): void
+    {
+        $resourceClassResolver = $this->createStub(ResourceClassResolverInterface::class);
+        $apiProperty = new ApiProperty(nativeType: Type::array(Type::mixed(), Type::string()), schema: ['minItems' => 1, 'maxItems' => 3]);
+        $decorated = $this->createMock(PropertyMetadataFactoryInterface::class);
+        $decorated->expects($this->once())->method('create')->with(DummyWithMixed::class, 'mixedArrayProperty')->willReturn($apiProperty);
+
+        $schemaPropertyMetadataFactory = new SchemaPropertyMetadataFactory($resourceClassResolver, $decorated);
+        $schema = $schemaPropertyMetadataFactory->create(DummyWithMixed::class, 'mixedArrayProperty')->getSchema();
+
+        $this->assertSame('object', $schema['type']);
+        $this->assertSame(1, $schema['minProperties'] ?? null);
+        $this->assertSame(3, $schema['maxProperties'] ?? null);
+        $this->assertArrayNotHasKey('minItems', $schema);
+        $this->assertArrayNotHasKey('maxItems', $schema);
+    }
 }
