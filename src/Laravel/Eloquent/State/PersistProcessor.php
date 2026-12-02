@@ -85,7 +85,7 @@ final class PersistProcessor implements ProcessorInterface
             }
         }
 
-        if (($previousData = $context['previous_data'] ?? null) && $operation instanceof HttpOperation && 'PUT' === $operation->getMethod() && ($operation->getExtraProperties()['standard_put'] ?? true)) {
+        if (($previousData = $context['mapped_previous_data'] ?? $context['previous_data'] ?? null) && $operation instanceof HttpOperation && 'PUT' === $operation->getMethod() && ($operation->getExtraProperties()['standard_put'] ?? true)) {
             foreach ($this->modelMetadata->getAttributes($data) as $attribute) {
                 if ($attribute['primary'] ?? false) {
                     $data->{$attribute['name']} = $previousData->{$attribute['name']};

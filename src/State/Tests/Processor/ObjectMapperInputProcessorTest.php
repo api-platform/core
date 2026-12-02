@@ -173,11 +173,11 @@ class ObjectMapperInputProcessorTest extends TestCase
         $decorated = $this->createMock(ProcessorInterface::class);
         $decorated->expects($this->once())
             ->method('process')
-            ->with($entity, $operation, [], $this->callback(static fn (array $context): bool => $previousEntity === $context['previous_data']))
+            ->with($entity, $operation, [], $this->callback(static fn (array $context): bool => $previousResource === $context['previous_data'] && $previousEntity === $context['mapped_previous_data']))
             ->willReturn($entity);
 
         $processor = new ObjectMapperInputProcessor($objectMapper, $decorated);
-        $processor->process($dto, $operation, [], ['request' => $request]);
+        $processor->process($dto, $operation, [], ['request' => $request, 'previous_data' => $previousResource]);
 
         $this->assertSame($previousResource, $request->attributes->get('previous_data'));
     }

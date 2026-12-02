@@ -58,7 +58,7 @@ final class SparseFieldsetParameterProviderTest extends TestCase
         $provider = $this->createProvider(authorShortName: 'SparseFieldsetIncludeAuthor');
 
         $parameter = (new QueryParameter(key: 'fields'))
-            ->setValue(['SparseFieldsetIncludeAuthor' => 'name']);
+            ->withValue(['SparseFieldsetIncludeAuthor' => 'name']);
 
         $result = $provider->provide($parameter, [], ['operation' => $operation]);
 
@@ -79,7 +79,7 @@ final class SparseFieldsetParameterProviderTest extends TestCase
         $provider = $this->createProvider(authorShortName: 'Author');
 
         $parameter = (new QueryParameter(key: 'fields'))
-            ->setValue(['author' => 'name']);
+            ->withValue(['author' => 'name']);
 
         $result = $provider->provide($parameter, [], ['operation' => $operation]);
 
@@ -97,7 +97,7 @@ final class SparseFieldsetParameterProviderTest extends TestCase
         $provider = $this->createProvider(authorShortName: 'SparseFieldsetIncludeAuthor', nameConverter: new CamelCaseToSnakeCaseNameConverter());
 
         $parameter = (new QueryParameter(key: 'fields'))
-            ->setValue(['SparseFieldsetIncludeArticle' => 'title,artist_credit,unknown_field']);
+            ->withValue(['SparseFieldsetIncludeArticle' => 'title,artist_credit,unknown_field']);
 
         $result = $provider->provide($parameter, [], ['operation' => $operation]);
 

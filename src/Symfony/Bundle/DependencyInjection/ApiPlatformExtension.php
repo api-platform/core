@@ -239,7 +239,7 @@ final class ApiPlatformExtension extends Extension implements PrependExtensionIn
 
         $container->registerAttributeForAutoconfiguration(
             AsResourceMutator::class,
-            static function (ChildDefinition $definition, AsResourceMutator $attribute, \ReflectionClass $reflector): void { // @phpstan-ignore-line
+            static function (ChildDefinition $definition, AsResourceMutator $attribute, \ReflectionClass $reflector): void {
                 if (!is_a($reflector->name, ResourceMutatorInterface::class, true)) {
                     throw new RuntimeException(\sprintf('Resource mutator "%s" should implement %s', $reflector->name, ResourceMutatorInterface::class));
                 }
@@ -252,7 +252,7 @@ final class ApiPlatformExtension extends Extension implements PrependExtensionIn
 
         $container->registerAttributeForAutoconfiguration(
             AsOperationMutator::class,
-            static function (ChildDefinition $definition, AsOperationMutator $attribute, \ReflectionClass $reflector): void { // @phpstan-ignore-line
+            static function (ChildDefinition $definition, AsOperationMutator $attribute, \ReflectionClass $reflector): void {
                 if (!is_a($reflector->name, OperationMutatorInterface::class, true)) {
                     throw new RuntimeException(\sprintf('Operation mutator "%s" should implement %s', $reflector->name, OperationMutatorInterface::class));
                 }
@@ -349,12 +349,22 @@ final class ApiPlatformExtension extends Extension implements PrependExtensionIn
             $container->setDefinition('serializer.normalizer.number', $numberNormalizerDefinition);
         }
 
+        if (!$config['serializer']['discriminator_map']) {
+            $container->removeDefinition('api_platform.serializer.subtype_resolver');
+            $container->setParameter('api_platform.serializer.resource_polymorphism', false);
+        } else {
+            $container->setParameter('api_platform.serializer.resource_polymorphism', true);
+        }
+
         $defaultContext = ['hydra_prefix' => $config['serializer']['hydra_prefix']] + ($container->hasParameter('serializer.default_context') ? $container->getParameter('serializer.default_context') : []);
 
         $container->setParameter('api_platform.serializer.default_context', $defaultContext);
         if (!$container->hasParameter('serializer.default_context')) {
             $container->setParameter('serializer.default_context', $container->getParameter('api_platform.serializer.default_context'));
         }
+        $container->setParameter('api_platform.controller_operations', []);
+        $container->setParameter('api_platform.controller_operation_resources', []);
+        $loader->load('symfony/controller_operation.php');
         if ($config['use_symfony_listeners']) {
             $loader->load('symfony/events.php');
         } else {
@@ -506,6 +516,14 @@ final class ApiPlatformExtension extends Extension implements PrependExtensionIn
         }
 
         $container->getDefinition('api_platform.metadata.resource_extractor.php_file')->replaceArgument(0, $phpResources);
+
+        if (!$container->getParameter('api_platform.serializer.resource_polymorphism')) {
+            foreach (['attributes' => 4, 'concerns' => 4, 'xml' => 5, 'yaml' => 5] as $factory => $index) {
+                if ($container->hasDefinition($id = 'api_platform.metadata.resource.metadata_collection_factory.'.$factory)) {
+                    $container->getDefinition($id)->replaceArgument($index, null);
+                }
+            }
+        }
     }
 
     private function getClassNameResources(): array

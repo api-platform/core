@@ -17,6 +17,7 @@ use ApiPlatform\Documentation\Documentation;
 use ApiPlatform\JsonLd\ContextBuilder;
 use ApiPlatform\JsonLd\ContextBuilderInterface;
 use ApiPlatform\JsonLd\Serializer\HydraPrefixTrait;
+use ApiPlatform\JsonLd\SubtypePropertyScopeTrait;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\CollectionOperationInterface;
@@ -28,8 +29,10 @@ use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
+use ApiPlatform\Metadata\SubtypeResolverInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
 use ApiPlatform\Metadata\Util\TypeHelper;
+use ApiPlatform\Metadata\Util\UriTemplateHelper;
 use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
@@ -48,6 +51,7 @@ use const ApiPlatform\JsonLd\HYDRA_CONTEXT;
 final class DocumentationNormalizer implements NormalizerInterface
 {
     use HydraPrefixTrait;
+    use SubtypePropertyScopeTrait;
     public const FORMAT = 'jsonld';
 
     public function __construct(
@@ -59,6 +63,7 @@ final class DocumentationNormalizer implements NormalizerInterface
         private readonly ?NameConverterInterface $nameConverter = null,
         private readonly ?array $defaultContext = [],
         private readonly ?bool $entrypointEnabled = true,
+        private readonly ?SubtypeResolverInterface $subtypeResolver = null,
     ) {
     }
 
@@ -68,12 +73,20 @@ final class DocumentationNormalizer implements NormalizerInterface
     public function normalize(mixed $data, ?string $format = null, array $context = []): array
     {
         $classes = [];
+        $classIndexes = [];
+        $subtypeClasses = [];
+        $resourceParents = [];
         $entrypointProperties = [];
         $hydraPrefix = $this->getHydraPrefix($context + $this->defaultContext);
+        $resourceClasses = array_fill_keys(iterator_to_array($data->getResourceNameCollection(), false), true);
 
+        $resourceMetadataCollections = [];
         foreach ($data->getResourceNameCollection() as $resourceClass) {
-            $resourceMetadataCollection = $this->resourceMetadataFactory->create($resourceClass);
+            $resourceMetadataCollections[$resourceClass] = $this->resourceMetadataFactory->create($resourceClass);
+        }
 
+        $attachedOperations = [];
+        foreach ($resourceMetadataCollections as $resourceClass => $resourceMetadataCollection) {
             foreach ($resourceMetadataCollection as $resourceMetadata) {
                 if (true === $resourceMetadata->getHideHydraOperation()) {
                     continue;
@@ -82,20 +95,131 @@ final class DocumentationNormalizer implements NormalizerInterface
                 $shortName = $resourceMetadata->getShortName();
                 $prefixedShortName = "#$shortName";
 
-                $this->populateEntrypointProperties($resourceMetadata, $shortName, $prefixedShortName, $entrypointProperties, $hydraPrefix);
-                $classes[] = $this->getClass($resourceClass, $resourceMetadata, $shortName, $prefixedShortName, $context, $hydraPrefix);
+                $classes[] = $this->getClass($resourceClass, $resourceMetadata, $shortName, $prefixedShortName, $context, $hydraPrefix, $attachedOperations);
+                $classIndexes[$resourceClass][] = array_key_last($classes);
+
+                if (!$this->subtypeResolver?->getDirectSubtypes($resourceClass)) {
+                    continue;
+                }
+
+                [$propertyNameContext, $propertyContext] = $this->getPropertyMetadataFactoryContext($resourceMetadata);
+                $propertyNames = iterator_to_array($this->propertyNameCollectionFactory->create($resourceClass, $propertyNameContext), false);
+                $mapping = $this->subtypeResolver->getMapping($resourceClass);
+                if (null !== $mapping && !\in_array($mapping->getTypeProperty(), $propertyNames, true)) {
+                    $classes[array_key_last($classes)][$hydraPrefix.'supportedProperty'][] = $this->getTypeProperty($resourceClass, $prefixedShortName, $shortName, $context, $hydraPrefix);
+                }
+
+                $scopes = $this->getSubtypePropertyScopes($this->subtypeResolver, $this->propertyMetadataFactory, $this->propertyNameCollectionFactory, $resourceClass, $propertyNames, $propertyNameContext, $propertyContext);
+                $this->addSubtypeClasses($subtypeClasses, $resourceParents, $resourceClasses, $resourceClass, $prefixedShortName, $scopes, $propertyContext, $context, $hydraPrefix);
             }
         }
 
-        return $this->computeDoc($data, $this->getClasses($entrypointProperties, $classes, $hydraPrefix), $hydraPrefix);
+        foreach ($resourceMetadataCollections as $resourceMetadataCollection) {
+            foreach ($resourceMetadataCollection as $resourceMetadata) {
+                if (true === $resourceMetadata->getHideHydraOperation()) {
+                    continue;
+                }
+
+                $shortName = $resourceMetadata->getShortName();
+                $this->populateEntrypointProperties($resourceMetadata, $shortName, "#$shortName", $entrypointProperties, $hydraPrefix, $attachedOperations);
+            }
+        }
+
+        foreach ($resourceParents as $resourceClass => $parents) {
+            foreach ($classIndexes[$resourceClass] ?? [] as $index) {
+                $subClassOfKeys = [];
+                foreach ((array) ($classes[$index]['subClassOf'] ?? []) as $existing) {
+                    $subClassOfKeys[$existing] = true;
+                }
+                $subClassOf = array_keys($subClassOfKeys + $parents);
+                $classes[$index]['subClassOf'] = 1 === \count($subClassOf) ? $subClassOf[0] : $subClassOf;
+            }
+        }
+
+        return $this->computeDoc($data, $this->getClasses($entrypointProperties, [...$classes, ...array_values($subtypeClasses)], $hydraPrefix), $hydraPrefix);
+    }
+
+    /**
+     * Documents the subtypes of a discriminator map as subclasses of their parent, supporting the properties they declare.
+     *
+     * @param array<string, array<string, mixed>>                                                                                                                            $subtypeClasses
+     * @param array<string, array<string, true>>                                                                                                                             $resourceParents
+     * @param array<string, true>                                                                                                                                            $resourceClasses
+     * @param array{array<class-string, array<string, array{class-string, ApiProperty|null}>>, array<string, string|list<string>>, array<class-string, array<string, true>>} $scopes
+     */
+    private function addSubtypeClasses(array &$subtypeClasses, array &$resourceParents, array $resourceClasses, string $class, string $classId, array $scopes, array $propertyContext, array $context, string $hydraPrefix): void
+    {
+        [$propertyScopes, $iris, $typeProperties] = $scopes;
+        foreach ($this->subtypeResolver?->getDirectSubtypes($class) ?? [] as $subtype) {
+            if (isset($resourceClasses[$subtype])) {
+                $resourceParents[$subtype][$classId] = true;
+
+                continue;
+            }
+
+            $subtypeId = $this->getClassId($subtype);
+            if (isset($subtypeClasses[$subtypeId])) {
+                continue;
+            }
+
+            $properties = [];
+            foreach ($propertyScopes[$subtype] ?? [] as $propertyName => [$scope, $propertyMetadata]) {
+                $scopeId = $this->getClassId($scope);
+                $scopeName = $this->subtypeResolver->getTypeName($scope);
+                if (isset($typeProperties[$subtype][$propertyName])) {
+                    $properties[] = $this->getTypeProperty($subtype, $scopeId, $scopeName, $context, $hydraPrefix);
+
+                    continue;
+                }
+
+                if ((true === $propertyMetadata->isIdentifier() && false === $propertyMetadata->isWritable()) || false === $propertyMetadata->getHydra()) {
+                    continue;
+                }
+
+                if (isset($iris[$propertyName])) {
+                    $propertyMetadata = $propertyMetadata->withIris($iris[$propertyName]);
+                }
+
+                $normalizedPropertyName = $this->nameConverter ? $this->nameConverter->normalize($propertyName, $subtype, self::FORMAT, $context) : $propertyName;
+                $properties[] = $this->getProperty($propertyMetadata, $normalizedPropertyName, $scopeId, $scopeName, $hydraPrefix);
+            }
+
+            $subtypeClasses[$subtypeId] = [
+                '@id' => $subtypeId,
+                '@type' => $hydraPrefix.'Class',
+                $hydraPrefix.'title' => $this->subtypeResolver->getTypeName($subtype),
+                'subClassOf' => $classId,
+                $hydraPrefix.'supportedProperty' => $properties,
+                $hydraPrefix.'supportedOperation' => [],
+            ];
+
+            $this->addSubtypeClasses($subtypeClasses, $resourceParents, $resourceClasses, $subtype, $subtypeId, $scopes, $propertyContext, $context, $hydraPrefix);
+        }
+    }
+
+    private function getClassId(string $class): string
+    {
+        return '#'.$this->subtypeResolver?->getTypeName($class);
+    }
+
+    /**
+     * The type property of a discriminator map is not a property of the class, it is documented as one.
+     */
+    private function getTypeProperty(string $class, string $classId, string $shortName, array $context, string $hydraPrefix): array
+    {
+        $mapping = $this->subtypeResolver?->getMapping($class);
+        $typeProperty = $mapping?->getTypeProperty() ?? '';
+        $propertyMetadata = (new ApiProperty())->withNativeType(Type::string())->withReadable(true)->withWritable(true)->withRequired(null === $mapping?->getDefaultType());
+
+        return $this->getProperty($propertyMetadata, $this->nameConverter?->normalize($typeProperty, $class, self::FORMAT, $context) ?? $typeProperty, $classId, $shortName, $hydraPrefix);
     }
 
     /**
      * Populates entrypoint properties.
      */
-    private function populateEntrypointProperties(ApiResource $resourceMetadata, string $shortName, string $prefixedShortName, array &$entrypointProperties, string $hydraPrefix): void
+    private function populateEntrypointProperties(ApiResource $resourceMetadata, string $shortName, string $prefixedShortName, array &$entrypointProperties, string $hydraPrefix, array $attachedOperations): void
     {
-        $hydraCollectionOperations = $this->getHydraOperations(true, $resourceMetadata, $hydraPrefix);
+        $hydraCollectionOperations = $this->getHydraOperations(true, $resourceMetadata, $hydraPrefix, $attachedOperations);
         if (empty($hydraCollectionOperations)) {
             return;
         }
@@ -130,7 +254,7 @@ final class DocumentationNormalizer implements NormalizerInterface
     /**
      * Gets a Hydra class.
      */
-    private function getClass(string $resourceClass, ApiResource $resourceMetadata, string $shortName, string $prefixedShortName, array $context, string $hydraPrefix): array
+    private function getClass(string $resourceClass, ApiResource $resourceMetadata, string $shortName, string $prefixedShortName, array $context, string $hydraPrefix, array &$attachedOperations = []): array
     {
         $description = $resourceMetadata->getDescription();
         $isDeprecated = $resourceMetadata->getDeprecationReason();
@@ -139,7 +263,7 @@ final class DocumentationNormalizer implements NormalizerInterface
             '@id' => $prefixedShortName,
             '@type' => $hydraPrefix.'Class',
             $hydraPrefix.'title' => $shortName,
-            $hydraPrefix.'supportedProperty' => $this->getHydraProperties($resourceClass, $resourceMetadata, $shortName, $prefixedShortName, $context, $hydraPrefix),
+            $hydraPrefix.'supportedProperty' => $this->getHydraProperties($resourceClass, $resourceMetadata, $shortName, $prefixedShortName, $context, $hydraPrefix, $attachedOperations),
             $hydraPrefix.'supportedOperation' => $this->getHydraOperations(false, $resourceMetadata, $hydraPrefix),
         ];
 
@@ -208,7 +332,7 @@ final class DocumentationNormalizer implements NormalizerInterface
     /**
      * Gets Hydra properties.
      */
-    private function getHydraProperties(string $resourceClass, ApiResource $resourceMetadata, string $shortName, string $prefixedShortName, array $context, string $hydraPrefix = ContextBuilder::HYDRA_PREFIX): array
+    private function getHydraProperties(string $resourceClass, ApiResource $resourceMetadata, string $shortName, string $prefixedShortName, array $context, string $hydraPrefix = ContextBuilder::HYDRA_PREFIX, array &$attachedOperations = []): array
     {
         $classes = [];
 
@@ -250,7 +374,9 @@ final class DocumentationNormalizer implements NormalizerInterface
                     continue;
                 }
 
-                $properties[] = $this->getProperty($propertyMetadata, $propertyName, $prefixedShortName, $shortName, $hydraPrefix);
+                $operations = false === $propertyMetadata->isReadable() ? [] : $this->getUriTemplateOperations($propertyMetadata, $hydraPrefix, $attachedOperations);
+
+                $properties[] = $this->getProperty($propertyMetadata, $propertyName, $prefixedShortName, $shortName, $hydraPrefix, $operations);
             }
         }
 
@@ -260,11 +386,15 @@ final class DocumentationNormalizer implements NormalizerInterface
     /**
      * Gets Hydra operations.
      */
-    private function getHydraOperations(bool $collection, ApiResource $resourceMetadata, string $hydraPrefix = ContextBuilder::HYDRA_PREFIX): array
+    private function getHydraOperations(bool $collection, ApiResource $resourceMetadata, string $hydraPrefix = ContextBuilder::HYDRA_PREFIX, array $attachedOperations = []): array
     {
         $hydraOperations = [];
         foreach ($resourceMetadata->getOperations() as $operation) {
             if (true === $operation->getHideHydraOperation() || $operation instanceof NotExposed) {
+                continue;
+            }
+
+            if (isset($attachedOperations[$this->getAttachedOperationKey($operation)])) {
                 continue;
             }
 
@@ -276,6 +406,63 @@ final class DocumentationNormalizer implements NormalizerInterface
         }
 
         return $hydraOperations;
+    }
+
+    /**
+     * Gets the collection operations a property exposes through its URI template, as AbstractItemNormalizer resolves them.
+     *
+     * Operations with URI variables are not reachable from the entrypoint, they are recorded in $attachedOperations to be documented only on the link.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function getUriTemplateOperations(ApiProperty $propertyMetadata, string $hydraPrefix, array &$attachedOperations): array
+    {
+        if (null === $uriTemplate = $propertyMetadata->getUriTemplate()) {
+            return [];
+        }
+
+        $nativeType = $propertyMetadata->getNativeType();
+        if ($nativeType?->isSatisfiedBy(static fn ($t) => $t instanceof CollectionType)) {
+            $nativeType = TypeHelper::getCollectionValueType($nativeType);
+        }
+
+        $className = null;
+        if (!$nativeType?->isSatisfiedBy(function (Type $type) use (&$className): bool {
+            return $type instanceof ObjectType && $this->resourceClassResolver->isResourceClass($className = $type->getClassName());
+        }) || null === $className) {
+            return [];
+        }
+
+        $strippedUriTemplate = UriTemplateHelper::withoutFormatSuffix($uriTemplate);
+        $hydraOperations = [];
+        foreach ($this->resourceMetadataFactory->create($className) as $resourceMetadata) {
+            foreach ($resourceMetadata->getOperations() ?? [] as $operation) {
+                if (true === $operation->getHideHydraOperation() || $operation instanceof NotExposed) {
+                    continue;
+                }
+
+                if (null === $operation->getUriTemplate() || UriTemplateHelper::withoutFormatSuffix($operation->getUriTemplate()) !== $strippedUriTemplate) {
+                    continue;
+                }
+
+                if ('POST' !== $operation->getMethod() && !$operation instanceof CollectionOperationInterface) {
+                    continue;
+                }
+
+                if ($operation->getUriVariables()) {
+                    $attachedOperations[$this->getAttachedOperationKey($operation)] = true;
+                }
+
+                $hydraOperations[] = $this->getHydraOperation($operation, $operation->getShortName(), $hydraPrefix);
+            }
+        }
+
+        return $hydraOperations;
+    }
+
+    private function getAttachedOperationKey(HttpOperation $operation): string
+    {
+        return $operation->getShortName().' '.$operation->getMethod().' '.UriTemplateHelper::withoutFormatSuffix($operation->getUriTemplate() ?? '');
     }
 
     /**
@@ -511,7 +698,7 @@ final class DocumentationNormalizer implements NormalizerInterface
     /**
      * Gets a property definition.
      */
-    private function getProperty(ApiProperty $propertyMetadata, string $propertyName, string $prefixedShortName, string $shortName, string $hydraPrefix): array
+    private function getProperty(ApiProperty $propertyMetadata, string $propertyName, string $prefixedShortName, string $shortName, string $hydraPrefix, array $operations = []): array
     {
         if ($iri = $propertyMetadata->getIris()) {
             $iri = 1 === (is_countable($iri) ? \count($iri) : 0) ? $iri[0] : $iri;
@@ -527,6 +714,14 @@ final class DocumentationNormalizer implements NormalizerInterface
             'domain' => $prefixedShortName,
             'label' => $propertyName,
         ];
+
+        if ($operations) {
+            if (!isset($propertyMetadata->getJsonldContext()[$hydraPrefix.'property']['@type'])) {
+                $propertyData['@type'] = $hydraPrefix.'Link';
+            }
+
+            $propertyData[$hydraPrefix.'supportedOperation'] = $operations;
+        }
 
         if (!isset($propertyData['owl:deprecated']) && $propertyMetadata->getDeprecationReason()) {
             $propertyData['owl:deprecated'] = true;

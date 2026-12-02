@@ -130,6 +130,9 @@ final class EloquentPropertyMetadataFactory implements PropertyMetadataFactoryIn
         return $propertyMetadata;
     }
 
+    /**
+     * @return Type<mixed>
+     */
     private function resolveDefaultType(string $builtinType): Type
     {
         if (\in_array($builtinType, TypeIdentifier::values(), true)) {

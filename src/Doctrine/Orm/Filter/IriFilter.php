@@ -68,8 +68,8 @@ final class IriFilter implements FilterInterface, OpenApiParameterFilterInterfac
             return;
         }
 
-        // Collection associations (OneToMany/ManyToMany) require a JOIN to compare individual elements.
-        if ($ormLeafMetadata['is_collection_valued']) {
+        // Collection associations (OneToMany/ManyToMany) and inverse-side OneToOne associations require a JOIN to compare individual elements.
+        if ($ormLeafMetadata['is_collection_valued'] || $ormLeafMetadata['is_inverse_side']) {
             if (Join::LEFT_JOIN === $this->joinTypeFor($context)) {
                 $queryBuilder->leftJoin(\sprintf('%s.%s', $alias, $property), $parameterName);
             } else {
@@ -79,12 +79,21 @@ final class IriFilter implements FilterInterface, OpenApiParameterFilterInterfac
             if (is_iterable($value)) {
                 $queryBuilder
                     ->{$context['whereClause'] ?? 'andWhere'}(\sprintf('%s IN (:%s)', $parameterName, $parameterName));
-            } else {
-                $queryBuilder
-                    ->{$context['whereClause'] ?? 'andWhere'}(\sprintf('%s = :%s', $parameterName, $parameterName));
+                $queryBuilder->setParameter($parameterName, $value);
+
+                return;
             }
 
-            $queryBuilder->setParameter($parameterName, $value);
+            $queryBuilder
+                ->{$context['whereClause'] ?? 'andWhere'}(\sprintf('%s = :%s', $parameterName, $parameterName));
+
+            if ($ormLeafMetadata['is_collection_valued']) {
+                $queryBuilder->setParameter($parameterName, $value);
+
+                return;
+            }
+
+            $this->setIdentifierParameter($queryBuilder, $parameterName, $value, $ormLeafMetadata);
 
             return;
         }
@@ -103,8 +112,16 @@ final class IriFilter implements FilterInterface, OpenApiParameterFilterInterfac
         $queryBuilder
             ->{$context['whereClause'] ?? 'andWhere'}(\sprintf('%s = :%s', $propertyExpr, $parameterName));
 
-        // Extract the identifier value and its type from the target entity metadata
-        // to properly handle custom ID types (e.g. UUID).
+        $this->setIdentifierParameter($queryBuilder, $parameterName, $value, $ormLeafMetadata);
+    }
+
+    /**
+     * Binds the identifier of the target entity with its type, to properly handle custom ID types (e.g. UUID).
+     *
+     * @param array{association_target_class: string, identifier_type: ?string} $ormLeafMetadata
+     */
+    private function setIdentifierParameter(QueryBuilder $queryBuilder, string $parameterName, mixed $value, array $ormLeafMetadata): void
+    {
         $targetClass = $ormLeafMetadata['association_target_class'];
         $em = $queryBuilder->getEntityManager();
         $targetMetadata = $em->getClassMetadata($targetClass);
@@ -137,7 +154,7 @@ final class IriFilter implements FilterInterface, OpenApiParameterFilterInterfac
     }
 
     /**
-     * @return array{is_collection_valued: bool, association_target_class: ?string, identifier_type: ?string}|null
+     * @return array{is_collection_valued: bool, is_inverse_side: bool, association_target_class: ?string, identifier_type: ?string}|null
      */
     private function getOrmLeafMetadata(mixed $parameter): ?array
     {
@@ -159,7 +176,7 @@ final class IriFilter implements FilterInterface, OpenApiParameterFilterInterfac
      * Returns null when the leaf is a backed enum column so the caller compares it directly;
      * a non-association, non-enum leaf is left to raise a mapping error.
      *
-     * @return array{is_collection_valued: bool, association_target_class: string, identifier_type: ?string}|null
+     * @return array{is_collection_valued: bool, is_inverse_side: bool, association_target_class: string, identifier_type: ?string}|null
      */
     private function resolveLeafMetadataAtRuntime(QueryBuilder $queryBuilder, string $resourceClass, string $originalProperty, string $leafProperty): ?array
     {
@@ -189,6 +206,7 @@ final class IriFilter implements FilterInterface, OpenApiParameterFilterInterfac
 
         return [
             'is_collection_valued' => $isCollectionValued,
+            'is_inverse_side' => $metadata->isAssociationInverseSide($leafProperty),
             'association_target_class' => $targetClass,
             'identifier_type' => $identifierType,
         ];
