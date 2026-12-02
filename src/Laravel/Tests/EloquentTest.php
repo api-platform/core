@@ -22,6 +22,7 @@ use Orchestra\Testbench\Concerns\WithWorkbench;
 use Orchestra\Testbench\TestCase;
 use Workbench\App\Http\Requests\StoreSlotRequest;
 use Workbench\App\Models\Book;
+use Workbench\App\Models\GrandSon;
 use Workbench\App\Models\PostWithMorphMany;
 use Workbench\Database\Factories\AreaFactory;
 use Workbench\Database\Factories\AuthorFactory;
@@ -543,6 +544,20 @@ class EloquentTest extends TestCase
         $json = $res->json();
         $this->assertEquals($json['@id'], '/api/grand_sons/1/grand_father');
         $this->assertEquals($json['sons'][0], '/api/grand_sons/1');
+    }
+
+    public function testBelongsToReturnsTheRelatedItem(): void
+    {
+        GrandSonFactory::new()->count(3)->create();
+        $grandFather = GrandSon::findOrFail(3)->grandfather;
+
+        $res = $this->get('/api/grand_sons/3/grand_father', ['Accept' => ['application/ld+json']]);
+        $res->assertOk();
+        $json = $res->json();
+        $this->assertEquals($json['@id'], '/api/grand_sons/3/grand_father');
+        $this->assertSame($grandFather->getKey(), $json['idGrandFather']);
+        $this->assertSame($grandFather->getAttribute('name'), $json['name']);
+        $this->assertSame(['/api/grand_sons/3'], $json['sons']);
     }
 
     public function testHasMany(): void
