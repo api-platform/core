@@ -111,6 +111,10 @@ final class ParameterValidatorProvider implements ProviderInterface
         }
 
         $key = $parameter->getKey();
+        if ('object' === ($parameter->getSchema()['type'] ?? null) && $p = $violation->getPropertyPath()) {
+            return $key.$p;
+        }
+
         if (\is_array($openApi)) {
             foreach ($openApi as $oa) {
                 if ('deepObject' === $oa->getStyle() && ($oa->getName() === $key || str_starts_with($oa->getName(), $key.'['))) {

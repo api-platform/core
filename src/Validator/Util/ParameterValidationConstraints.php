@@ -23,6 +23,7 @@ use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints\All;
 use Symfony\Component\Validator\Constraints\AtLeastOneOf;
 use Symfony\Component\Validator\Constraints\Choice;
+use Symfony\Component\Validator\Constraints\Collection;
 use Symfony\Component\Validator\Constraints\Count;
 use Symfony\Component\Validator\Constraints\DivisibleBy;
 use Symfony\Component\Validator\Constraints\GreaterThan;
@@ -32,6 +33,7 @@ use Symfony\Component\Validator\Constraints\LessThan;
 use Symfony\Component\Validator\Constraints\LessThanOrEqual;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\NotNull;
+use Symfony\Component\Validator\Constraints\Optional;
 use Symfony\Component\Validator\Constraints\Range;
 use Symfony\Component\Validator\Constraints\Regex;
 use Symfony\Component\Validator\Constraints\Sequentially;
@@ -144,6 +146,15 @@ trait ParameterValidationConstraints
 
         if (isset($schema['type']) && 'array' === $schema['type']) {
             $assertions[] = new Type(type: 'array');
+        }
+
+        if (isset($schema['type'], $schema['properties']) && 'object' === $schema['type'] && false === ($schema['additionalProperties'] ?? null)) {
+            $fields = [];
+            foreach ($schema['properties'] as $property => $propertySchema) {
+                $fields[$property] = new Optional('string' === ($propertySchema['type'] ?? null) ? [new Type(type: 'string')] : []);
+            }
+
+            $assertions[] = new Collection(fields: $fields);
         }
 
         if (isset($schema['type']) && $parameter->getCastToNativeType() && !$castsToEnum) {

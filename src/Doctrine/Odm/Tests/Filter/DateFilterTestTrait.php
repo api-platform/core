@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Doctrine\Odm\Tests\Filter;
 
+use ApiPlatform\Metadata\QueryParameter;
+
 /**
  * @author Théo FIDRY <theo.fidry@gmail.com>
  * @author Vincent CHALAMON <vincentchalamon@gmail.com>
@@ -45,6 +47,27 @@ trait DateFilterTestTrait
                 'required' => false,
             ],
         ], $filter->getDescription($this->resourceClass));
+    }
+
+    public function testGetSchema(): void
+    {
+        $date = ['type' => 'string', 'format' => 'date'];
+
+        $this->assertSame([
+            'type' => 'object',
+            'properties' => ['after' => $date, 'before' => $date, 'strictly_after' => $date, 'strictly_before' => $date],
+            'additionalProperties' => false,
+        ], $this->buildFilter()->getSchema(new QueryParameter(key: 'dummyDate')));
+    }
+
+    public function testGetOpenApiParameters(): void
+    {
+        $parameters = $this->buildFilter()->getOpenApiParameters(new QueryParameter(key: 'dummyDate'));
+
+        $this->assertSame(['dummyDate[after]', 'dummyDate[before]', 'dummyDate[strictly_after]', 'dummyDate[strictly_before]'], array_map(static fn ($p) => $p->getName(), $parameters));
+        foreach ($parameters as $parameter) {
+            $this->assertSame(['type' => 'string', 'format' => 'date'], $parameter->getSchema());
+        }
     }
 
     private static function provideApplyTestArguments(): array
