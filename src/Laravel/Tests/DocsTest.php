@@ -113,6 +113,14 @@ class DocsTest extends TestCase
         $this->assertStringNotContainsString('>ReDoc</a>', $content);
     }
 
+    public function testOpenApiDateFilterSchema(): void
+    {
+        $parameters = $this->get('/api/docs.jsonopenapi')->json()['paths']['/api/books']['get']['parameters'];
+        $parameters = array_column($parameters, null, 'name');
+
+        $this->assertSame(['type' => 'string', 'format' => 'date'], $parameters['publicationDate[gt]']['schema']);
+    }
+
     public function testHtmlDocsRendersScalarWithoutFooterWhenRequested(): void
     {
         $res = $this->get('/api/docs?ui=scalar', headers: ['accept' => 'text/html']);

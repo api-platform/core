@@ -1054,8 +1054,8 @@ class ApiPlatformProvider extends ServiceProvider
                     null, // filterLocator, we use only Parameters with Laravel and we don't need to call filters there
                     $defaultContext
                 ),
-                'page',
-                'pagination',
+                $config->get('api-platform.pagination.page_parameter_name', 'page'),
+                $config->get('api-platform.pagination.enabled_parameter_name', 'pagination'),
                 $app->make(ResourceMetadataCollectionFactoryInterface::class),
                 $app->make(PropertyAccessorInterface::class),
                 $config->get('api-platform.url_generation_strategy', UrlGeneratorInterface::ABS_PATH),

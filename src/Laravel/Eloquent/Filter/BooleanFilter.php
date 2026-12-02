@@ -35,11 +35,15 @@ final class BooleanFilter implements FilterInterface, JsonSchemaFilterInterface
      */
     public function apply(Builder $builder, mixed $values, Parameter $parameter, array $context = []): Builder
     {
-        if (!\is_string($values) || !\array_key_exists($values, self::BOOLEAN_VALUES)) {
+        if (\is_string($values)) {
+            $values = self::BOOLEAN_VALUES[$values] ?? null;
+        }
+
+        if (!\is_bool($values)) {
             return $builder;
         }
 
-        return $builder->{$context['whereClause'] ?? 'where'}($this->getQueryProperty($parameter), self::BOOLEAN_VALUES[$values]);
+        return $builder->{$context['whereClause'] ?? 'where'}($this->getQueryProperty($parameter), $values);
     }
 
     public function getSchema(Parameter $parameter): array

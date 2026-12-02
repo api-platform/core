@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace ApiPlatform\Symfony\Tests\Fixtures;
+namespace ApiPlatform\Symfony\Tests\Fixtures\Enum;
 
 enum StringBackedEnum: string
 {

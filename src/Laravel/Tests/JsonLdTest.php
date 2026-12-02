@@ -63,6 +63,39 @@ class JsonLdTest extends TestCase
         $response->assertJsonCount(5, 'member');
     }
 
+    /**
+     * @param Application $app
+     */
+    protected function useCustomPaginationParameterNames($app): void
+    {
+        $app['config']->set('api-platform.pagination.page_parameter_name', 'p');
+        $app['config']->set('api-platform.pagination.enabled_parameter_name', 'paginate');
+    }
+
+    #[DefineEnvironment('useCustomPaginationParameterNames')]
+    public function testCollectionViewUsesThePaginationParameterNames(): void
+    {
+        BookFactory::new()->has(AuthorFactory::new())->count(10)->create();
+        $response = $this->get('/api/books?p=2', ['accept' => 'application/ld+json']);
+        $response->assertStatus(200);
+
+        $view = $response->json('view');
+        $this->assertSame('/api/books?p=2', $view['@id']);
+        $this->assertSame('/api/books?p=1', $view['first']);
+        $this->assertSame('/api/books?p=1', $view['previous']);
+        $this->assertArrayNotHasKey('next', $view);
+    }
+
+    #[DefineEnvironment('useCustomPaginationParameterNames')]
+    public function testCollectionViewIgnoresThePaginationEnabledParameter(): void
+    {
+        BookFactory::new()->has(AuthorFactory::new())->count(3)->create();
+        $response = $this->get('/api/books?paginate=true', ['accept' => 'application/ld+json']);
+        $response->assertStatus(200);
+
+        $this->assertArrayNotHasKey('view', $response->json());
+    }
+
     public function testGetBook(): void
     {
         BookFactory::new()->has(AuthorFactory::new())->count(10)->create();

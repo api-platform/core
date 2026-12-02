@@ -15,6 +15,7 @@ namespace ApiPlatform\GraphQl\Tests\Type;
 
 use ApiPlatform\GraphQl\Resolver\Factory\ResolverFactoryInterface;
 use ApiPlatform\GraphQl\Tests\Fixtures\ApiResource\Dummy;
+use ApiPlatform\GraphQl\Tests\Fixtures\ApiResource\ParentFoo;
 use ApiPlatform\GraphQl\Tests\Fixtures\Enum\GenderTypeEnum;
 use ApiPlatform\GraphQl\Tests\Fixtures\Serializer\NameConverter\CustomConverter;
 use ApiPlatform\GraphQl\Type\ContextAwareTypeBuilderInterface;
@@ -502,7 +503,7 @@ class FieldsBuilderTest extends TestCase
                 if (method_exists($type, 'isList') && $type->isList()) {
                     return GraphQLType::nonNull(GraphQLType::listOf(GraphQLType::nonNull(GraphQLType::string())));
                 }
-                if (\ArrayObject::class === $resourceClass) {
+                if (ParentFoo::class === $resourceClass) {
                     return new ObjectType(['name' => 'objectType', 'fields' => []]);
                 }
                 if (Dummy::class === $resourceClass) {
@@ -689,7 +690,7 @@ class FieldsBuilderTest extends TestCase
                 'property' => new ApiProperty(),
                 'propertyBool' => (new ApiProperty())->withNativeType(Type::bool())->withReadable(false)->withWritable(true),
                 'propertyReadable' => (new ApiProperty())->withNativeType(Type::bool())->withReadable(true)->withWritable(true),
-                'propertyObject' => (new ApiProperty())->withNativeType(Type::object(\ArrayObject::class))->withReadable(true)->withWritable(true),
+                'propertyObject' => (new ApiProperty())->withNativeType(Type::object(ParentFoo::class))->withReadable(true)->withWritable(true),
             ],
             false, 0, null,
             [
