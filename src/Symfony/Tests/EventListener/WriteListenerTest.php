@@ -88,6 +88,7 @@ class WriteListenerTest extends TestCase
                 'uri_variables' => $uriVariables,
                 'resource_class' => \stdClass::class,
                 'previous_data' => $originalData,
+                'mapped_previous_data' => null,
                 'read_data' => null,
                 'data' => null,
             ])->willReturn($returnValue);

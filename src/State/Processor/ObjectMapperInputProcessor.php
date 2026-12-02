@@ -65,7 +65,7 @@ final class ObjectMapperInputProcessor implements ProcessorInterface
 
         if ($needsPreviousData) {
             $previousData = $managedPreviousData ?? $this->objectMapper->map($previousData, $targetClass);
-            $context['previous_data'] = $previousData;
+            $context['mapped_previous_data'] = $previousData;
             $request?->attributes->set('mapped_previous_data', $previousData);
         }
 
