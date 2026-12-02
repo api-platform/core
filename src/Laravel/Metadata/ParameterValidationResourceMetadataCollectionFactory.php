@@ -150,6 +150,16 @@ final class ParameterValidationResourceMetadataCollectionFactory implements Reso
             $assertions[] = Rule::in(self::BOOLEAN_VALUES);
         }
 
+        if (isset($schema['type'], $schema['properties']) && 'object' === $schema['type'] && false === ($schema['additionalProperties'] ?? null)) {
+            $assertions[] = 'array:'.implode(',', array_keys($schema['properties']));
+
+            foreach ($schema['properties'] as $property => $propertySchema) {
+                if ('string' === ($propertySchema['type'] ?? null)) {
+                    $assertions[$property] = 'string';
+                }
+            }
+        }
+
         if (!$assertions) {
             return $parameter;
         }

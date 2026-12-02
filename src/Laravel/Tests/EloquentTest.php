@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Orchestra\Testbench\Concerns\WithWorkbench;
 use Orchestra\Testbench\TestCase;
+use PHPUnit\Framework\Attributes\TestWith;
 use Workbench\App\Http\Requests\StoreSlotRequest;
 use Workbench\App\Models\PostWithMorphMany;
 use Workbench\Database\Factories\AreaFactory;
@@ -223,6 +224,17 @@ class EloquentTest extends TestCase
         $response = $this->get('/api/books?publicationDate[gt]='.$updated['publicationDate'], ['Accept' => ['application/ld+json']]);
         $this->assertSame($response->json()['member'][0]['@id'], $bookAfter['@id']);
         $this->assertSame($response->json()['totalItems'], 1);
+    }
+
+    #[TestWith(['publicationDate[gt][]=2024-01-01', 'publicationDate.gt'])]
+    #[TestWith(['publicationDateWithNulls[gt][]=2024-01-01', 'publicationDateWithNulls.gt'])]
+    #[TestWith(['publicationDate[foo]=2024-01-01', 'publicationDate'])]
+    #[TestWith(['publicationDate=2024-01-01', 'publicationDate'])]
+    public function testDateFilterRejectsInvalidValue(string $query, string $propertyPath): void
+    {
+        $response = $this->get('/api/books?'.$query, ['Accept' => ['application/ld+json']]);
+        $response->assertStatus(422);
+        $this->assertSame($propertyPath, $response->json('violations.0.propertyPath'));
     }
 
     public function testDateFilterLowerThanEqual(): void
