@@ -22,6 +22,7 @@ use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use Symfony\Component\JsonSchema\ClassSchemaResolver\NativeClassSchemaResolver;
 use Symfony\Component\JsonSchema\DefinitionProcessor\DefinitionProcessorInterface;
 use Symfony\Component\JsonSchema\SchemaGenerator;
+use Symfony\Component\Serializer\Mapping\ClassDiscriminatorResolverInterface;
 use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 
 final class GeneratorSchemaFactory implements SchemaFactoryInterface
@@ -39,8 +40,13 @@ final class GeneratorSchemaFactory implements SchemaFactoryInterface
         ResourceClassResolverInterface $resourceClassResolver,
         ?NameConverterInterface $nameConverter = null,
         iterable $definitionProcessors = [],
+        ?ClassDiscriminatorResolverInterface $classDiscriminatorResolver = null,
+        bool $resourcePolymorphism = false,
     ) {
         $builtInProcessors = [new PartialUpdateDefinitionProcessor($definitionPolicy), new NestedOperationDefinitionProcessor($definitionPolicy)];
+        if (null !== $classDiscriminatorResolver) {
+            $builtInProcessors[] = new DiscriminatorDefinitionProcessor($classDiscriminatorResolver, $definitionPolicy, $resourceClassResolver, $nameConverter, $resourcePolymorphism);
+        }
 
         $accessor = new PropertyMetadataAccessor($propertyNameCollectionFactory, $propertyMetadataFactory);
         $this->generator = new SchemaGenerator(
