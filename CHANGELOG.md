@@ -39,6 +39,52 @@ API Platform 5.1 contains every change shipped in the v5.0.x releases, plus the 
 * [2bba68f6c](https://github.com/api-platform/core/commit/2bba68f6c9dc83609759c48abdad9bc7c2880c4f) fix(openapi): document array query params once (#8638)
 * [e3fe5cd57](https://github.com/api-platform/core/commit/e3fe5cd5743ac56f3ba36daa3fc91afe2e24d734) fix(jsonld): filter @context by serializer groups (#8563)
 
+## v5.0.10
+
+### Notes
+
+* State: when a resource is mapped to an entity (ObjectMapper), `previous_data` in the processor context stays the resource and the managed entity is available in the new `mapped_previous_data` key ([#8928](https://github.com/api-platform/core/pull/8928)).
+
+### Bug fixes
+
+* [1681f2416](https://github.com/api-platform/core/commit/1681f2416e358cbd16b45cf5444b722f9d993014) fix(laravel): use the pagination parameter names in the Hydra collection view (#8905)
+* [2bde0f661](https://github.com/api-platform/core/commit/2bde0f661ec4fa4fc0b6fdc4adcd14383e18576c) fix(openapi): skip uri variables absent from the path (#8915)
+* [31bc7eadb](https://github.com/api-platform/core/commit/31bc7eadbb0a80f7e3dd2fce53d7467cc968e49a) fix(laravel): ignore non-string values in DateFilter (#8902)
+* [3ead9862f](https://github.com/api-platform/core/commit/3ead9862f3ac9f2d1336c7593b72f3237d0819d8) fix(laravel): ignore a non-string JSON:API include parameter (#8904)
+* [428cae04f](https://github.com/api-platform/core/commit/428cae04f3c166e6132239688abd8f706cfb9497) fix(json-schema): Count on maps emits min/maxProperties (#8916)
+* [48a320859](https://github.com/api-platform/core/commit/48a3208599319656436afb3c2550e53ae9ed64cf) fix(laravel): alias the joins of nested OrderFilter properties (#8903)
+* [5118774a4](https://github.com/api-platform/core/commit/5118774a4eff1624a1761a49738a589c2f3893eb) fix(state): keep the resource as previous_data in the processor context (#8928)
+* [61beb4e03](https://github.com/api-platform/core/commit/61beb4e03c17eeb342b9f4bdcc6fec963c25587a) fix: require api-platform/metadata ^5.0.8 (#8909)
+* [6fac3b77b](https://github.com/api-platform/core/commit/6fac3b77bef5106190c4584b1dd4a7c9c25f6786) fix(json-schema): reset DefinitionNameFactory between requests (#8917)
+* [738eea2fd](https://github.com/api-platform/core/commit/738eea2fd1fb54f4847a9df916f875f6772ae795) fix(laravel): keep the validation rules of a parameter (#8924)
+* [949b014b2](https://github.com/api-platform/core/commit/949b014b29a2f5f01a3eb9add3de9962c9077c8a) fix(metadata): derive schema and cast from enum nativeType (#8871)
+* [964b7d2b5](https://github.com/api-platform/core/commit/964b7d2b5f89a3583dc10c57387544e2d5abd9c1) fix(metadata): guard toProperty read in IdentifiersExtractor (#8919)
+* [9c22016a7](https://github.com/api-platform/core/commit/9c22016a7cce3b412cba4c403fe10f275fe83e74) fix(jsonapi): reject a non-string include with 400 (#8911)
+* [a6109ece5](https://github.com/api-platform/core/commit/a6109ece55dc56af51b84bab266eb4d4d8025567) fix(laravel): accept native booleans in the Eloquent BooleanFilter (#8912)
+* [a952e77e8](https://github.com/api-platform/core/commit/a952e77e81bbda42c22513ff665e0788d42c3a68) fix(laravel): return the related item of a BelongsTo link (#8901)
+* [b26d5c208](https://github.com/api-platform/core/commit/b26d5c20849755375b1bd4ffa8efb376d57ebac7) fix: accept sparse numeric keys in search filters (#8863)
+* [bdf1cab71](https://github.com/api-platform/core/commit/bdf1cab71a073af224d58f7b1ffeb822deac5ec4) fix(symfony): borrow routes only within the same uri template (#8918)
+* [bfaa178db](https://github.com/api-platform/core/commit/bfaa178dbf993ada859af1f8401c2e3eb989f930) fix(state): do not overwrite previous_data (#8875)
+* [ce5a8e27f](https://github.com/api-platform/core/commit/ce5a8e27f0c3b7960e3bd4de9c579ab8b7bb8ab3) fix(serializer): 400 on non-string discriminator (#8880)
+* [d5dbbef9f](https://github.com/api-platform/core/commit/d5dbbef9fcc4c62be9c347ced67daa270ac74e10) fix(state): use managed entity as previous_data (#8895)
+* [d80fef04f](https://github.com/api-platform/core/commit/d80fef04f42ea82c2d1b9c3fe0fdda405fe5547c) fix(doctrine): support inverse-side associations in IriFilter (#8900)
+* [dca27d1f8](https://github.com/api-platform/core/commit/dca27d1f860d790a465ba3a4f8ed443d32f08f9c) fix(laravel): use a valid schema for the Eloquent DateFilter (#8906)
+* [dd8b336a6](https://github.com/api-platform/core/commit/dd8b336a6b3663ddc5004b8ab91f3f8944dc5ae7) fix(state): map previous_data to the stateOptions class (#8867)
+* [ea790d41a](https://github.com/api-platform/core/commit/ea790d41ad80646971ed1f361a1f8423edf21105) fix(state): keep ObjectMapper decorated clone (#8881)
+
+## v5.0.9
+
+### Security
+
+* [206b1fc5c](https://github.com/api-platform/core/commit/206b1fc5cdbaa04d51f3c7c6649f076b91007692) fix(laravel): evaluate policies before deserialization ([GHSA-crpp-mf59-rhpq](https://github.com/api-platform/core/security/advisories/GHSA-crpp-mf59-rhpq))
+
+### Bug fixes
+
+* [80558a4b2](https://github.com/api-platform/core/commit/80558a4b29247053dc9329e8ceaa84981790fb57) fix(symfony): reset the HTTP cache purger between requests (#8857)
+* [fc8b23a0d](https://github.com/api-platform/core/commit/fc8b23a0d038e3696c296d690d826add1ed5142b) fix(symfony): keep the router context parameters when matching an IRI (#8859)
+* [824eaec7c](https://github.com/api-platform/core/commit/824eaec7cac01b6f7e6c1ee61df034929ad80b9f) fix(jsonapi): denormalize sparse fieldset names with the name converter (#8861)
+* [a032e794d](https://github.com/api-platform/core/commit/a032e794d7acf3edb6499f4f1d1981b648e67253) fix(jsonapi): sparse fieldset reads the resource properties (#8862)
+
 ## v5.0.8
 
 ### Security
