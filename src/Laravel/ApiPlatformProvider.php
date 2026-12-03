@@ -838,7 +838,6 @@ class ApiPlatformProvider extends ServiceProvider
         $this->app->singleton(HalObjectNormalizer::class, static function (Application $app) {
             return new HalObjectNormalizer(
                 $app->make(ObjectNormalizer::class),
-                $app->make(IriConverterInterface::class)
             );
         });
 
@@ -1194,8 +1193,6 @@ class ApiPlatformProvider extends ServiceProvider
             return new JsonApiObjectNormalizer(
                 $app->make(ObjectNormalizer::class),
                 $app->make(IriConverterInterface::class),
-                $app->make(ResourceClassResolverInterface::class),
-                $app->make(ResourceMetadataCollectionFactoryInterface::class),
             );
         });
 
@@ -1531,8 +1528,6 @@ class ApiPlatformProvider extends ServiceProvider
         $this->app->singleton(GraphQlObjectNormalizer::class, static function (Application $app) {
             return new GraphQlObjectNormalizer(
                 $app->make(ObjectNormalizer::class),
-                $app->make(IriConverterInterface::class),
-                $app->make(IdentifiersExtractorInterface::class),
             );
         });
 

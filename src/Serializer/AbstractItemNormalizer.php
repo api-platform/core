@@ -175,6 +175,10 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
             $context['api_platform_output_class'] = $outputClass;
             $context[self::ALLOW_EXTRA_ATTRIBUTES] = false;
 
+            if ($this->isCollected($outputClass)) {
+                return $this->normalize($data, $format, $context);
+            }
+
             return $this->serializer->normalize($data, $format, $context);
         }
 

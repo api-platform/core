@@ -73,7 +73,6 @@ return static function (ContainerConfigurator $container) {
     $services->set('api_platform.hal.normalizer.object', ObjectNormalizer::class)
         ->args([
             service('api_platform.normalizer.object'),
-            service('api_platform.iri_converter'),
         ])
         ->tag('serializer.normalizer', ['priority' => -995]);
 };

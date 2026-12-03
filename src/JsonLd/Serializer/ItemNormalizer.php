@@ -90,6 +90,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
         // TODO: we should not remove the resource_class in the normalizeRawCollection as we would find out anyway that it's not the same as the requested one
         $previousResourceClass = $context['resource_class'] ?? null;
         $metadata = [];
+        $itemOperation = null;
         $isResourceClass = $this->resourceClassResolver->isResourceClass($resourceClass);
         if ($isResourceClass && (null === $previousResourceClass || $this->resourceClassResolver->isResourceClass($previousResourceClass))) {
             $resourceClass = $this->resourceClassResolver->getResourceClass($data, $previousResourceClass);
@@ -124,6 +125,10 @@ final class ItemNormalizer extends AbstractItemNormalizer
         if (true === ($context['output']['gen_id'] ?? true) && true === ($context['force_iri_generation'] ?? true) && $iri = $this->iriConverter->getIriFromResource($data, UrlGeneratorInterface::ABS_PATH, $context['operation'] ?? null, $context)) {
             $context['iri'] = $iri;
             $metadata['@id'] = $iri;
+        }
+
+        if ($itemOperation && $this->isCollected($outputClass)) {
+            unset($context['output']);
         }
 
         $context['api_normalize'] = true;

@@ -272,13 +272,14 @@ class ItemNormalizerTest extends TestCase
         $output = new \stdClass();
         $output->id = 1;
 
-        $serializer = $this->createMockForIntersectionOfInterfaces([SerializerInterface::class, NormalizerInterface::class]);
-        $serializer->expects($this->once())->method('normalize')->willReturnCallback(static fn (mixed $data, ?string $format, array $context): array => $context['graphql_identifiers']);
+        $serializer = self::createStubForIntersectionOfInterfaces([SerializerInterface::class, NormalizerInterface::class]);
+        $serializer->method('normalize')->willReturnCallback(fn (mixed $value): mixed => \is_object($value) ? $this->fail('The output was normalized through the serializer again') : $value);
 
         $normalizer = $this->createCollectedOutputNormalizer();
         $normalizer->setSerializer($serializer);
 
         $this->assertSame([
+            'id' => 1,
             ItemNormalizer::ITEM_RESOURCE_CLASS_KEY => Dummy::class,
             ItemNormalizer::ITEM_IDENTIFIERS_KEY => ['id' => 1],
         ], $normalizer->normalize($output, ItemNormalizer::FORMAT, ['output' => ['class' => \stdClass::class], 'operation' => new Query(class: Dummy::class)]));
@@ -292,9 +293,15 @@ class ItemNormalizerTest extends TestCase
         $resourceMetadataCollectionFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
         $resourceMetadataCollectionFactory->method('create')->willReturn(new ResourceMetadataCollection(\stdClass::class, [], true));
 
+        $propertyNameCollectionFactory = $this->createStub(PropertyNameCollectionFactoryInterface::class);
+        $propertyNameCollectionFactory->method('create')->willReturn(new PropertyNameCollection(['id']));
+
+        $propertyMetadataFactory = $this->createStub(PropertyMetadataFactoryInterface::class);
+        $propertyMetadataFactory->method('create')->willReturn((new ApiProperty())->withReadable(true));
+
         return new ItemNormalizer(
-            $this->createStub(PropertyNameCollectionFactoryInterface::class),
-            $this->createStub(PropertyMetadataFactoryInterface::class),
+            $propertyNameCollectionFactory,
+            $propertyMetadataFactory,
             $this->createStub(IriConverterInterface::class),
             $this->createStub(IdentifiersExtractorInterface::class),
             $resourceClassResolver,
