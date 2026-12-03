@@ -46,9 +46,14 @@ final class ObjectMapperOutputProcessor implements ProcessorInterface
             return $this->decorated ? $this->decorated->process($data, $operation, $uriVariables, $context) : $data;
         }
 
+        $target = $operation->getOutput()['class'] ?? $operation->getClass();
+        if ($data instanceof $target) {
+            return $this->decorated ? $this->decorated->process($data, $operation, $uriVariables, $context) : $data;
+        }
+
         $request = $context['request'] ?? null;
         $request?->attributes->set('persisted_data', $data);
-        $dto = $this->objectMapper->map($data, $operation->getClass());
+        $dto = $this->objectMapper->map($data, $target);
 
         return $this->decorated ? $this->decorated->process($dto, $operation, $uriVariables, $context) : $dto;
     }

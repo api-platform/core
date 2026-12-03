@@ -16,15 +16,11 @@ namespace ApiPlatform\State\Util;
 use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\Put;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
-use ApiPlatform\Metadata\Util\ClassInfoTrait;
-use ApiPlatform\Metadata\Util\CloneTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 trait HttpResponseStatusTrait
 {
-    use ClassInfoTrait;
-    use CloneTrait;
     private ?ResourceClassResolverInterface $resourceClassResolver;
 
     public const METHOD_TO_CODE = [
@@ -44,12 +40,7 @@ trait HttpResponseStatusTrait
         $status = $operation->getStatus();
         $method = $request->getMethod();
 
-        $outputMetadata = $operation->getOutput() ?? ['class' => $operation->getClass()];
-        $hasOutput = \is_array($outputMetadata) && \array_key_exists('class', $outputMetadata) && null !== $outputMetadata['class'];
-        $originalData = $context['original_data'] ?? null;
-        $hasData = !$hasOutput ? false : ($this->resourceClassResolver && $originalData && \is_object($originalData) && $this->resourceClassResolver->isResourceClass($this->getObjectClass($originalData)));
-
-        if ($hasData) {
+        if (null !== $this->getResourceIri($request, $operation, $context)) {
             if ('PUT' === $method && !$request->attributes->get('previous_data') && null === $status && ($operation instanceof Put && ($operation->getAllowCreate() ?? false))) {
                 $status = Response::HTTP_CREATED;
             }
