@@ -15,6 +15,9 @@ namespace ApiPlatform\Doctrine\Common\Filter;
 
 use ApiPlatform\Doctrine\Common\PropertyHelperTrait;
 use ApiPlatform\Metadata\Exception\InvalidArgumentException;
+use ApiPlatform\Metadata\Parameter;
+use ApiPlatform\Metadata\QueryParameter;
+use ApiPlatform\OpenApi\Model\Parameter as OpenApiParameter;
 
 /**
  * Trait for filtering the collection by date intervals.
@@ -51,6 +54,34 @@ trait DateFilterTrait
         }
 
         return $description;
+    }
+
+    /**
+     * @return array{type: 'object', properties: array<string, array<string, string>>, additionalProperties: false}
+     */
+    public function getSchema(Parameter $parameter): array
+    {
+        $schema = null === $this->format ? ['type' => 'string', 'format' => 'date'] : ['type' => 'string'];
+
+        return [
+            'type' => 'object',
+            'properties' => array_fill_keys([self::PARAMETER_AFTER, self::PARAMETER_BEFORE, self::PARAMETER_STRICTLY_AFTER, self::PARAMETER_STRICTLY_BEFORE], $schema),
+            'additionalProperties' => false,
+        ];
+    }
+
+    public function getOpenApiParameters(Parameter $parameter): array
+    {
+        $in = $parameter instanceof QueryParameter ? 'query' : 'header';
+        $key = $parameter->getKey();
+        $properties = $this->getSchema($parameter)['properties'];
+
+        return [
+            new OpenApiParameter(name: $key.'[after]', in: $in, schema: $properties['after']),
+            new OpenApiParameter(name: $key.'[before]', in: $in, schema: $properties['before']),
+            new OpenApiParameter(name: $key.'[strictly_after]', in: $in, schema: $properties['strictly_after']),
+            new OpenApiParameter(name: $key.'[strictly_before]', in: $in, schema: $properties['strictly_before']),
+        ];
     }
 
     abstract protected function getProperties(): ?array;

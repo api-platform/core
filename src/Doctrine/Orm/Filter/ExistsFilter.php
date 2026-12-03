@@ -161,16 +161,6 @@ final class ExistsFilter implements ExistsFilterInterface, FilterInterface, Json
         return $this->logger;
     }
 
-    protected function isPropertyEnabled(string $property, string $resourceClass): bool
-    {
-        if (null === $this->properties) {
-            // to ensure sanity, nested properties must still be explicitly enabled
-            return !$this->isPropertyNested($property, $resourceClass);
-        }
-
-        return \array_key_exists($property, $this->properties);
-    }
-
     protected function getClassMetadata(string $resourceClass): LegacyClassMetadata
     {
         if ($this->entityManager instanceof EntityManagerInterface) {
