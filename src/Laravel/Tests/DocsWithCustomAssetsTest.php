@@ -26,7 +26,6 @@ class DocsWithCustomAssetsTest extends TestCase
     protected function defineEnvironment($app): void
     {
         tap($app['config'], static function (Repository $config): void {
-            // The application overrides the views of the package in "<view path>/vendor/api-platform"
             $config->set('view.paths', [__DIR__.'/Fixtures/views', ...$config->get('view.paths', [])]);
         });
     }
@@ -39,7 +38,6 @@ class DocsWithCustomAssetsTest extends TestCase
 
         $this->assertStringContainsString('<link rel="stylesheet" href="/custom-docs.css">', $content);
         $this->assertStringContainsString('<script src="/custom-docs-plugin.js" data-ui="swagger"></script>', $content);
-        // Loaded after the Swagger UI scripts, executed before the "load" event that initializes Swagger UI
         $this->assertGreaterThan(strpos($content, 'init-swagger-ui.js'), strpos($content, 'custom-docs-plugin.js'));
     }
 }
