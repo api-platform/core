@@ -114,6 +114,11 @@ final class ExactFilterTest extends ApiTestCase
         $this->testExactSearchFilter('/chickens?name%5B25%5D=alpha&name%5B28%5D=beta', 2, ['alpha', 'beta']);
     }
 
+    public function testExactFilterIgnoresStringKeys(): void
+    {
+        $this->testExactSearchFilter('/chickens?name%5Bfoo%5D=Gertrude', 3, ['Gertrude', 'Henriette', 'xx_%_\\_%_xx']);
+    }
+
     public function testExactSearchFilterByCoopId(): void
     {
         $client = self::createClient();

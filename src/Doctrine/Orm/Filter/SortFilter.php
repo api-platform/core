@@ -13,19 +13,17 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Doctrine\Orm\Filter;
 
-use ApiPlatform\Doctrine\Common\Filter\OpenApiFilterTrait;
 use ApiPlatform\Doctrine\Common\Filter\OrderFilterInterface;
+use ApiPlatform\Doctrine\Common\Filter\ParameterPropertyTrait;
+use ApiPlatform\Doctrine\Common\Filter\SortFilterTrait;
 use ApiPlatform\Doctrine\Orm\NestedPropertyHelperTrait;
 use ApiPlatform\Doctrine\Orm\Util\BCHelper;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\BackwardCompatibleFilterDescriptionTrait;
-use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\JsonSchemaFilterInterface;
 use ApiPlatform\Metadata\OpenApiParameterFilterInterface;
 use ApiPlatform\Metadata\Operation;
-use ApiPlatform\Metadata\Parameter;
 use ApiPlatform\Metadata\SortFilterInterface;
-use ApiPlatform\OpenApi\Model\Parameter as OpenApiParameter;
 use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
 
@@ -43,9 +41,8 @@ final class SortFilter implements FilterInterface, JsonSchemaFilterInterface, Op
 {
     use BackwardCompatibleFilterDescriptionTrait;
     use NestedPropertyHelperTrait;
-    use OpenApiFilterTrait {
-        getOpenApiParameters as private getOpenApiFilterParameters;
-    }
+    use ParameterPropertyTrait;
+    use SortFilterTrait;
 
     public function __construct(
         private readonly ?string $nullsComparison = null,
@@ -54,26 +51,15 @@ final class SortFilter implements FilterInterface, JsonSchemaFilterInterface, Op
 
     public function apply(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void
     {
-        $parameter = $context['parameter'] ?? null;
-        if (null === $parameter) {
+        if (null === $parameter = $context['parameter'] ?? null) {
             return;
         }
 
-        $value = $parameter->getValue(null);
-        if (!\is_string($value)) {
+        if (null === $direction = $this->getSortDirection($parameter)) {
             return;
         }
 
-        $direction = strtoupper($value);
-        if (!\in_array($direction, ['ASC', 'DESC'], true)) {
-            return;
-        }
-
-        if (null === $parameter->getProperty()) {
-            throw new InvalidArgumentException(\sprintf('The filter parameter with key "%s" must specify a property. Please provide the property explicitly.', $parameter->getKey()));
-        }
-
-        $property = $parameter->getProperty();
+        $property = $this->getParameterProperty($parameter);
         $alias = $queryBuilder->getRootAliases()[0];
 
         [$alias, $field] = $this->addNestedParameterJoins($property, $alias, $queryBuilder, $queryNameGenerator, $parameter, Join::LEFT_JOIN);
@@ -88,21 +74,5 @@ final class SortFilter implements FilterInterface, JsonSchemaFilterInterface, Op
         }
 
         $queryBuilder->addOrderBy(\sprintf('%s.%s', $alias, $field), BCHelper::sortDirection($direction));
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function getSchema(Parameter $parameter): array
-    {
-        return ['type' => 'string', 'enum' => ['asc', 'desc', 'ASC', 'DESC']];
-    }
-
-    /**
-     * A sort direction is a single value, so the array form is only documented when castToArray is enabled explicitly.
-     */
-    public function getOpenApiParameters(Parameter $parameter): OpenApiParameter|array|null
-    {
-        return $this->getOpenApiFilterParameters($parameter->withCastToArray($parameter->getCastToArray() ?? false));
     }
 }
