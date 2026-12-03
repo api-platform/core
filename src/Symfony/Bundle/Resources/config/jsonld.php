@@ -36,6 +36,7 @@ return static function (ContainerConfigurator $container) {
             service('api_platform.name_converter'),
             '%api_platform.serializer.default_context%',
             service('api_platform.serializer.subtype_resolver')->ignoreOnInvalid(),
+            service('api_platform.metadata.resource.view_resolver_factory'),
         ]);
 
     $services->set('api_platform.jsonld.normalizer.item', ItemNormalizer::class)
@@ -56,6 +57,7 @@ return static function (ContainerConfigurator $container) {
             service('api_platform.serializer.operation_resource_resolver'),
         ])
         ->arg('$subtypeResolver', service('api_platform.serializer.subtype_resolver')->ignoreOnInvalid())
+        ->arg('$viewResolverFactory', service('api_platform.metadata.resource.view_resolver_factory'))
         ->tag('serializer.normalizer', ['priority' => -890])
         ->tag('kernel.reset', ['method' => '?reset']);
 

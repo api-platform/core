@@ -28,6 +28,7 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
+use ApiPlatform\Metadata\Resource\Factory\ViewResolverFactoryInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\SubtypeResolverInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
@@ -64,6 +65,7 @@ final class DocumentationNormalizer implements NormalizerInterface
         private readonly ?array $defaultContext = [],
         private readonly ?bool $entrypointEnabled = true,
         private readonly ?SubtypeResolverInterface $subtypeResolver = null,
+        private readonly ?ViewResolverFactoryInterface $viewResolverFactory = null,
     ) {
     }
 
@@ -85,8 +87,24 @@ final class DocumentationNormalizer implements NormalizerInterface
             $resourceMetadataCollections[$resourceClass] = $this->resourceMetadataFactory->create($resourceClass);
         }
 
+        $documentedCollectedClasses = [];
+        foreach ($resourceMetadataCollections as $resourceMetadataCollection) {
+            foreach ($resourceMetadataCollection as $resourceMetadata) {
+                foreach ($resourceMetadata->getOperations() ?? [] as $operation) {
+                    if (null !== $this->getOutputShortName($operation)) {
+                        $documentedCollectedClasses[$operation->getOutput()['class']] = true;
+                    }
+                }
+            }
+        }
+
+        $viewResolver = $this->viewResolverFactory?->create();
         $attachedOperations = [];
         foreach ($resourceMetadataCollections as $resourceClass => $resourceMetadataCollection) {
+            if ($resourceMetadataCollection->isCollected() && !isset($documentedCollectedClasses[$resourceClass])) {
+                continue;
+            }
+
             foreach ($resourceMetadataCollection as $resourceMetadata) {
                 if (true === $resourceMetadata->getHideHydraOperation()) {
                     continue;
@@ -95,7 +113,7 @@ final class DocumentationNormalizer implements NormalizerInterface
                 $shortName = $resourceMetadata->getShortName();
                 $prefixedShortName = "#$shortName";
 
-                $classes[] = $this->getClass($resourceClass, $resourceMetadata, $shortName, $prefixedShortName, $context, $hydraPrefix, $attachedOperations);
+                $classes[] = $this->getClass($resourceClass, $resourceMetadata, $shortName, $prefixedShortName, $context, $hydraPrefix, $attachedOperations, $viewResolver?->getViews($shortName) ?? []);
                 $classIndexes[$resourceClass][] = array_key_last($classes);
 
                 if (!$this->subtypeResolver?->getDirectSubtypes($resourceClass)) {
@@ -254,7 +272,10 @@ final class DocumentationNormalizer implements NormalizerInterface
     /**
      * Gets a Hydra class.
      */
-    private function getClass(string $resourceClass, ApiResource $resourceMetadata, string $shortName, string $prefixedShortName, array $context, string $hydraPrefix, array &$attachedOperations = []): array
+    /**
+     * @param list<HttpOperation> $views
+     */
+    private function getClass(string $resourceClass, ApiResource $resourceMetadata, string $shortName, string $prefixedShortName, array $context, string $hydraPrefix, array &$attachedOperations = [], array $views = []): array
     {
         $description = $resourceMetadata->getDescription();
         $isDeprecated = $resourceMetadata->getDeprecationReason();
@@ -263,7 +284,7 @@ final class DocumentationNormalizer implements NormalizerInterface
             '@id' => $prefixedShortName,
             '@type' => $hydraPrefix.'Class',
             $hydraPrefix.'title' => $shortName,
-            $hydraPrefix.'supportedProperty' => $this->getHydraProperties($resourceClass, $resourceMetadata, $shortName, $prefixedShortName, $context, $hydraPrefix, $attachedOperations),
+            $hydraPrefix.'supportedProperty' => $this->getHydraProperties($resourceClass, $resourceMetadata, $shortName, $prefixedShortName, $context, $hydraPrefix, $attachedOperations, $views),
             $hydraPrefix.'supportedOperation' => $this->getHydraOperations(false, $resourceMetadata, $hydraPrefix),
         ];
 
@@ -331,25 +352,26 @@ final class DocumentationNormalizer implements NormalizerInterface
 
     /**
      * Gets Hydra properties.
+     *
+     * @param list<HttpOperation> $views
      */
-    private function getHydraProperties(string $resourceClass, ApiResource $resourceMetadata, string $shortName, string $prefixedShortName, array $context, string $hydraPrefix = ContextBuilder::HYDRA_PREFIX, array &$attachedOperations = []): array
+    private function getHydraProperties(string $resourceClass, ApiResource $resourceMetadata, string $shortName, string $prefixedShortName, array $context, string $hydraPrefix = ContextBuilder::HYDRA_PREFIX, array &$attachedOperations = [], array $views = []): array
     {
-        $classes = [];
-
-        $classes[$resourceClass] = true;
+        $classes = [$resourceClass => true];
+        foreach ($views as $view) {
+            $classes[$view->getOutput()['class']] = true;
+        }
         foreach ($resourceMetadata->getOperations() as $operation) {
             /** @var Operation $operation */
             if (!$operation instanceof CollectionOperationInterface) {
                 continue;
             }
 
-            $inputMetadata = $operation->getInput();
-            if (null !== $inputClass = $inputMetadata['class'] ?? null) {
+            if (null !== $inputClass = $operation->getInput()['class'] ?? null) {
                 $classes[$inputClass] = true;
             }
 
-            $outputMetadata = $operation->getOutput();
-            if (null !== $outputClass = $outputMetadata['class'] ?? null) {
+            if (null !== ($outputClass = $operation->getOutput()['class'] ?? null) && null === $this->getOutputShortName($operation) && null === $this->getViewOf($operation)) {
                 $classes[$outputClass] = true;
             }
         }
@@ -370,17 +392,32 @@ final class DocumentationNormalizer implements NormalizerInterface
                     $propertyName = $this->nameConverter->normalize($propertyName, $class, self::FORMAT, $context);
                 }
 
-                if (false === $propertyMetadata->getHydra()) {
+                if (isset($properties[$propertyName]) || false === $propertyMetadata->getHydra()) {
                     continue;
                 }
 
                 $operations = false === $propertyMetadata->isReadable() ? [] : $this->getUriTemplateOperations($propertyMetadata, $hydraPrefix, $attachedOperations);
 
-                $properties[] = $this->getProperty($propertyMetadata, $propertyName, $prefixedShortName, $shortName, $hydraPrefix, $operations);
+                $properties[$propertyName] = $this->getProperty($propertyMetadata, $propertyName, $prefixedShortName, $shortName, $hydraPrefix, $operations);
             }
         }
 
-        return $properties;
+        return array_values($properties);
+    }
+
+    private function getViewOf(Operation $operation): ?string
+    {
+        return $this->viewResolverFactory?->create()->getViewOf($operation)?->getShortName();
+    }
+
+    private function getOutputShortName(Operation $operation): ?string
+    {
+        $outputClass = $operation->getOutput()['class'] ?? null;
+        if (null === $outputClass || $outputClass === $operation->getClass() || null !== $this->getViewOf($operation)) {
+            return null;
+        }
+
+        return ($this->resourceMetadataFactory->create($outputClass)[0] ?? null)?->getShortName();
     }
 
     /**
@@ -483,6 +520,7 @@ final class DocumentationNormalizer implements NormalizerInterface
 
         $inputClass = \array_key_exists('class', $inputMetadata) ? $inputMetadata['class'] : false;
         $outputClass = \array_key_exists('class', $outputMetadata) ? $outputMetadata['class'] : false;
+        $returns = $this->getViewOf($operation) ?? $this->getOutputShortName($operation) ?? $prefixedShortName;
 
         if ('GET' === $method && $operation instanceof CollectionOperationInterface) {
             $hydraOperation += [
@@ -494,13 +532,13 @@ final class DocumentationNormalizer implements NormalizerInterface
             $hydraOperation += [
                 '@type' => [$hydraPrefix.'Operation', 'schema:FindAction'],
                 $hydraPrefix.'description' => "Retrieves a $shortName resource.",
-                'returns' => null === $outputClass ? 'owl:Nothing' : $prefixedShortName,
+                'returns' => null === $outputClass ? 'owl:Nothing' : $returns,
             ];
         } elseif ('PATCH' === $method) {
             $hydraOperation += [
                 '@type' => $hydraPrefix.'Operation',
                 $hydraPrefix.'description' => "Updates the $shortName resource.",
-                'returns' => null === $outputClass ? 'owl:Nothing' : $prefixedShortName,
+                'returns' => null === $outputClass ? 'owl:Nothing' : $returns,
                 'expects' => null === $inputClass ? 'owl:Nothing' : $prefixedShortName,
             ];
 
@@ -518,14 +556,14 @@ final class DocumentationNormalizer implements NormalizerInterface
             $hydraOperation += [
                 '@type' => [$hydraPrefix.'Operation', 'schema:CreateAction'],
                 $hydraPrefix.'description' => "Creates a $shortName resource.",
-                'returns' => null === $outputClass ? 'owl:Nothing' : $prefixedShortName,
+                'returns' => null === $outputClass ? 'owl:Nothing' : $returns,
                 'expects' => null === $inputClass ? 'owl:Nothing' : $prefixedShortName,
             ];
         } elseif ('PUT' === $method) {
             $hydraOperation += [
                 '@type' => [$hydraPrefix.'Operation', 'schema:ReplaceAction'],
                 $hydraPrefix.'description' => "Replaces the $shortName resource.",
-                'returns' => null === $outputClass ? 'owl:Nothing' : $prefixedShortName,
+                'returns' => null === $outputClass ? 'owl:Nothing' : $returns,
                 'expects' => null === $inputClass ? 'owl:Nothing' : $prefixedShortName,
             ];
         } elseif ('DELETE' === $method) {

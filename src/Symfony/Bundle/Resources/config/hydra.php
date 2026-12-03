@@ -47,6 +47,7 @@ return static function (ContainerConfigurator $container) {
             '%api_platform.serializer.default_context%',
             '%api_platform.enable_entrypoint%',
             service('api_platform.serializer.subtype_resolver')->ignoreOnInvalid(),
+            service('api_platform.metadata.resource.view_resolver_factory'),
         ])
         ->tag('serializer.normalizer', ['priority' => -800]);
 

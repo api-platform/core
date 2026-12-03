@@ -427,115 +427,62 @@ class DocumentationNormalizerTest extends TestCase
 
     public function testNormalizeInputOutputClass(): void
     {
-        $title = 'Test Api';
-        $desc = 'test ApiGerard';
-        $version = '0.0.0';
-        $documentation = new Documentation(new ResourceNameCollection(['dummy' => 'dummy']), $title, $desc, $version);
+        $documentation = new Documentation(new ResourceNameCollection(['dummy' => 'dummy']), 'Test Api', 'test ApiGerard', '0.0.0');
 
-        $propertyNameCollectionFactoryProphecy = $this->prophesize(PropertyNameCollectionFactoryInterface::class);
-        $propertyNameCollectionFactoryProphecy->create('inputClass', Argument::type('array'))->shouldBeCalled()->willReturn(new PropertyNameCollection(['a', 'b']));
-        $propertyNameCollectionFactoryProphecy->create('outputClass', Argument::type('array'))->shouldBeCalled()->willReturn(new PropertyNameCollection(['c', 'd']));
-        $propertyNameCollectionFactoryProphecy->create('dummy', Argument::type('array'))->shouldBeCalled()->willReturn(new PropertyNameCollection([]));
+        $propertyNameCollectionFactory = $this->createStub(PropertyNameCollectionFactoryInterface::class);
+        $propertyNameCollectionFactory->method('create')->willReturnCallback(static fn (string $class): PropertyNameCollection => new PropertyNameCollection(match ($class) {
+            'inputClass' => ['a', 'b'],
+            'uncollectedOutput' => ['a', 'c'],
+            default => [],
+        }));
 
-        $resourceMetadataFactoryProphecy = $this->prophesize(ResourceMetadataCollectionFactoryInterface::class);
-        $resourceMetadataFactoryProphecy->create('dummy')->shouldBeCalled()->willReturn(new ResourceMetadataCollection('dummy', [
-            (new ApiResource())->withShortName('dummy')->withDescription('dummy')->withTypes(['#dummy'])->withOperations(new Operations([
-                'get' => (new Get())->withTypes(['#dummy'])->withShortName('dummy')->withInput(['class' => 'inputClass'])->withOutput(['class' => 'outputClass']),
-                'put' => (new Put())->withShortName('dummy')->withInput(['class' => null])->withOutput(['class' => 'outputClass']),
-                'get_collection' => (new GetCollection())->withShortName('dummy')->withInput(['class' => 'inputClass'])->withOutput(['class' => 'outputClass']),
-                'post' => (new Post())->withShortName('dummy')->withOutput(['class' => null])->withInput(['class' => 'inputClass']),
-            ])),
-        ]));
+        $resourceMetadataFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
+        $resourceMetadataFactory->method('create')->willReturnCallback(static fn (string $class): ResourceMetadataCollection => match ($class) {
+            'dummy' => new ResourceMetadataCollection('dummy', [
+                (new ApiResource())->withShortName('dummy')->withDescription('dummy')->withTypes(['#dummy'])->withOperations(new Operations([
+                    'get' => (new Get())->withTypes(['#dummy'])->withShortName('dummy')->withInput(['class' => 'inputClass'])->withOutput(['class' => 'outputClass']),
+                    'put' => (new Put())->withShortName('dummy')->withInput(['class' => null])->withOutput(['class' => 'uncollectedOutput']),
+                    'get_collection' => (new GetCollection())->withShortName('dummy')->withInput(['class' => 'inputClass'])->withOutput(['class' => 'uncollectedOutput']),
+                    'post' => (new Post())->withShortName('dummy')->withOutput(['class' => null])->withInput(['class' => 'inputClass']),
+                ])),
+            ]),
+            'outputClass' => new ResourceMetadataCollection('outputClass', [(new ApiResource())->withShortName('outputClass')]),
+            default => new ResourceMetadataCollection($class),
+        });
 
-        $propertyMetadataFactoryProphecy = $this->prophesize(PropertyMetadataFactoryInterface::class);
-        $propertyMetadataFactoryProphecy->create('inputClass', 'a', Argument::type('array'))->shouldBeCalled()->willReturn((new ApiProperty())->withNativeType(Type::string())->withDescription('a')->withReadable(true)->withWritable(true)->withReadableLink(true)->withWritableLink(true));
-        $propertyMetadataFactoryProphecy->create('inputClass', 'b', Argument::type('array'))->shouldBeCalled()->willReturn((new ApiProperty())->withNativeType(Type::string())->withDescription('b')->withReadable(true)->withWritable(true)->withReadableLink(true)->withWritableLink(true));
-        $propertyMetadataFactoryProphecy->create('outputClass', 'c', Argument::type('array'))->shouldBeCalled()->willReturn((new ApiProperty())->withNativeType(Type::string())->withDescription('c')->withReadable(true)->withWritable(true)->withReadableLink(true)->withWritableLink(true));
-        $propertyMetadataFactoryProphecy->create('outputClass', 'd', Argument::type('array'))->shouldBeCalled()->willReturn((new ApiProperty())->withNativeType(Type::string())->withDescription('d')->withReadable(true)->withWritable(true)->withReadableLink(true)->withWritableLink(true));
+        $propertyMetadataFactory = $this->createStub(PropertyMetadataFactoryInterface::class);
+        $propertyMetadataFactory->method('create')->willReturnCallback(static fn (string $class, string $property): ApiProperty => (new ApiProperty())->withNativeType(Type::string())->withDescription($property)->withReadable(true)->withWritable(true)->withReadableLink(true)->withWritableLink(true));
 
-        $resourceClassResolverProphecy = $this->prophesize(ResourceClassResolverInterface::class);
-        $resourceClassResolverProphecy->getResourceClass(null, Argument::type('string'))->willReturnArgument(1);
-        $resourceClassResolverProphecy->isResourceClass(Argument::type('string'))->willReturn(true);
+        $resourceClassResolver = $this->createStub(ResourceClassResolverInterface::class);
+        $resourceClassResolver->method('isResourceClass')->willReturn(true);
+        $resourceClassResolver->method('getResourceClass')->willReturnArgument(1);
 
-        $urlGenerator = $this->prophesize(UrlGeneratorInterface::class);
-        $urlGenerator->generate('api_entrypoint')->willReturn('/')->shouldBeCalledTimes(1);
-        $urlGenerator->generate('api_doc', ['_format' => 'jsonld'])->willReturn('/doc')->shouldBeCalledTimes(1);
-        $urlGenerator->generate('api_doc', ['_format' => 'jsonld'], 0)->willReturn('/doc')->shouldBeCalledTimes(1);
+        $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
+        $urlGenerator->method('generate')->willReturnCallback(static fn (string $name): string => 'api_entrypoint' === $name ? '/' : '/doc');
 
-        $documentationNormalizer = new DocumentationNormalizer(
-            $resourceMetadataFactoryProphecy->reveal(),
-            $propertyNameCollectionFactoryProphecy->reveal(),
-            $propertyMetadataFactoryProphecy->reveal(),
-            $resourceClassResolverProphecy->reveal(),
-            $urlGenerator->reveal()
-        );
+        $documentationNormalizer = new DocumentationNormalizer($resourceMetadataFactory, $propertyNameCollectionFactory, $propertyMetadataFactory, $resourceClassResolver, $urlGenerator);
+
+        $property = static fn (string $name): array => [
+            '@type' => 'hydra:SupportedProperty',
+            'hydra:property' => [
+                '@id' => "#dummy/$name",
+                '@type' => 'rdf:Property',
+                'label' => $name,
+                'domain' => '#dummy',
+                'range' => 'xsd:string',
+            ],
+            'hydra:title' => $name,
+            'hydra:required' => false,
+            'hydra:readable' => true,
+            'hydra:writeable' => true,
+            'hydra:description' => $name,
+        ];
 
         $expected = [
             '@id' => '#dummy',
             '@type' => 'hydra:Class',
             'hydra:title' => 'dummy',
-            'hydra:supportedProperty' => [
-                [
-                    '@type' => 'hydra:SupportedProperty',
-                    'hydra:property' => [
-                        '@id' => '#dummy/a',
-                        '@type' => 'rdf:Property',
-                        'label' => 'a',
-                        'domain' => '#dummy',
-                        'range' => 'xsd:string',
-                    ],
-                    'hydra:title' => 'a',
-                    'hydra:required' => false,
-                    'hydra:readable' => true,
-                    'hydra:writeable' => true,
-                    'hydra:description' => 'a',
-                ],
-                [
-                    '@type' => 'hydra:SupportedProperty',
-                    'hydra:property' => [
-                        '@id' => '#dummy/b',
-                        '@type' => 'rdf:Property',
-                        'label' => 'b',
-                        'domain' => '#dummy',
-                        'range' => 'xsd:string',
-                    ],
-                    'hydra:title' => 'b',
-                    'hydra:required' => false,
-                    'hydra:readable' => true,
-                    'hydra:writeable' => true,
-                    'hydra:description' => 'b',
-                ],
-                [
-                    '@type' => 'hydra:SupportedProperty',
-                    'hydra:property' => [
-                        '@id' => '#dummy/c',
-                        '@type' => 'rdf:Property',
-                        'label' => 'c',
-                        'domain' => '#dummy',
-                        'range' => 'xsd:string',
-                    ],
-                    'hydra:title' => 'c',
-                    'hydra:required' => false,
-                    'hydra:readable' => true,
-                    'hydra:writeable' => true,
-                    'hydra:description' => 'c',
-                ],
-                [
-                    '@type' => 'hydra:SupportedProperty',
-                    'hydra:property' => [
-                        '@id' => '#dummy/d',
-                        '@type' => 'rdf:Property',
-                        'label' => 'd',
-                        'domain' => '#dummy',
-                        'range' => 'xsd:string',
-                    ],
-                    'hydra:title' => 'd',
-                    'hydra:required' => false,
-                    'hydra:readable' => true,
-                    'hydra:writeable' => true,
-                    'hydra:description' => 'd',
-                ],
-            ],
+            'hydra:supportedProperty' => [$property('a'), $property('b'), $property('c')],
             'hydra:supportedOperation' => [
                 [
                     '@type' => [
@@ -545,7 +492,7 @@ class DocumentationNormalizerTest extends TestCase
                     'hydra:method' => 'GET',
                     'hydra:title' => 'getdummy',
                     'hydra:description' => 'Retrieves a dummy resource.',
-                    'returns' => 'dummy',
+                    'returns' => 'outputClass',
                 ],
                 [
                     '@type' => [
@@ -579,7 +526,7 @@ class DocumentationNormalizerTest extends TestCase
         $resourceMetadataFactoryProphecy = $this->prophesize(ResourceMetadataCollectionFactoryInterface::class);
         $resourceMetadataFactoryProphecy->create('dummy')->shouldBeCalled()->willReturn(new ResourceMetadataCollection('dummy', [
             (new ApiResource())->withShortName('dummy')->withDescription('dummy')->withTypes(['#dummy'])->withOperations(new Operations([
-                'get' => (new Get())->withTypes(['#dummy'])->withShortName('dummy')->withInput(['class' => 'inputClass'])->withOutput(['class' => 'outputClass']),
+                'get' => (new Get())->withTypes(['#dummy'])->withShortName('dummy'),
             ])),
         ]));
 
