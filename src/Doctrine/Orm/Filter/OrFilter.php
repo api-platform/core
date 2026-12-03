@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Doctrine\Orm\Filter;
 
+use ApiPlatform\Doctrine\Common\Filter\FilterDecoratorTrait;
 use ApiPlatform\Doctrine\Common\Filter\LoggerAwareInterface;
 use ApiPlatform\Doctrine\Common\Filter\LoggerAwareTrait;
 use ApiPlatform\Doctrine\Common\Filter\ManagerRegistryAwareInterface;
@@ -30,6 +31,7 @@ use Doctrine\ORM\QueryBuilder;
 final class OrFilter implements FilterInterface, OpenApiParameterFilterInterface, ManagerRegistryAwareInterface, LoggerAwareInterface
 {
     use BackwardCompatibleFilterDescriptionTrait;
+    use FilterDecoratorTrait;
     use LoggerAwareTrait;
     use ManagerRegistryAwareTrait;
     use OpenApiFilterTrait;
@@ -40,13 +42,7 @@ final class OrFilter implements FilterInterface, OpenApiParameterFilterInterface
 
     public function apply(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void
     {
-        if ($this->filter instanceof ManagerRegistryAwareInterface) {
-            $this->filter->setManagerRegistry($this->getManagerRegistry());
-        }
-
-        if ($this->filter instanceof LoggerAwareInterface) {
-            $this->filter->setLogger($this->getLogger());
-        }
+        $this->passDependenciesTo($this->filter);
 
         $this->filter->apply(
             $queryBuilder,
