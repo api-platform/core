@@ -227,7 +227,7 @@ final class InputOutputDtoTest extends ApiTestCase
         $this->assertSame(2, $body['hydra:totalItems']);
         foreach ($body['hydra:member'] as $member) {
             $this->assertStringStartsWith('/.well-known/genid/', $member['@id']);
-            $this->assertSame('DummyCollectionDtoOutput', $member['@type']);
+            $this->assertSame('JsonLdDummyCollectionDtoOutput', $member['@type']);
             $this->assertSame('foo', $member['foo']);
             $this->assertIsInt($member['bar']);
         }
@@ -261,7 +261,7 @@ final class InputOutputDtoTest extends ApiTestCase
         $this->assertCount(2, $body['hydra:member']);
         foreach ($body['hydra:member'] as $member) {
             $this->assertStringStartsWith('/.well-known/genid/', $member['@id']);
-            $this->assertSame('DummyIdCollectionDtoOutput', $member['@type']);
+            $this->assertSame('JsonLdDummyIdCollectionDtoOutput', $member['@type']);
             $this->assertArrayHasKey('id', $member);
             $this->assertArrayHasKey('foo', $member);
             $this->assertArrayHasKey('bar', $member);

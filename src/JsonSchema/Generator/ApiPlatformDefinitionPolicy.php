@@ -150,6 +150,11 @@ final class ApiPlatformDefinitionPolicy implements DefinitionPolicyInterface
         return $this->isResourceClass($class) && $this->resourceMetadataFactory->create($class)->isBlankNode();
     }
 
+    public function isNativeResourceClass(string $class): bool
+    {
+        return $this->isResourceClass($class) && !$this->resourceMetadataFactory->create($class)->isCollected();
+    }
+
     public function resolveGenId(?DefinitionParent $parent, ?string $class = null): bool
     {
         if (null !== $parent && null !== $class && $this->isBlankNode($class)) {

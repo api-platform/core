@@ -20,6 +20,7 @@ use ApiPlatform\Laravel\GraphQl\Controller\EntrypointController as GraphQlEntryp
 use ApiPlatform\Laravel\GraphQl\Controller\GraphiQlController;
 use ApiPlatform\Metadata\Exception\NotExposedHttpException;
 use ApiPlatform\Metadata\HttpOperation;
+use ApiPlatform\Metadata\Resource\Factory\NotExposedOperationResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\OpenApi\Attributes\Webhook;
@@ -44,6 +45,10 @@ Route::domain($domain)->middleware($globalMiddlewares)->group(static function ()
                 }
 
                 if ($operation->getRouteName()) {
+                    continue;
+                }
+
+                if (NotExposedOperationResourceMetadataCollectionFactory::$skolemUriTemplate === $operation->getUriTemplate()) {
                     continue;
                 }
 

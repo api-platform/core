@@ -35,8 +35,10 @@ class ContextOutputTest extends ApiTestCase
     public function testContextOnOutputDtoMatchesDeclaredVocabulary(): void
     {
         $response = self::createClient()->request('GET', '/json_ld_context_output');
-        $res = $response->toArray();
-        $this->assertEquals($res['@context'], [
+        $this->assertSame('/contexts/Output', $response->toArray()['@context']);
+
+        $context = self::createClient()->request('GET', '/contexts/Output')->toArray();
+        $this->assertEquals($context['@context'], [
             '@vocab' => 'http://localhost/docs.jsonld#',
             'hydra' => 'http://www.w3.org/ns/hydra/core#',
             'foo' => 'Output/foo',

@@ -126,6 +126,11 @@ final class ResourceMetadataCollection extends \ArrayObject
         return $this->blankNode = $operation instanceof HttpOperation && NotExposedOperationResourceMetadataCollectionFactory::$skolemUriTemplate === UriTemplateHelper::withoutFormatSuffix((string) $operation->getUriTemplate());
     }
 
+    public function isCollected(): bool
+    {
+        return isset($this[0]) && ($this[0]->getExtraProperties()['collected'] ?? false);
+    }
+
     /**
      * @throws OperationNotFoundException
      */

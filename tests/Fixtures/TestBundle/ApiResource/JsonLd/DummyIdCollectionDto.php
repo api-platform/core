@@ -22,7 +22,7 @@ use ApiPlatform\Metadata\GetCollection;
     operations: [
         new GetCollection(
             uriTemplate: '/jsonld_dummy_id_collection_dtos',
-            output: DummyIdCollectionDtoOutput::class,
+            output: JsonLdDummyIdCollectionDtoOutput::class,
             provider: [self::class, 'provideCollection'],
         ),
     ],
@@ -38,12 +38,12 @@ class DummyIdCollectionDto
 
     public static function provideCollection(): array
     {
-        $a = new DummyIdCollectionDtoOutput();
+        $a = new JsonLdDummyIdCollectionDtoOutput();
         $a->id = 1;
         $a->foo = 'foo';
         $a->bar = 1;
 
-        $b = new DummyIdCollectionDtoOutput();
+        $b = new JsonLdDummyIdCollectionDtoOutput();
         $b->id = 2;
         $b->foo = 'foo';
         $b->bar = 2;
@@ -52,7 +52,7 @@ class DummyIdCollectionDto
     }
 }
 
-final class DummyIdCollectionDtoOutput
+final class JsonLdDummyIdCollectionDtoOutput
 {
     public ?int $id = null;
 
