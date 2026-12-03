@@ -130,6 +130,24 @@ services:
             $itemProvider: '@ApiPlatform\Doctrine\Orm\State\ItemProvider'
             $collectionProvider: '@ApiPlatform\Doctrine\Orm\State\CollectionProvider'
 
+    ApiPlatform\Tests\Fixtures\TestBundle\State\EagerLoadingStateOptions\EagerBookProvider:
+        class: 'ApiPlatform\Tests\Fixtures\TestBundle\State\EagerLoadingStateOptions\EagerBookProvider'
+        tags:
+            - name: 'api_platform.state_provider'
+        arguments:
+            $collectionProvider: '@ApiPlatform\Doctrine\Orm\State\CollectionProvider'
+
+    ApiPlatform\Tests\Fixtures\TestBundle\State\EagerLoadingStateOptions\EagerEditionReportProvider:
+        class: 'ApiPlatform\Tests\Fixtures\TestBundle\State\EagerLoadingStateOptions\EagerEditionReportProvider'
+        tags:
+            - name: 'api_platform.state_provider'
+        arguments:
+            $collectionProvider: '@ApiPlatform\Doctrine\Orm\State\CollectionProvider'
+
+    Symfony\Component\ObjectMapper\Transform\MapCollection:
+        tags:
+            - name: 'object_mapper.transform_callable'
+
     ApiPlatform\Tests\Fixtures\TestBundle\State\Issue5605\MainResourceProvider:
         class: 'ApiPlatform\Tests\Fixtures\TestBundle\State\Issue5605\MainResourceProvider'
         tags:
