@@ -33,7 +33,7 @@ trait ParameterValidationResourceMetadataCollectionFactoryTrait
         foreach ($operations as $operationName => $operation) {
             $parameters = $operation->getParameters() ?? new Parameters();
             foreach ($operation->getParameters() ?? [] as $key => $parameter) {
-                $parameters = $parameters->with($key, $this->addSchemaValidation($parameter));
+                $parameters = $parameters->with($key, $this->addParameterValidation($parameter));
             }
 
             if (\count($parameters) > 0) {
@@ -50,7 +50,7 @@ trait ParameterValidationResourceMetadataCollectionFactoryTrait
         foreach ($graphQlOperations as $operationName => $operation) {
             $parameters = $operation->getParameters() ?? new Parameters();
             foreach ($operation->getParameters() ?? [] as $key => $parameter) {
-                $parameters = $parameters->with($key, $this->addSchemaValidation($parameter));
+                $parameters = $parameters->with($key, $this->addParameterValidation($parameter));
             }
 
             if (\count($parameters) > 0) {
@@ -62,7 +62,15 @@ trait ParameterValidationResourceMetadataCollectionFactoryTrait
     }
 
     /**
-     * @param list<mixed> $constraints
+     * Parameters that declare their own constraints keep them.
+     */
+    private function addParameterValidation(Parameter $parameter): Parameter
+    {
+        return null === $parameter->getConstraints() ? $this->addSchemaValidation($parameter) : $parameter;
+    }
+
+    /**
+     * @param array<mixed> $constraints
      */
     private function withConstraints(Parameter $parameter, array $constraints): Parameter
     {

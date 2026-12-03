@@ -79,10 +79,6 @@ final class ParameterValidationResourceMetadataCollectionFactory implements Reso
 
     private function addSchemaValidation(Parameter $parameter, ?array $schema = null, ?bool $required = null, ?OpenApiParameter $openApi = null): Parameter
     {
-        if (null !== $parameter->getConstraints()) {
-            return $parameter;
-        }
-
         return $this->withConstraints($parameter, $this->getParameterValidationConstraints($parameter, $schema, $required, $openApi));
     }
 
