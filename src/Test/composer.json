@@ -26,8 +26,8 @@
     ],
     "require": {
         "php": ">=8.2",
-        "api-platform/json-schema": "^5.0",
-        "api-platform/metadata": "^5.0",
+        "api-platform/json-schema": "^5.1@alpha",
+        "api-platform/metadata": "^5.1@alpha",
         "phpunit/phpunit": "^11.5 || ^12.2 || ^13.0",
         "symfony/browser-kit": "^7.4 || ^8.0",
         "symfony/framework-bundle": "^7.4 || ^8.0",
@@ -58,7 +58,8 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-main": "5.1.x-dev"
+            "dev-5.1": "5.1.x-dev",
+            "dev-main": "5.2.x-dev"
         },
         "thanks": {
             "name": "api-platform/api-platform",

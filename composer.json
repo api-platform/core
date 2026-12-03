@@ -51,7 +51,8 @@
             "dev-4.1": "4.1.x-dev",
             "dev-4.2": "4.2.x-dev",
             "dev-5.0": "5.0.x-dev",
-            "dev-main": "5.1.x-dev"
+            "dev-5.1": "5.1.x-dev",
+            "dev-main": "5.2.x-dev"
         },
         "symfony": {
             "require": "^7.4 || ^8.0"

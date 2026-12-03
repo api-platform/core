@@ -24,9 +24,9 @@
     ],
     "require": {
         "php": ">=8.2",
-        "api-platform/state": "^5.1",
-        "api-platform/metadata": "^5.1",
-        "api-platform/serializer": "^5.1"
+        "api-platform/state": "^5.1@alpha",
+        "api-platform/metadata": "^5.1@alpha",
+        "api-platform/serializer": "^5.1@alpha"
     },
     "autoload": {
         "psr-4": {
@@ -52,7 +52,8 @@
     "extra": {
         "branch-alias": {
             "dev-5.0": "5.0.x-dev",
-            "dev-main": "5.1.x-dev",
+            "dev-5.1": "5.1.x-dev",
+            "dev-main": "5.2.x-dev",
             "dev-4.2": "4.2.x-dev",
             "dev-3.4": "3.4.x-dev",
             "dev-4.1": "4.1.x-dev"
