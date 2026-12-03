@@ -159,6 +159,8 @@ return function (ContainerConfigurator $container) {
             '%api_platform.eager_loading.force_eager%',
             '%api_platform.eager_loading.fetch_partial%',
             service('serializer.mapping.class_metadata_factory'),
+            service('api_platform.resource_class_resolver'),
+            service('api_platform.metadata.resource.metadata_collection_factory'),
         ])
         ->tag('api_platform.doctrine.orm.query_extension.item', ['priority' => -8])
         ->tag('api_platform.doctrine.orm.query_extension.collection', ['priority' => -18]);
