@@ -24,13 +24,13 @@ use ApiPlatform\Metadata\Operation;
     operations: [
         new GetCollection(
             uriTemplate: '/hal_custom_outputs',
-            output: CustomOutputDto::class,
+            output: HalCustomOutputDto::class,
             provider: [self::class, 'provideCollection'],
         ),
         new Get(
             uriTemplate: '/hal_custom_outputs/{id}',
             uriVariables: ['id'],
-            output: CustomOutputDto::class,
+            output: HalCustomOutputDto::class,
             provider: [self::class, 'provide'],
         ),
     ],
@@ -42,22 +42,22 @@ class CustomOutputResource
 
     public string $name = 'origin';
 
-    public static function provide(Operation $operation, array $uriVariables = [], array $context = []): CustomOutputDto
+    public static function provide(Operation $operation, array $uriVariables = [], array $context = []): HalCustomOutputDto
     {
-        return new CustomOutputDto();
+        return new HalCustomOutputDto();
     }
 
     public static function provideCollection(): array
     {
-        $a = new CustomOutputDto();
-        $b = new CustomOutputDto();
+        $a = new HalCustomOutputDto();
+        $b = new HalCustomOutputDto();
         $b->bar = 2;
 
         return [$a, $b];
     }
 }
 
-final class CustomOutputDto
+final class HalCustomOutputDto
 {
     public string $foo = 'test';
 

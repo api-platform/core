@@ -38,7 +38,7 @@ final class InputOutputTest extends ApiTestCase
         $this->assertResponseHeaderSame('content-type', 'application/vnd.api+json');
         $this->assertJsonContains([
             'data' => [
-                'type' => 'CustomOutputDto',
+                'type' => 'JsonApiCustomOutputDto',
                 'attributes' => [
                     'foo' => 'test',
                     'bar' => 1,
@@ -57,8 +57,8 @@ final class InputOutputTest extends ApiTestCase
         $this->assertResponseHeaderSame('content-type', 'application/vnd.api+json');
         $this->assertJsonContains([
             'data' => [
-                ['type' => 'CustomOutputDto', 'attributes' => ['foo' => 'test', 'bar' => 1]],
-                ['type' => 'CustomOutputDto', 'attributes' => ['foo' => 'test', 'bar' => 2]],
+                ['type' => 'JsonApiCustomOutputDto', 'attributes' => ['foo' => 'test', 'bar' => 1]],
+                ['type' => 'JsonApiCustomOutputDto', 'attributes' => ['foo' => 'test', 'bar' => 2]],
             ],
         ]);
     }
