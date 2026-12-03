@@ -114,8 +114,6 @@ return static function (ContainerConfigurator $container) {
         ->args([
             service('api_platform.normalizer.object'),
             service('api_platform.iri_converter'),
-            service('api_platform.resource_class_resolver'),
-            service('api_platform.metadata.resource.metadata_collection_factory'),
         ])
         ->tag('serializer.normalizer', ['priority' => -995]);
 

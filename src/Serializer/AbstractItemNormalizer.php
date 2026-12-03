@@ -164,18 +164,16 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
         // Prevent force_resource_class from leaking to child property normalizations
         unset($context['force_resource_class']);
         if ($outputClass = $this->getOutputClass($context)) {
-            if (!$this->serializer instanceof NormalizerInterface) {
-                throw new LogicException('Cannot normalize the output because the injected serializer is not a normalizer');
+            if ($this->isCollected($outputClass)) {
+                $context = $this->switchToOutputContext($context, $outputClass);
+                $resourceClass = $outputClass;
+            } else {
+                if (!$this->serializer instanceof NormalizerInterface) {
+                    throw new LogicException('Cannot normalize the output because the injected serializer is not a normalizer');
+                }
+
+                return $this->serializer->normalize($data, $format, $this->switchToOutputContext($context, $outputClass));
             }
-
-            unset($context['output'], $context['operation'], $context['operation_name']);
-            $context['resource_class'] = $outputClass;
-            $context['api_sub_level'] = true;
-            $context['api_platform_output'] = true;
-            $context['api_platform_output_class'] = $outputClass;
-            $context[self::ALLOW_EXTRA_ATTRIBUTES] = false;
-
-            return $this->serializer->normalize($data, $format, $context);
         }
 
         // Never remove this, with `application/json` we don't use our AbstractCollectionNormalizer and we need
@@ -1335,6 +1333,18 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
         }
 
         return $value;
+    }
+
+    protected function switchToOutputContext(array $context, string $outputClass): array
+    {
+        unset($context['output'], $context['operation'], $context['operation_name']);
+        $context['resource_class'] = $outputClass;
+        $context['api_sub_level'] = true;
+        $context['api_platform_output'] = true;
+        $context['api_platform_output_class'] = $outputClass;
+        $context[self::ALLOW_EXTRA_ATTRIBUTES] = false;
+
+        return $context;
     }
 
     protected function isCollected(string $class): bool

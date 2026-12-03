@@ -14,8 +14,6 @@ declare(strict_types=1);
 namespace ApiPlatform\JsonApi\Serializer;
 
 use ApiPlatform\Metadata\IriConverterInterface;
-use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
-use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\Util\ClassInfoTrait;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
@@ -29,7 +27,7 @@ final class ObjectNormalizer implements NormalizerInterface
 
     public const FORMAT = 'jsonapi';
 
-    public function __construct(private readonly NormalizerInterface $decorated, private readonly IriConverterInterface $iriConverter, private readonly ResourceClassResolverInterface $resourceClassResolver, private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory)
+    public function __construct(private readonly NormalizerInterface $decorated, private readonly IriConverterInterface $iriConverter)
     {
     }
 
@@ -54,28 +52,15 @@ final class ObjectNormalizer implements NormalizerInterface
      */
     public function normalize(mixed $data, ?string $format = null, array $context = []): array|string|int|float|bool|\ArrayObject|null
     {
-        if (isset($context['api_resource'])) {
-            $originalResource = $context['api_resource'];
-            unset($context['api_resource']);
-        }
-
         $normalizedData = $this->decorated->normalize($data, $format, $context);
         if (!\is_array($normalizedData) || isset($context['api_attribute'])) {
             return $normalizedData;
         }
 
-        if (isset($originalResource)) {
-            $resourceClass = $this->resourceClassResolver->getResourceClass($originalResource);
-            $resourceData = [
-                'id' => $this->iriConverter->getIriFromResource($originalResource),
-                'type' => $this->resourceMetadataFactory->create($resourceClass)->getOperation()->getShortName(),
-            ];
-        } else {
-            $resourceData = [
-                'id' => $this->iriConverter->getIriFromResource($data),
-                'type' => (new \ReflectionClass($this->getObjectClass($data)))->getShortName(),
-            ];
-        }
+        $resourceData = [
+            'id' => $this->iriConverter->getIriFromResource($data),
+            'type' => (new \ReflectionClass($this->getObjectClass($data)))->getShortName(),
+        ];
 
         if ($normalizedData) {
             $resourceData['attributes'] = $normalizedData;
