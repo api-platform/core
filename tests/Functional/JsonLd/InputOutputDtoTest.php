@@ -113,6 +113,21 @@ final class InputOutputDtoTest extends ApiTestCase
         $this->assertArrayHasKey('@context', $body);
     }
 
+    public function testOutputClassIsCollectedAsAResource(): void
+    {
+        $response = self::createClient()->request('GET', '/jsonld_custom_outputs/1', [
+            'headers' => ['Accept' => 'application/ld+json'],
+        ]);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame('/contexts/CustomOutputDto', $response->toArray()['@context']);
+
+        $response = self::createClient()->request('GET', '/contexts/CustomOutputDto', [
+            'headers' => ['Accept' => 'application/ld+json'],
+        ]);
+        $this->assertResponseIsSuccessful();
+        $this->assertArrayHasKey('foo', $response->toArray()['@context']);
+    }
+
     public function testCollectionWithCustomOutput(): void
     {
         $response = self::createClient()->request('GET', '/jsonld_custom_outputs', [
