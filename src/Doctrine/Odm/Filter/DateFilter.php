@@ -26,9 +26,6 @@ use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\JsonSchemaFilterInterface;
 use ApiPlatform\Metadata\OpenApiParameterFilterInterface;
 use ApiPlatform\Metadata\Operation;
-use ApiPlatform\Metadata\Parameter;
-use ApiPlatform\Metadata\QueryParameter;
-use ApiPlatform\OpenApi\Model\Parameter as OpenApiParameter;
 use Doctrine\ODM\MongoDB\Aggregation\Builder;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
@@ -170,16 +167,6 @@ final class DateFilter implements DateFilterInterface, FilterInterface, JsonSche
         return $this->logger;
     }
 
-    protected function isPropertyEnabled(string $property, string $resourceClass): bool
-    {
-        if (null === $this->properties) {
-            // to ensure sanity, nested properties must still be explicitly enabled
-            return !$this->isPropertyNested($property, $resourceClass);
-        }
-
-        return \array_key_exists($property, $this->properties);
-    }
-
     /**
      * @param array<string, mixed> $context
      *
@@ -291,33 +278,5 @@ final class DateFilter implements DateFilterInterface, FilterInterface, JsonSche
         }
 
         $aggregationBuilder->match()->addAnd($aggregationBuilder->matchExpr()->field($field)->operator($operatorValue[$operator], $value));
-    }
-
-    /**
-     * @return array{type: 'object', properties: array<string, array<string, string>>, additionalProperties: false}
-     */
-    public function getSchema(Parameter $parameter): array
-    {
-        $schema = null === $this->format ? ['type' => 'string', 'format' => 'date'] : ['type' => 'string'];
-
-        return [
-            'type' => 'object',
-            'properties' => array_fill_keys([self::PARAMETER_AFTER, self::PARAMETER_BEFORE, self::PARAMETER_STRICTLY_AFTER, self::PARAMETER_STRICTLY_BEFORE], $schema),
-            'additionalProperties' => false,
-        ];
-    }
-
-    public function getOpenApiParameters(Parameter $parameter): array
-    {
-        $in = $parameter instanceof QueryParameter ? 'query' : 'header';
-        $key = $parameter->getKey();
-        $properties = $this->getSchema($parameter)['properties'];
-
-        return [
-            new OpenApiParameter(name: $key.'[after]', in: $in, schema: $properties['after']),
-            new OpenApiParameter(name: $key.'[before]', in: $in, schema: $properties['before']),
-            new OpenApiParameter(name: $key.'[strictly_after]', in: $in, schema: $properties['strictly_after']),
-            new OpenApiParameter(name: $key.'[strictly_before]', in: $in, schema: $properties['strictly_before']),
-        ];
     }
 }
