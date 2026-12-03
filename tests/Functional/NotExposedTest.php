@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace ApiPlatform\Tests\Functional;
 
 use ApiPlatform\Test\ApiTestCase;
+use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\FurnitureShowroom;
 use ApiPlatform\Tests\Fixtures\TestBundle\Model\Chair;
 use ApiPlatform\Tests\Fixtures\TestBundle\Model\Fork;
 use ApiPlatform\Tests\Fixtures\TestBundle\Model\Spoon;
@@ -32,7 +33,7 @@ final class NotExposedTest extends ApiTestCase
      */
     public static function getResources(): array
     {
-        return [Chair::class, Table::class, Fork::class, Spoon::class];
+        return [Chair::class, Table::class, Fork::class, Spoon::class, FurnitureShowroom::class];
     }
 
     public function testChairsCollectionIsExposedWithGenIdIris(): void
@@ -53,6 +54,22 @@ final class NotExposedTest extends ApiTestCase
             $this->assertMatchesRegularExpression('#^/.well-known/genid/.+$#', $member['@id']);
             $this->assertSame('Chair', $member['@type']);
         }
+    }
+
+    public function testBlankNodeRelationIsEmbedded(): void
+    {
+        $response = self::createClient()->request('GET', '/furniture_showrooms/1', [
+            'headers' => ['Accept' => 'application/ld+json'],
+        ]);
+
+        $this->assertResponseStatusCodeSame(200);
+        $data = $response->toArray();
+        $this->assertIsArray($data['chair']);
+        $this->assertSame('Chair', $data['chair']['@type']);
+        $this->assertSame('alice', $data['chair']['owner']);
+        $this->assertArrayNotHasKey('@id', $data['chair']);
+        $this->assertIsArray($data['chairs'][0]);
+        $this->assertSame('bob', $data['chairs'][0]['owner']);
     }
 
     public function testTablesCollectionExposesItemIris(): void
