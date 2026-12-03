@@ -433,7 +433,6 @@ class DocumentationNormalizerTest extends TestCase
 
         $propertyNameCollectionFactoryProphecy = $this->prophesize(PropertyNameCollectionFactoryInterface::class);
         $propertyNameCollectionFactoryProphecy->create('inputClass', Argument::type('array'))->shouldBeCalled()->willReturn(new PropertyNameCollection(['a', 'b']));
-        $propertyNameCollectionFactoryProphecy->create('outputClass', Argument::type('array'))->shouldBeCalled()->willReturn(new PropertyNameCollection(['c', 'd']));
         $propertyNameCollectionFactoryProphecy->create('dummy', Argument::type('array'))->shouldBeCalled()->willReturn(new PropertyNameCollection([]));
 
         $resourceMetadataFactoryProphecy = $this->prophesize(ResourceMetadataCollectionFactoryInterface::class);
@@ -446,11 +445,11 @@ class DocumentationNormalizerTest extends TestCase
             ])),
         ]));
 
+        $resourceMetadataFactoryProphecy->create('outputClass')->willReturn(new ResourceMetadataCollection('outputClass', [(new ApiResource())->withShortName('outputClass')]));
+
         $propertyMetadataFactoryProphecy = $this->prophesize(PropertyMetadataFactoryInterface::class);
         $propertyMetadataFactoryProphecy->create('inputClass', 'a', Argument::type('array'))->shouldBeCalled()->willReturn((new ApiProperty())->withNativeType(Type::string())->withDescription('a')->withReadable(true)->withWritable(true)->withReadableLink(true)->withWritableLink(true));
         $propertyMetadataFactoryProphecy->create('inputClass', 'b', Argument::type('array'))->shouldBeCalled()->willReturn((new ApiProperty())->withNativeType(Type::string())->withDescription('b')->withReadable(true)->withWritable(true)->withReadableLink(true)->withWritableLink(true));
-        $propertyMetadataFactoryProphecy->create('outputClass', 'c', Argument::type('array'))->shouldBeCalled()->willReturn((new ApiProperty())->withNativeType(Type::string())->withDescription('c')->withReadable(true)->withWritable(true)->withReadableLink(true)->withWritableLink(true));
-        $propertyMetadataFactoryProphecy->create('outputClass', 'd', Argument::type('array'))->shouldBeCalled()->willReturn((new ApiProperty())->withNativeType(Type::string())->withDescription('d')->withReadable(true)->withWritable(true)->withReadableLink(true)->withWritableLink(true));
 
         $resourceClassResolverProphecy = $this->prophesize(ResourceClassResolverInterface::class);
         $resourceClassResolverProphecy->isResourceClass(Argument::type('string'))->willReturn(true);
@@ -503,36 +502,6 @@ class DocumentationNormalizerTest extends TestCase
                     'hydra:writeable' => true,
                     'hydra:description' => 'b',
                 ],
-                [
-                    '@type' => 'hydra:SupportedProperty',
-                    'hydra:property' => [
-                        '@id' => '#dummy/c',
-                        '@type' => 'rdf:Property',
-                        'label' => 'c',
-                        'domain' => '#dummy',
-                        'range' => 'xsd:string',
-                    ],
-                    'hydra:title' => 'c',
-                    'hydra:required' => false,
-                    'hydra:readable' => true,
-                    'hydra:writeable' => true,
-                    'hydra:description' => 'c',
-                ],
-                [
-                    '@type' => 'hydra:SupportedProperty',
-                    'hydra:property' => [
-                        '@id' => '#dummy/d',
-                        '@type' => 'rdf:Property',
-                        'label' => 'd',
-                        'domain' => '#dummy',
-                        'range' => 'xsd:string',
-                    ],
-                    'hydra:title' => 'd',
-                    'hydra:required' => false,
-                    'hydra:readable' => true,
-                    'hydra:writeable' => true,
-                    'hydra:description' => 'd',
-                ],
             ],
             'hydra:supportedOperation' => [
                 [
@@ -543,7 +512,7 @@ class DocumentationNormalizerTest extends TestCase
                     'hydra:method' => 'GET',
                     'hydra:title' => 'getdummy',
                     'hydra:description' => 'Retrieves a dummy resource.',
-                    'returns' => 'dummy',
+                    'returns' => 'outputClass',
                 ],
                 [
                     '@type' => [
@@ -554,7 +523,7 @@ class DocumentationNormalizerTest extends TestCase
                     'hydra:method' => 'PUT',
                     'hydra:title' => 'putdummy',
                     'hydra:description' => 'Replaces the dummy resource.',
-                    'returns' => 'dummy',
+                    'returns' => 'outputClass',
                 ],
             ],
             'hydra:description' => 'dummy',
@@ -580,6 +549,8 @@ class DocumentationNormalizerTest extends TestCase
                 'get' => (new Get())->withTypes(['#dummy'])->withShortName('dummy')->withInput(['class' => 'inputClass'])->withOutput(['class' => 'outputClass']),
             ])),
         ]));
+
+        $resourceMetadataFactoryProphecy->create('outputClass')->willReturn(new ResourceMetadataCollection('outputClass', [(new ApiResource())->withShortName('outputClass')]));
 
         $propertyMetadataFactoryProphecy = $this->prophesize(PropertyMetadataFactoryInterface::class);
         $propertyMetadataFactoryProphecy->create('dummy', 'name', Argument::type('array'))->shouldBeCalled()->willReturn(
