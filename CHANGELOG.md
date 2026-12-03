@@ -1,5 +1,38 @@
 # Changelog
 
+## v5.0.10
+
+### Notes
+
+* State: when a resource is mapped to an entity (ObjectMapper), `previous_data` in the processor context stays the resource and the managed entity is available in the new `mapped_previous_data` key ([#8928](https://github.com/api-platform/core/pull/8928)).
+
+### Bug fixes
+
+* [1681f2416](https://github.com/api-platform/core/commit/1681f2416e358cbd16b45cf5444b722f9d993014) fix(laravel): use the pagination parameter names in the Hydra collection view (#8905)
+* [2bde0f661](https://github.com/api-platform/core/commit/2bde0f661ec4fa4fc0b6fdc4adcd14383e18576c) fix(openapi): skip uri variables absent from the path (#8915)
+* [31bc7eadb](https://github.com/api-platform/core/commit/31bc7eadbb0a80f7e3dd2fce53d7467cc968e49a) fix(laravel): ignore non-string values in DateFilter (#8902)
+* [3ead9862f](https://github.com/api-platform/core/commit/3ead9862f3ac9f2d1336c7593b72f3237d0819d8) fix(laravel): ignore a non-string JSON:API include parameter (#8904)
+* [428cae04f](https://github.com/api-platform/core/commit/428cae04f3c166e6132239688abd8f706cfb9497) fix(json-schema): Count on maps emits min/maxProperties (#8916)
+* [48a320859](https://github.com/api-platform/core/commit/48a3208599319656436afb3c2550e53ae9ed64cf) fix(laravel): alias the joins of nested OrderFilter properties (#8903)
+* [5118774a4](https://github.com/api-platform/core/commit/5118774a4eff1624a1761a49738a589c2f3893eb) fix(state): keep the resource as previous_data in the processor context (#8928)
+* [61beb4e03](https://github.com/api-platform/core/commit/61beb4e03c17eeb342b9f4bdcc6fec963c25587a) fix: require api-platform/metadata ^5.0.8 (#8909)
+* [6fac3b77b](https://github.com/api-platform/core/commit/6fac3b77bef5106190c4584b1dd4a7c9c25f6786) fix(json-schema): reset DefinitionNameFactory between requests (#8917)
+* [738eea2fd](https://github.com/api-platform/core/commit/738eea2fd1fb54f4847a9df916f875f6772ae795) fix(laravel): keep the validation rules of a parameter (#8924)
+* [949b014b2](https://github.com/api-platform/core/commit/949b014b29a2f5f01a3eb9add3de9962c9077c8a) fix(metadata): derive schema and cast from enum nativeType (#8871)
+* [964b7d2b5](https://github.com/api-platform/core/commit/964b7d2b5f89a3583dc10c57387544e2d5abd9c1) fix(metadata): guard toProperty read in IdentifiersExtractor (#8919)
+* [9c22016a7](https://github.com/api-platform/core/commit/9c22016a7cce3b412cba4c403fe10f275fe83e74) fix(jsonapi): reject a non-string include with 400 (#8911)
+* [a6109ece5](https://github.com/api-platform/core/commit/a6109ece55dc56af51b84bab266eb4d4d8025567) fix(laravel): accept native booleans in the Eloquent BooleanFilter (#8912)
+* [a952e77e8](https://github.com/api-platform/core/commit/a952e77e81bbda42c22513ff665e0788d42c3a68) fix(laravel): return the related item of a BelongsTo link (#8901)
+* [b26d5c208](https://github.com/api-platform/core/commit/b26d5c20849755375b1bd4ffa8efb376d57ebac7) fix: accept sparse numeric keys in search filters (#8863)
+* [bdf1cab71](https://github.com/api-platform/core/commit/bdf1cab71a073af224d58f7b1ffeb822deac5ec4) fix(symfony): borrow routes only within the same uri template (#8918)
+* [bfaa178db](https://github.com/api-platform/core/commit/bfaa178dbf993ada859af1f8401c2e3eb989f930) fix(state): do not overwrite previous_data (#8875)
+* [ce5a8e27f](https://github.com/api-platform/core/commit/ce5a8e27f0c3b7960e3bd4de9c579ab8b7bb8ab3) fix(serializer): 400 on non-string discriminator (#8880)
+* [d5dbbef9f](https://github.com/api-platform/core/commit/d5dbbef9fcc4c62be9c347ced67daa270ac74e10) fix(state): use managed entity as previous_data (#8895)
+* [d80fef04f](https://github.com/api-platform/core/commit/d80fef04f42ea82c2d1b9c3fe0fdda405fe5547c) fix(doctrine): support inverse-side associations in IriFilter (#8900)
+* [dca27d1f8](https://github.com/api-platform/core/commit/dca27d1f860d790a465ba3a4f8ed443d32f08f9c) fix(laravel): use a valid schema for the Eloquent DateFilter (#8906)
+* [dd8b336a6](https://github.com/api-platform/core/commit/dd8b336a6b3663ddc5004b8ab91f3f8944dc5ae7) fix(state): map previous_data to the stateOptions class (#8867)
+* [ea790d41a](https://github.com/api-platform/core/commit/ea790d41ad80646971ed1f361a1f8423edf21105) fix(state): keep ObjectMapper decorated clone (#8881)
+
 ## v5.0.9
 
 ### Security
@@ -555,7 +588,6 @@ API Platform 5.0 contains every change shipped in [v4.4.0](#v440), plus the remo
 * [8586a80e6](https://github.com/api-platform/core/commit/8586a80e6b8004c1d8f1c612e9d01cf658a3ffc5) fix(mcp): support mcp/sdk 0.6 (#8311, #8302)
 * [8999b60ca](https://github.com/api-platform/core/commit/8999b60ca840a5cd3e235a65e77646680c0503a1) fix(jsonapi): correct relationship schemas in generated json schema (#8321)
 * [977714184](https://github.com/api-platform/core/commit/97771418458277dba289eb12ad6f2b1c49ec6a3f) fix(doctrine): exclude self-reference relation links from GraphQL root item lookup (#8314)
-
 
 ### Features
 
@@ -1526,7 +1558,6 @@ Two providers are now available on parameters (query parameters, header and uri 
 
 Previous tests on link security were left untouched we removed the experimental class `Symfony\Security\State\LinkAccessCheckerProvider` as well as the `LinkedReadProvider` as they're not used anymore.
 
-
 ## v4.1.15 - v4.1.14 - v4.1.13
 
 There was an issue with the subtree split as we attempted to test lower dependencies on the subtree split, some components where wrongly tagged.
@@ -1646,7 +1677,6 @@ The proper fix is at: https://github.com/api-platform/core/pull/7196
 * [935b9b55d](https://github.com/api-platform/core/commit/935b9b55da0eacce3dd2bbed4584b10b154d97c2) fix(laravel): json api default parameters (#7027)
 * [a2824ff4b](https://github.com/api-platform/core/commit/a2824ff4be6276e37e37a3b4e4fb2e9a0096789c) fix(laravel): defer autoconfiguration (#7040)
 
-
 ## v4.1.1
 
 ### Bug fixes
@@ -1749,7 +1779,6 @@ The `ApiPlatform\Metadata\ErrorResource` and the `ConstraintViolation` (`Validat
 `#[ApiProperty(hydra: false)]` allows you to skip a documented `hydra:supportedProperty` on a class.
 On write operations, we added the [expectsHeader](https://www.hydra-cg.com/spec/latest/core/#hydra:expectsHeader) field.
 
-
 ## v4.1.0-alpha.1
 
 ### Bug fixes
@@ -1783,7 +1812,6 @@ On write operations, we added the [expectsHeader](https://www.hydra-cg.com/spec/
 * [bb83e9a03](https://github.com/api-platform/core/commit/bb83e9a034c511156aa20a8555bf367374ef5458) fix(symfony): allow to merge array with string in global defaults (#7037)
 * [da2e86809](https://github.com/api-platform/core/commit/da2e86809d4a8dec294dc2fc148d92406f1f7fd1) fix: header parameter should be case insensitive (#7031)
 
-
 ### Features
 
 ## v4.0.20
@@ -1792,7 +1820,6 @@ On write operations, we added the [expectsHeader](https://www.hydra-cg.com/spec/
 
 * [284937039](https://github.com/api-platform/core/commit/284937039c61d4516687c648f4a7581ec1686f3d) fix(doctrine): mapping ArrayAccess deprecation (#6982)
 * [a434173b8](https://github.com/api-platform/core/commit/a434173b82f735041a79cb5f469ee0e731ca5956) fix(doctrine): Add a proper exception when a doctrine manager could not be found for a resource class (#6995)
-
 
 ### Features
 
@@ -1811,7 +1838,6 @@ Compatibility with Laravel 12.
 * [7007dcca8](https://github.com/api-platform/core/commit/7007dcca8649814d871db7abe0fd65dc9c94a176) fix(laravel): duplicate middleware in routes
 * [a16147ab7](https://github.com/api-platform/core/commit/a16147ab7b36f5238700c6ee9ee9253ce1424808) fix(laravel): handle route prefix (#6978)
 * [d2e1963c5](https://github.com/api-platform/core/commit/d2e1963c56733b3174ae37cbc27a1374eba80bee) fix(symfony): detach objects to prevent loop when using Doctrine middleware and Mercure (#6936) (#6965)
-
 
 ### Features
 
@@ -1974,7 +2000,6 @@ Also contains [v3.4.6 changes](#v346).
 * [b0d5a2ade](https://github.com/api-platform/core/commit/b0d5a2adedb583074aa93d4f641bdda419d31ffa) fix(laravel): register global middleware to secure non-rest routes
 * [f9d96e546](https://github.com/api-platform/core/commit/f9d96e546a37121244ab98d65c2d91f48b1bb112) fix(metadata): graphql can be disabled but with an existing operation
 
-
 ### Features
 
 * [df701da05](https://github.com/api-platform/core/commit/df701da05620a847f529ebabaee97f8cf5ecb37f) feat(laravel): graphql policies
@@ -2068,7 +2093,6 @@ Notes:
 * [bd6a57c4c](https://github.com/api-platform/core/commit/bd6a57c4c0b38d6f880a5bd79031a87033f707e6) fix(laravel): snake case props (#6532)
 * [c31566602](https://github.com/api-platform/core/commit/c315666022185839742b8c5ef81601d85d8c3f4b) fix(laravel): api_doc route regex
 * [ebc61d59d](https://github.com/api-platform/core/commit/ebc61d59d60eda3a020593cf4cb46c5d30548e46) fix(laravel): entrypoint serialization (#6541)
-
 
 ### Features
 
@@ -2352,7 +2376,6 @@ You should now install `api-platform/symfony` instead of `api-platform/core`.
 * [61af0cc90](https://github.com/api-platform/core/commit/61af0cc90c1e095edb12e32ef433a742ef46637e) fix(doctrine): allow doctrine/dbal:^4
 * [e22392193](https://github.com/api-platform/core/commit/e22392193bb1fc71ece5abf393fa54b0745fc287) fix(state): security parameter with listeners (#6457)
 
-
 ### Features
 
 * [0b985ae76](https://github.com/api-platform/core/commit/0b985ae760bc4689d3f5bbacebb21b35b334d0be) feat(state): add security to parameters (#6435)
@@ -2432,7 +2455,6 @@ You should now install `api-platform/symfony` instead of `api-platform/core`.
 * [93e4b3d70](https://github.com/api-platform/core/commit/93e4b3d709a6a9bbfb4fd0722f7aa5b01efa57d7) fix(state): store parameter value without its key (#6456)
 * [c086dfe9d](https://github.com/api-platform/core/commit/c086dfe9dd516e5fa26e1a819ba0477c50b4ffda) fix(openapi): optional yaml component (#6445)
 * [c473b2efe](https://github.com/api-platform/core/commit/c473b2efec4e53929fbe2832452894d489002455) fix(state): query and header parameter with the same name (#6453)
-
 
 ### Features
 
@@ -2549,7 +2571,6 @@ When using GraphQl, with `event_listeners_backward_compatibility_layer: true`, m
 * [af61482c2](https://github.com/api-platform/core/commit/af61482c21618e8abcbe7486df05e30a961bc5b6) fix(symfony)!: context stamp not serializable because of request object (#6323)
 * [fce42e0e7](https://github.com/api-platform/core/commit/fce42e0e783f3eb0331afad702d553f3bd63a2b3) fix(jsonapi): re-add continue once relation is determined (#6325)
 
-
 ### Features
 
 * [57fe13615](https://github.com/api-platform/core/commit/57fe13615dfda724fd17d18658a1cdb062d261e5) feat(serializer): update MissingConstructorArgumentsException message (#5902)
@@ -2577,7 +2598,6 @@ When using GraphQl, with `event_listeners_backward_compatibility_layer: true`, m
 * [bc96751e0](https://github.com/api-platform/core/commit/bc96751e040406de65a690f53003c3db5626a013) fix(graphql): nested collection for mongo (#6174)
 * [ca6be326d](https://github.com/api-platform/core/commit/ca6be326d533282a4a1c1284a289c2f1e3f92219) fix(doctrine): fix case on Mercure ExpressionLanguage (#6207)
 * [dad8b7df3](https://github.com/api-platform/core/commit/dad8b7df3ce47189925dad2106bb4d6477ce8f45) fix(validation): move validation exception resource (#6204)
-
 
 ### Features
 
@@ -2934,7 +2954,6 @@ Note:
 * [c353e5aa4](https://github.com/api-platform/core/commit/c353e5aa474d7a2e6c701bfa1c369b560e928c17) fix(graphql): do not add id field if operation already has a dedicated input type (#5095)
 * [c76d9b0b7](https://github.com/api-platform/core/commit/c76d9b0b7819036f684da214ad6fac2c3c7fa852) fix(serializer): allow usage of genId property for collection (#5870)
 
-
 ### Features
 
 * [0d04f28f2](https://github.com/api-platform/core/commit/0d04f28f230f5e9ab789644caba7efac1fe20cfa) feat(metadata): improve CreateProvider (#5770)
@@ -3030,7 +3049,6 @@ Notes:
 * [3fa0176a3](https://github.com/api-platform/core/commit/3fa0176a34a7cbc24a612b69404dc8c6be82f8a6) feat(metadata): add canonical_uri_template (#5832)
 * [b9cf49969](https://github.com/api-platform/core/commit/b9cf49969e4207ca6044338d992eb8ff97f5740e) feat(openapi): update Swagger UI to v5.6.2 (#5807)
 * [e65d2c35a](https://github.com/api-platform/core/commit/e65d2c35a983813de55104ebd12c49bdfeb8cdc5) feat(serializer): add ApiProperty::uriTemplate option (#5675)
-
 
 ## v3.2.0-alpha.2
 
@@ -3166,7 +3184,6 @@ Notes:
 ### Bug fixes
 
 * [0c1c1c36f](https://github.com/api-platform/core/commit/0c1c1c36f55ba96119e6c22ea25fb69c85b20161) fix(symfony): enable API Platform in LexikJWTAuthenticationBundle (#5609)
-
 
   You can disable this behaviour by setting the configuration key `lexik_jwt_authentication.api_platform.enabled` to `false`
 
@@ -3374,7 +3391,6 @@ Notes:
 * [6f9289eb8](https://github.com/api-platform/core/commit/6f9289eb8795e9ae121b97122336c754cd69acc4) fix(serializer): use symfony's default serializer context (#5305)
 * [af98b645f](https://github.com/api-platform/core/commit/af98b645f6063b70c5e50e489ee933acfe0ad3a5) fix: compatibility with PHP 8.2 (#5292)
 * [b5734a73e](https://github.com/api-platform/core/commit/b5734a73e1f9c01db80a57ec0d6c24c7d4122bb7) fix(graphql): pass graphql enabled flag (#5315)
-
 
 ### Features
 
