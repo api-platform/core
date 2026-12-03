@@ -1,0 +1,64 @@
+{
+    "definitions": {
+        "ArchiveBookAction": {
+            "properties": {
+                "action": {
+                    "enum": [
+                        "archive"
+                    ],
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "action"
+            ],
+            "type": "object"
+        },
+        "BookAction": {
+            "discriminator": {
+                "mapping": {
+                    "archive": "#/components/schemas/ArchiveBookAction",
+                    "merge": "#/components/schemas/MergeBookAction"
+                },
+                "propertyName": "action"
+            },
+            "oneOf": [
+                {
+                    "$ref": "#/components/schemas/ArchiveBookAction"
+                },
+                {
+                    "$ref": "#/components/schemas/MergeBookAction"
+                }
+            ]
+        },
+        "MergeBookAction": {
+            "properties": {
+                "action": {
+                    "enum": [
+                        "merge"
+                    ],
+                    "type": "string"
+                },
+                "sources": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "target": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "action"
+            ],
+            "type": "object"
+        }
+    },
+    "schema": {
+        "$ref": "#/components/schemas/BookAction"
+    }
+}

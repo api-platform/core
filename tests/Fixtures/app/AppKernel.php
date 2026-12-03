@@ -98,7 +98,7 @@ class AppKernel extends Kernel
 
     public function getCacheDir(): string
     {
-        return parent::getCacheDir().(null !== $this->genIdDefault ? '_gen_id_'.$this->genIdDefault : '');
+        return parent::getCacheDir().(null !== $this->genIdDefault ? '_gen_id_'.$this->genIdDefault : '').(($_SERVER['JSON_SCHEMA_GENERATOR'] ?? false) ? '_json_schema_generator' : '');
     }
 
     protected function configureRoutes($routes): void
@@ -262,6 +262,9 @@ class AppKernel extends Kernel
                 'max_query_depth' => 200,
             ],
             'use_symfony_listeners' => $useSymfonyListeners,
+            'json_schema' => [
+                'generator' => (bool) ($_SERVER['JSON_SCHEMA_GENERATOR'] ?? false),
+            ],
             'defaults' => [
                 'pagination_client_enabled' => true,
                 'pagination_client_items_per_page' => true,
