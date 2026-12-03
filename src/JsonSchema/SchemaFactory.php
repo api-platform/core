@@ -22,6 +22,7 @@ use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
+use ApiPlatform\Metadata\Util\BlankNodeHelper;
 use ApiPlatform\Metadata\Util\TypeHelper;
 use Symfony\Component\Serializer\Mapping\ClassDiscriminatorMapping;
 use Symfony\Component\Serializer\Mapping\ClassDiscriminatorResolverInterface;
@@ -32,6 +33,7 @@ use Symfony\Component\TypeInfo\Type\ArrayShapeType;
 use Symfony\Component\TypeInfo\Type\BuiltinType;
 use Symfony\Component\TypeInfo\Type\CollectionType;
 use Symfony\Component\TypeInfo\Type\CompositeTypeInterface;
+use Symfony\Component\TypeInfo\Type\EnumType;
 use Symfony\Component\TypeInfo\Type\GenericType;
 use Symfony\Component\TypeInfo\Type\IntersectionType;
 use Symfony\Component\TypeInfo\Type\ObjectType;
@@ -53,6 +55,7 @@ final class SchemaFactory implements SchemaFactoryInterface, SchemaFactoryAwareI
     public const OPENAPI_DEFINITION_NAME = 'openapi_definition_name';
     public const PARTIAL_UPDATE = 'partial_update';
     private const DISCRIMINATOR_UPDATE = 'discriminator_update';
+    private const BLANK_NODE_INHERITED_GEN_ID = 'blank_node_inherited_gen_id';
 
     public function __construct(ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory, private readonly PropertyNameCollectionFactoryInterface $propertyNameCollectionFactory, private readonly PropertyMetadataFactoryInterface $propertyMetadataFactory, private readonly ?NameConverterInterface $nameConverter = null, ?ResourceClassResolverInterface $resourceClassResolver = null, private ?DefinitionNameFactoryInterface $definitionNameFactory = null, private readonly ?ClassDiscriminatorResolverInterface $classDiscriminatorResolver = null, private readonly bool $resourcePolymorphism = false)
     {
@@ -375,11 +378,16 @@ final class SchemaFactory implements SchemaFactoryInterface, SchemaFactoryAwareI
             return;
         }
 
+        $isBlankNode = 'iri-reference' === ($propertySchema['format'] ?? $propertySchema['items']['format'] ?? null) && $this->isBlankNodeType($type);
+        if ($isBlankNode) {
+            unset($propertySchema['type'], $propertySchema['format'], $propertySchema['example'], $propertySchema['items']);
+        }
+
         // Type is defined in an allOf, anyOf, or oneOf
         $propertySchemaType = $this->getSchemaValue($propertySchema, 'type');
         $currentRef = $this->getSchemaValue($propertySchema, '$ref');
         $isSchemaDefined = null !== ($currentRef ?? $this->getSchemaValue($propertySchema, 'format') ?? $this->getSchemaValue($propertySchema, 'enum'));
-        if (!$isSchemaDefined && Schema::UNKNOWN_TYPE !== $propertySchemaType) {
+        if (!$isBlankNode && !$isSchemaDefined && Schema::UNKNOWN_TYPE !== $propertySchemaType) {
             $isSchemaDefined = true;
         }
 
@@ -388,7 +396,7 @@ final class SchemaFactory implements SchemaFactoryInterface, SchemaFactoryAwareI
             $isSchemaDefined = false;
         }
 
-        if ($isSchemaDefined && Schema::UNKNOWN_TYPE !== $propertySchemaType) {
+        if (!$isBlankNode && $isSchemaDefined && Schema::UNKNOWN_TYPE !== $propertySchemaType) {
             // If schema is defined and not marked as unknown, or if no type info exists, return early
             $schema->getDefinitions()[$definitionName]['properties'][$normalizedPropertyName] = new \ArrayObject($propertySchema);
 
@@ -494,7 +502,13 @@ final class SchemaFactory implements SchemaFactoryInterface, SchemaFactoryAwareI
                     continue;
                 }
 
-                $childSerializerContext = [self::FORCE_SUBSCHEMA => true, 'gen_id' => $propertyMetadata->getGenId() ?? ($serializerContext['gen_id'] ?? true)] + $serializerContext;
+                $inheritedGenId = $serializerContext[self::BLANK_NODE_INHERITED_GEN_ID] ?? $serializerContext['gen_id'] ?? true;
+                $blankNodeGenId = null === $propertyMetadata->getGenId() && BlankNodeHelper::isBlankNode($className, $this->resourceClassResolver, $this->resourceMetadataFactory);
+                $childSerializerContext = [self::FORCE_SUBSCHEMA => true, 'gen_id' => $propertyMetadata->getGenId() ?? ($blankNodeGenId ? false : $inheritedGenId)] + $serializerContext;
+                unset($childSerializerContext[self::BLANK_NODE_INHERITED_GEN_ID]);
+                if ($blankNodeGenId) {
+                    $childSerializerContext[self::BLANK_NODE_INHERITED_GEN_ID] = $inheritedGenId;
+                }
                 if (isset($serializerContext[AbstractNormalizer::ATTRIBUTES])) {
                     $attributes = $serializerContext[AbstractNormalizer::ATTRIBUTES];
                     if (\is_array($attributes) && \array_key_exists($normalizedPropertyName, $attributes) && \is_array($attributes[$normalizedPropertyName])) {
@@ -558,6 +572,18 @@ final class SchemaFactory implements SchemaFactoryInterface, SchemaFactoryAwareI
         }
 
         $schema->getDefinitions()[$definitionName]['properties'][$normalizedPropertyName] = new \ArrayObject($propertySchema);
+    }
+
+    private function isBlankNodeType(?Type $type): bool
+    {
+        foreach ($type instanceof CompositeTypeInterface ? $type->getTypes() : [$type] as $t) {
+            $valueType = $t instanceof CollectionType ? TypeHelper::getCollectionValueType($t) : $t;
+            if ($valueType instanceof ObjectType && !$valueType instanceof EnumType && BlankNodeHelper::isBlankNode($valueType->getClassName(), $this->resourceClassResolver, $this->resourceMetadataFactory)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function getArrayShapeType(?Type $type): ?ArrayShapeType

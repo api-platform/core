@@ -94,7 +94,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
     ) {
         parent::__construct($propertyNameCollectionFactory, $propertyMetadataFactory, $iriConverter, $resourceClassResolver, $propertyAccessor, $nameConverter, $classMetadataFactory, $defaultContext, $resourceMetadataCollectionFactory, $resourceAccessChecker, $tagCollector, $operationResourceResolver, $subtypeResolver);
         $this->useIriAsId = $useIriAsId;
-        $this->resourceLinkageResolver = $resourceLinkageResolver ?? new ResourceLinkageResolver($resourceClassResolver);
+        $this->resourceLinkageResolver = $resourceLinkageResolver ?? new ResourceLinkageResolver($resourceClassResolver, $resourceMetadataCollectionFactory);
     }
 
     public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
@@ -148,7 +148,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
             return $normalizedData;
         }
 
-        ['relationships' => $allRelationshipsData, 'links' => $links] = $this->getComponents($data, $format, $context);
+        ['relationships' => $allRelationshipsData, 'links' => $links, 'blank_nodes' => $blankNodes] = $this->getComponents($data, $format, $context);
         $populatedRelationContext = $context;
         $relationshipsData = $this->getPopulatedRelations($data, $format, $populatedRelationContext, $allRelationshipsData);
 
@@ -175,7 +175,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
         }
 
         if ($normalizedData) {
-            $resourceData['attributes'] = $normalizedData;
+            $resourceData['attributes'] = $this->preserveEmptyBlankNodes($normalizedData, $blankNodes, $context);
         }
 
         if ($relationshipsData) {
@@ -213,6 +213,18 @@ final class ItemNormalizer extends AbstractItemNormalizer
      */
     protected function normalizeRelation(ApiProperty $propertyMetadata, ?object $relatedObject, string $resourceClass, ?string $format, array $context): \ArrayObject|array|string|null
     {
+        if (null !== $relatedObject && $this->isBlankNode($resourceClass)) {
+            if (!$this->serializer instanceof NormalizerInterface) {
+                throw new LogicException(\sprintf('The injected serializer must be an instance of "%s".', NormalizerInterface::class));
+            }
+
+            $relatedContext = $this->createOperationContext($context, $resourceClass, $propertyMetadata);
+            unset($relatedContext['cache_key']);
+
+            // An attribute value cannot hold "relationships" or "links" members: the blank node is inlined in its plain JSON form, as its schema documents it
+            return $this->serializer->normalize($relatedObject, self::BLANK_NODE_FORMAT, $relatedContext);
+        }
+
         if (null !== $relatedObject) {
             $iri = $this->iriConverter->getIriFromResource($relatedObject);
             $context['iri'] = $iri;
@@ -280,6 +292,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
             'relationships' => [],
             'attributes' => [],
             'meta' => [],
+            'blank_nodes' => [],
         ];
 
         foreach ($attributes as $attribute) {
@@ -319,6 +332,10 @@ final class ItemNormalizer extends AbstractItemNormalizer
 
             if ([] === $relationships) {
                 $components['attributes'][] = $attribute;
+
+                if (null !== $cardinality = $this->resourceLinkageResolver->getBlankNodeCardinality($propertyMetadata)) {
+                    $components['blank_nodes'][$attribute] = $cardinality;
+                }
             }
         }
 
@@ -327,6 +344,34 @@ final class ItemNormalizer extends AbstractItemNormalizer
         }
 
         return $components;
+    }
+
+    /**
+     * The serializer turns an empty normalized object into an empty list, a blank node attribute value must stay a JSON object.
+     *
+     * @param array<string, 'one'|'many'> $blankNodes
+     */
+    private function preserveEmptyBlankNodes(array $normalizedData, array $blankNodes, array $context): array
+    {
+        foreach ($blankNodes as $attribute => $cardinality) {
+            $name = $this->nameConverter ? $this->nameConverter->normalize($attribute, $context['resource_class'], self::FORMAT, $context) : $attribute;
+            if (!\is_array($normalizedData[$name] ?? null)) {
+                continue;
+            }
+
+            if ('one' === $cardinality) {
+                $normalizedData[$name] = [] === $normalizedData[$name] ? new \ArrayObject() : $normalizedData[$name];
+                continue;
+            }
+
+            foreach ($normalizedData[$name] as $index => $value) {
+                if ([] === $value) {
+                    $normalizedData[$name][$index] = new \ArrayObject();
+                }
+            }
+        }
+
+        return $normalizedData;
     }
 
     /**

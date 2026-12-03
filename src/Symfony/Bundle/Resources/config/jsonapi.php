@@ -31,6 +31,7 @@ return static function (ContainerConfigurator $container) {
     $services->set('api_platform.jsonapi.resource_linkage_resolver', ResourceLinkageResolver::class)
         ->args([
             service('api_platform.resource_class_resolver'),
+            service('api_platform.metadata.resource.metadata_collection_factory'),
         ]);
 
     $services->set('api_platform.jsonapi.json_schema.schema_factory', SchemaFactory::class)

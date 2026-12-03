@@ -16,7 +16,9 @@ namespace ApiPlatform\Metadata\Resource;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\CollectionOperationInterface;
 use ApiPlatform\Metadata\Exception\OperationNotFoundException;
+use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\Operation;
+use ApiPlatform\Metadata\Resource\Factory\NotExposedOperationResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Util\UriTemplateHelper;
 
 /**
@@ -30,6 +32,7 @@ final class ResourceMetadataCollection extends \ArrayObject
     private const HTTP_OPERATION = 'ht_';
 
     private array $operationCache = [];
+    private ?bool $blankNode = null;
 
     public function __construct(private readonly string $resourceClass, array $input = [])
     {
@@ -106,6 +109,21 @@ final class ResourceMetadataCollection extends \ArrayObject
         // }
 
         $this->handleNotFound($operationName, $metadata);
+    }
+
+    public function isBlankNode(): bool
+    {
+        if (null !== $this->blankNode) {
+            return $this->blankNode;
+        }
+
+        try {
+            $operation = $this->getOperation(null, false, true);
+        } catch (OperationNotFoundException) {
+            return $this->blankNode = false;
+        }
+
+        return $this->blankNode = $operation instanceof HttpOperation && NotExposedOperationResourceMetadataCollectionFactory::$skolemUriTemplate === UriTemplateHelper::withoutFormatSuffix((string) $operation->getUriTemplate());
     }
 
     /**
