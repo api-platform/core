@@ -106,6 +106,7 @@ use ApiPlatform\Laravel\GraphQl\Controller\GraphiQlController;
 use ApiPlatform\Laravel\JsonApi\State\JsonApiProvider;
 use ApiPlatform\Laravel\Metadata\CachePropertyMetadataFactory;
 use ApiPlatform\Laravel\Metadata\CachePropertyNameCollectionMetadataFactory;
+use ApiPlatform\Laravel\Metadata\CacheResourceNameCollectionFactory;
 use ApiPlatform\Laravel\Routing\IriConverter;
 use ApiPlatform\Laravel\Routing\Router as UrlGeneratorRouter;
 use ApiPlatform\Laravel\Routing\SkolemIriConverter;
@@ -144,6 +145,7 @@ use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface
 use ApiPlatform\Metadata\Property\Factory\SerializerPropertyMetadataFactory;
 use ApiPlatform\Metadata\Resource\Factory\AttributesResourceNameCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\ConcernsResourceNameCollectionFactory;
+use ApiPlatform\Metadata\Resource\Factory\InputOutputResourceNameCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\LinkFactory;
 use ApiPlatform\Metadata\Resource\Factory\LinkFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ObjectMapperMetadataCollectionFactory;
@@ -354,7 +356,10 @@ class ApiPlatformProvider extends ServiceProvider
                 }
             }
 
-            return new ConcernsResourceNameCollectionFactory($paths, new AttributesResourceNameCollectionFactory($paths));
+            return new CacheResourceNameCollectionFactory(
+                new InputOutputResourceNameCollectionFactory(new ConcernsResourceNameCollectionFactory($paths, new AttributesResourceNameCollectionFactory($paths))),
+                true === $config->get('app.debug') ? 'array' : $config->get('api-platform.cache', 'file'),
+            );
         });
 
         $this->app->bind(ResourceClassResolverInterface::class, ResourceClassResolver::class);
@@ -392,7 +397,8 @@ class ApiPlatformProvider extends ServiceProvider
                             ),
                             $app->make(ResourceClassResolverInterface::class)
                         ),
-                        $app->make(ResourceClassResolverInterface::class)
+                        $app->make(ResourceClassResolverInterface::class),
+                        $app->make(ResourceNameCollectionFactoryInterface::class)
                     )
                 ),
                 true === $config->get('app.debug') ? 'array' : $config->get('api-platform.cache', 'file'),

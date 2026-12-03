@@ -17,11 +17,19 @@ use ApiPlatform\GraphQl\Serializer\ItemNormalizer;
 use ApiPlatform\GraphQl\Tests\Fixtures\ApiResource\Dummy;
 use ApiPlatform\GraphQl\Tests\Fixtures\ApiResource\SecuredDummy;
 use ApiPlatform\Metadata\ApiProperty;
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Exception\RuntimeException;
+use ApiPlatform\Metadata\GraphQl\Query;
 use ApiPlatform\Metadata\IdentifiersExtractorInterface;
 use ApiPlatform\Metadata\IriConverterInterface;
+use ApiPlatform\Metadata\NotExposed;
+use ApiPlatform\Metadata\Operations;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Property\PropertyNameCollection;
+use ApiPlatform\Metadata\Resource\Factory\NotExposedOperationResourceMetadataCollectionFactory;
+use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
+use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
@@ -251,5 +259,30 @@ class ItemNormalizerTest extends TestCase
             'resources' => [],
             'no_resolver_data' => true,
         ]));
+    }
+
+    public function testNormalizeBlankNodeOutputWithoutIdentifier(): void
+    {
+        $resourceClassResolver = $this->createStub(ResourceClassResolverInterface::class);
+        $resourceClassResolver->method('isResourceClass')->willReturn(true);
+
+        $resourceMetadataCollectionFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
+        $resourceMetadataCollectionFactory->method('create')->willReturn(new ResourceMetadataCollection(\stdClass::class, [
+            (new ApiResource())->withOperations(new Operations([(new NotExposed())->withUriTemplate(NotExposedOperationResourceMetadataCollectionFactory::$skolemUriTemplate)])),
+        ]));
+
+        $normalizer = new ItemNormalizer(
+            $this->createStub(PropertyNameCollectionFactoryInterface::class),
+            $this->createStub(PropertyMetadataFactoryInterface::class),
+            $this->createStub(IriConverterInterface::class),
+            $this->createStub(IdentifiersExtractorInterface::class),
+            $resourceClassResolver,
+            resourceMetadataCollectionFactory: $resourceMetadataCollectionFactory,
+        );
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Not able to retrieve identifiers.');
+
+        $normalizer->normalize(new \stdClass(), ItemNormalizer::FORMAT, ['output' => ['class' => \stdClass::class], 'operation' => new Query(class: Dummy::class)]);
     }
 }

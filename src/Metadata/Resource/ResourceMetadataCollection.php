@@ -34,7 +34,7 @@ final class ResourceMetadataCollection extends \ArrayObject
     private array $operationCache = [];
     private ?bool $blankNode = null;
 
-    public function __construct(private readonly string $resourceClass, array $input = [])
+    public function __construct(private readonly string $resourceClass, array $input = [], private readonly bool $collected = false)
     {
         parent::__construct($input);
     }
@@ -124,6 +124,11 @@ final class ResourceMetadataCollection extends \ArrayObject
         }
 
         return $this->blankNode = $operation instanceof HttpOperation && NotExposedOperationResourceMetadataCollectionFactory::$skolemUriTemplate === UriTemplateHelper::withoutFormatSuffix((string) $operation->getUriTemplate());
+    }
+
+    public function isCollected(): bool
+    {
+        return $this->collected;
     }
 
     /**

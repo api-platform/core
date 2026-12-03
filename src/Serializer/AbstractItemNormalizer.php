@@ -300,7 +300,7 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
 
         $context['api_denormalize'] = true;
 
-        if ($this->resourceClassResolver->isResourceClass($type)) {
+        if ($this->resourceClassResolver->isResourceClass($type) && !(($context['api_platform_input_class'] ?? null) === $resourceClass && $this->isCollected($type))) {
             $resourceClass = $this->resourceClassResolver->getResourceClass($objectToPopulate, $type);
             $context['resource_class'] = $resourceClass;
 
@@ -725,7 +725,7 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
      */
     protected function getAllowedAttributes(string|object $classOrObject, array $context, bool $attributesAsString = false): array|bool
     {
-        if (!$this->resourceClassResolver->isResourceClass($context['resource_class'])) {
+        if (!$this->resourceClassResolver->isResourceClass($context['resource_class']) || (isset($context['api_denormalize']) && $this->isCollected($context['resource_class']))) {
             return parent::getAllowedAttributes($classOrObject, $context, $attributesAsString);
         }
 
@@ -1344,6 +1344,11 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
         }
 
         return $value;
+    }
+
+    protected function isCollected(string $class): bool
+    {
+        return $this->resourceClassResolver->isResourceClass($class) && ($this->resourceMetadataCollectionFactory?->create($class)->isCollected() ?? false);
     }
 
     protected function isBlankNode(string $resourceClass): bool
