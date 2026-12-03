@@ -1,0 +1,51 @@
+<?php
+
+/*
+ * This file is part of the API Platform project.
+ *
+ * (c) Kévin Dunglas <dunglas@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+declare(strict_types=1);
+
+namespace ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\View;
+
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\Operation;
+
+#[ApiResource(
+    canonicalUriTemplate: '/view_books/{id}{._format}',
+    operations: [
+        new Get(uriTemplate: '/view_books/{id}{._format}', provider: [self::class, 'provide']),
+        new Get(uriTemplate: '/view_books/{id}/summary{._format}', output: ViewBookSummary::class, provider: [self::class, 'provideSummary']),
+    ]
+)]
+final class ViewBook
+{
+    public int $id;
+    public string $title;
+    public string $isbn;
+
+    public static function provide(Operation $operation, array $uriVariables = []): self
+    {
+        $book = new self();
+        $book->id = (int) $uriVariables['id'];
+        $book->title = 'Dune';
+        $book->isbn = '9780441013593';
+
+        return $book;
+    }
+
+    public static function provideSummary(Operation $operation, array $uriVariables = []): ViewBookSummary
+    {
+        $summary = new ViewBookSummary();
+        $summary->id = (int) $uriVariables['id'];
+        $summary->title = 'Dune';
+
+        return $summary;
+    }
+}
