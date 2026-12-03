@@ -1137,6 +1137,7 @@ class ApiPlatformProvider extends ServiceProvider
                 identifiersExtractor: $app->make(IdentifiersExtractorInterface::class),
                 useIriAsId: $useIriAsId,
                 subtypeResolver: self::getSubtypeResolver($app),
+                operationMetadataFactory: $app->make(OperationMetadataFactoryInterface::class),
             );
         });
 

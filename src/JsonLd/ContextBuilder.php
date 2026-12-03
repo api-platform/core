@@ -28,6 +28,7 @@ use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\SubtypeResolverInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
 use ApiPlatform\Metadata\Util\ClassInfoTrait;
+use ApiPlatform\Metadata\Util\ViewOperationHelper;
 use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 
 /**
@@ -97,8 +98,18 @@ final class ContextBuilder implements AnonymousContextBuilderInterface, Operatio
 
         // Every operation resolves to this same /contexts/{shortName} URI, so union their groups.
         $sharedGroups = $this->getOperationsGroups($resourceMetadataCollection, $operation->getShortName());
+        $context = $this->buildOperationContext($operation, $resourceClass, $referenceType, $sharedGroups);
 
-        return $this->addPotentialAction($this->buildOperationContext($operation, $resourceClass, $referenceType, $sharedGroups), $resourceMetadataCollection);
+        // A view is typed as its resource and points to this context, which must define the terms of the view too
+        foreach ($resourceMetadataCollection as $resource) {
+            foreach ($resource->getOperations() ?? [] as $viewOperation) {
+                if ($viewOperation->getShortName() === $operation->getShortName() && ViewOperationHelper::isView($viewOperation)) {
+                    $context += $this->buildOperationContext($viewOperation, $viewOperation->getOutput()['class'], $referenceType);
+                }
+            }
+        }
+
+        return $this->addPotentialAction($context, $resourceMetadataCollection);
     }
 
     /**
