@@ -1,6 +1,6 @@
 # Changelog
 
-## v5.1.0 (unreleased)
+## v5.1.0-alpha.1
 
 API Platform 5.1 contains every change shipped in the v5.0.x releases, plus the changes below.
 
@@ -11,6 +11,14 @@ API Platform 5.1 contains every change shipped in the v5.0.x releases, plus the 
 * Resource polymorphism: with `serializer.discriminator_map` enabled (Laravel: `api-platform.serializer.discriminator_map`), the subtypes declared in the serializer `#[DiscriminatorMap]` of a resource are read, written and documented. An update never changes the subtype: a `PUT` or `PATCH` with another type, or a JSON-LD `@type` contradicting the type property, returns a 422. A subtype that is not a resource is named after its class short name in JSON-LD and Hydra: declare it as a resource (e.g. `#[ApiResource(operations: [])]`) to give it another name or `types`. GraphQL is not supported yet for these resources: the default GraphQL operations are dropped, explicit `graphQlOperations` throw. Off by default ([#8874](https://github.com/api-platform/core/pull/8874)).
 * GraphQL: properties typed as a list of `bool`, `int`, `float` or `string` are now exposed as `[Boolean]`, `[Int]`, `[Float]` and `[String]` instead of the `Iterable` scalar; dictionaries and lists of other types still use `Iterable`, so schemas and clients using these fields must be updated ([#8619](https://github.com/api-platform/core/pull/8619)).
 * JSON Schema: properties typed with a PHPDoc `array{...}` shape are now documented as objects with `properties` and `required` instead of a generic object or array ([#8767](https://github.com/api-platform/core/pull/8767)).
+* JSON Schema: `api_platform.json_schema.generator` (off by default, Symfony only) builds JSON Schemas with the `symfony/json-schema` component, which must be installed. It is experimental and also covers Hydra schemas and discriminator maps. See the [upgrade guide](https://api-platform.com/docs/core/upgrade-guide/) ([#8683](https://github.com/api-platform/core/pull/8683)).
+* Serializer: the `api_merge_patch_maps` denormalization context option (off by default) merges the string-keyed map properties of a resource on `PATCH` instead of replacing them: a `null` value removes the key and nested maps are merged recursively ([#8921](https://github.com/api-platform/core/pull/8921)).
+* Mercure: `mercure.resolve_resource_objects` (off by default) publishes one update per resource that exposes the persisted object, for example resources using `stateOptions`. The resource objects are found by `api_platform.state.resource_object_resolver`. The HTTP cache purge listener resolves them without any option ([#8868](https://github.com/api-platform/core/pull/8868)).
+* OpenAPI: an operation that sets a `uriTemplate` and shares a route can opt in to documenting its `uriTemplate` as the path instead of the path of the route, with the `openapi_use_uri_template` extra property set to `true`. It is off by default ([#8920](https://github.com/api-platform/core/pull/8920)).
+* Doctrine ORM, Doctrine ODM and Laravel: `DateFilter` values are now validated by the parameter validation. A request with a `DateFilter` parameter that has an unknown operator, no operator, an array value, or a `null` or empty value now returns a 422 with a violation on the parameter, where the value used to be accepted or ignored. The filter schema is a closed object listing `after`, `before`, `strictly_after` and `strictly_before` (Laravel: `eq`, `gt`, `lt`, `gte` and `lte`), and each OpenAPI parameter now declares a scalar schema. This applies whenever parameter validation is enabled ([#8927](https://github.com/api-platform/core/pull/8927), [#8926](https://github.com/api-platform/core/pull/8926)).
+* Laravel: `api-platform.swagger_ui.extra_configuration` merges options into the Swagger UI configuration object. It is commented out in the published configuration ([#8890](https://github.com/api-platform/core/pull/8890)).
+* Swagger UI: scripts running before the `load` event can push plugins to `window.apiPlatformSwaggerUiPlugins`, and Laravel includes the optional `api-platform::swagger-ui-stylesheet` and `api-platform::swagger-ui-javascript` views when they exist ([#8891](https://github.com/api-platform/core/pull/8891)).
+* HTTP cache: when `http_cache.invalidation` and `doctrine_mongodb_odm` are enabled, a purge listener for Doctrine MongoDB ODM is registered, as the ORM one already was ([#8733](https://github.com/api-platform/core/pull/8733)).
 
 ### Breaking changes
 
@@ -20,9 +28,25 @@ API Platform 5.1 contains every change shipped in the v5.0.x releases, plus the 
 ### Deprecations
 
 * Parameters are now immutable: `Parameter::setValue()` and `Parameters::add()`, `remove()` and `sort()` are deprecated and will be removed in 6.0. Use `Parameter::withValue()` and `Parameters::with()`, `without()` and `sorted()`, which return a new instance. A parameter provider returns the resolved `Parameter` (or an operation holding it) instead of mutating the one it receives; `ParameterProviderInterface::provide()` may now return `Operation|Parameter|null`.
+* The `compositeIdentifier` argument of `ApiResource` has no effect and is deprecated, it will be removed in 6.0. Set `compositeIdentifier` on a `Link` instead ([#8695](https://github.com/api-platform/core/pull/8695)).
+* The `queryParameterValidate` resource and operation option has no effect and is deprecated, it will be removed in 6.0. Use `queryParameterValidationEnabled` instead ([#8763](https://github.com/api-platform/core/pull/8763)).
 
 ### Features
 
+* [60468f194](https://github.com/api-platform/core/commit/60468f1947989ad2a62873f70f040d00d9ef5dd3) feat(jsonschema): generate schemas with symfony/json-schema (#8683)
+* [a78f351f6](https://github.com/api-platform/core/commit/a78f351f6bf51d8da2b167a2744b4595ad1c707a) feat(serializer): resource polymorphism (#8884)
+* [2ef1b418e](https://github.com/api-platform/core/commit/2ef1b418e7bc66e38079a2ead64dcf0bcab47d68) feat(metadata): add SubtypeResolver (#8883)
+* [2c01934f8](https://github.com/api-platform/core/commit/2c01934f8c35d71d2456ae7746c4f1a5a5ec43b2) feat(jsonschema): document discriminator maps as oneOf (#8885)
+* [7e92ef19b](https://github.com/api-platform/core/commit/7e92ef19b1a5264c682107d214f01b362993ec03) feat(graphql): skip resources with a discriminator map (#8888)
+* [68d3133e0](https://github.com/api-platform/core/commit/68d3133e03f1b977851c1801963cfc2655c850bb) feat(jsonld): expand IRIs in @type discriminators (#8878)
+* [05dc10c3b](https://github.com/api-platform/core/commit/05dc10c3b16f0327b47a0f6c32eb16ec5e9e7400) feat(doctrine): add SubtypeFilter to filter on subclass properties (ORM) (#8651)
+* [d430f9afd](https://github.com/api-platform/core/commit/d430f9afd60fd74d95dbbabbd7c8f648f4df0881) feat(symfony): ApiOperation attribute on controllers (#8628)
+* [5dd8bcd36](https://github.com/api-platform/core/commit/5dd8bcd361880b0d46e905bdd809baca84bfd11a) feat(metadata): immutable parameters (#8855)
+* [de7751eec](https://github.com/api-platform/core/commit/de7751eecc8ddff84322bffb42f3c0de9c412b78) feat(metadata): add canonicalUriTemplate to resources and HTTP operations (#8479)
+* [61b0fc4d8](https://github.com/api-platform/core/commit/61b0fc4d8e578c7fede2d336859ec91a9965a612) feat(httpcache): introduce PurgeTagProviderInterface extension point (#7970)
+* [d4afa5857](https://github.com/api-platform/core/commit/d4afa58574982e38c0a9e466566da88030d6027f) feat(symfony,laravel): hook to register Swagger UI plugins (#8891)
+* [7412ee884](https://github.com/api-platform/core/commit/7412ee8840dc83750f812b539fa39cd6f33c342e) feat(jsonld): operations as schema.org actions
+* [2d692a6f8](https://github.com/api-platform/core/commit/2d692a6f89e1c339213c82b9d92e2a20321d6887) feat(jsonld): potentialAction operation option
 * [9090a0dbd](https://github.com/api-platform/core/commit/9090a0dbd63571ca2726b228c54b4d4e85870ec4) feat(jsonapi): spec-compliant PATCH conflicts and member names (#8752)
 * [bcb592abe](https://github.com/api-platform/core/commit/bcb592abe627ce303f31883479c1df681c92df72) feat(jsonapi): opt-in strict resource type check on write (#8739)
 * [23c4876d1](https://github.com/api-platform/core/commit/23c4876d1726b17826fbc8901791f8f843eadf42) feat(doctrine): add an input format to DateFilter (#8678)
@@ -32,12 +56,27 @@ API Platform 5.1 contains every change shipped in the v5.0.x releases, plus the 
 * [2c956d173](https://github.com/api-platform/core/commit/2c956d173fcaf429f4d01bee2ae3dcf84f8fa812) feat(metadata): ResponseHeaderParameter for declaring HTTP response headers (#7875)
 * [557623c16](https://github.com/api-platform/core/commit/557623c1606d908b6eda68d1bbe36eaa108e4089) feat(hydra): normalize Hydra\Collection objects (#8539)
 * [e22e9210e](https://github.com/api-platform/core/commit/e22e9210e77a2939d0a12fb408392e4c43cb4647) feat(symfony): map ForeignKeyConstraintViolationException to 409 by default (#8548)
+* [16fdcd82b](https://github.com/api-platform/core/commit/16fdcd82bf4f795cf73fb9557abd9d75d6cc0123) feat(openapi): add openapi_use_uri_template for shared routes (#8920)
+* [b8f4d7e08](https://github.com/api-platform/core/commit/b8f4d7e08750b0773273ab7fe890b15f0355404f) feat(serializer): merge-patch string-keyed maps (api_merge_patch_maps) (#8921)
+* [aeb298249](https://github.com/api-platform/core/commit/aeb298249136ea7d5897e8acbdf602c1f3959377) feat(state): resolve resource objects for purge and Mercure (#8868)
+* [6767a7d1a](https://github.com/api-platform/core/commit/6767a7d1a316514315c4c0ef13d1370d7253d8cb) feat(laravel): validate DateFilter values (#8926)
+* [0f9a6a075](https://github.com/api-platform/core/commit/0f9a6a075cae47aafadcf5b865180909bfac8c70) feat(doctrine): validate DateFilter values (#8927)
+* [4c95cfeb1](https://github.com/api-platform/core/commit/4c95cfeb1655c17e90158bd87ab08726b4d1d9e0) feat(laravel): swagger_ui.extra_configuration option (#8890)
+* [b42652b95](https://github.com/api-platform/core/commit/b42652b9512f695d288dc9f6799edd5c524940e2) feat(httpcache): add doctrine mongodb odm purge listener (#8733)
+* [721a90a41](https://github.com/api-platform/core/commit/721a90a416b6052a7d1257bf7baa7d2eb371081b) feat(hal): templated item links in the entrypoint (#8795)
+* [1d4592b37](https://github.com/api-platform/core/commit/1d4592b37039ac01917771fc518303f33e7ddb35) feat(symfony): preserve voter reasons for link security denials (#8682)
+* [6513bd1d8](https://github.com/api-platform/core/commit/6513bd1d8f8156789781307d868da6e14ff2438b) feat(jsonschema): describe PHPDoc array shapes as objects (#8767)
+* [af3437556](https://github.com/api-platform/core/commit/af3437556f24ad3c2df1404c1264558ea907c1e8) feat(graphql): map scalar arrays to typed lists (#8619)
+* [cec0a65a4](https://github.com/api-platform/core/commit/cec0a65a41c82f31fd2c5a465f93fba79acef07b) feat(metadata): deprecate the compositeIdentifier argument of ApiResource (#8695)
 
 ### Bug fixes
 
 * [45dad9480](https://github.com/api-platform/core/commit/45dad94802963c8039a8a10e0b47d9ed0f82501a) fix(metadata): match parameter subclasses in Parameters lookups (#8710)
 * [2bba68f6c](https://github.com/api-platform/core/commit/2bba68f6c9dc83609759c48abdad9bc7c2880c4f) fix(openapi): document array query params once (#8638)
 * [e3fe5cd57](https://github.com/api-platform/core/commit/e3fe5cd5743ac56f3ba36daa3fc91afe2e24d734) fix(jsonld): filter @context by serializer groups (#8563)
+* [e289136ad](https://github.com/api-platform/core/commit/e289136adbfe4a1488d41fdedfeb3917ed7e54d5) fix(hydra): document sub-resource operations on parent link (#8876)
+* [5cb08494e](https://github.com/api-platform/core/commit/5cb08494ed36b52c11646e4d4d61fa7b8b7421c1) fix(httpcache): purge once per request (#8869)
+* [9438ec1fd](https://github.com/api-platform/core/commit/9438ec1fd3fd90752f71efa8a2de54c95edb882f) fix(jsonld): use json-streamer PropertyValueTransformerInterface on symfony 8.1 (#8784)
 
 ## v5.0.10
 
