@@ -45,7 +45,7 @@ final class JsonSchemaArrayShapeTest extends ApiTestCase
                 'total' => ['type' => 'integer'],
                 'processed' => ['type' => 'integer'],
                 'failed' => ['type' => ['integer', 'null']],
-                'output' => ['anyOf' => [['$ref' => '#/definitions/CustomOutputDto'], ['type' => 'null']]],
+                'output' => ['anyOf' => [['$ref' => '#/definitions/DummyCustomOutputDto'], ['type' => 'null']]],
             ],
             'required' => ['output', 'processed', 'total'],
             'additionalProperties' => false,

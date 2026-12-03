@@ -11,17 +11,12 @@
 
 declare(strict_types=1);
 
-namespace ApiPlatform\Tests\Fixtures\TestBundle\Dto;
+namespace ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\InputRelationUpdate;
 
-class CustomOutputDto
+use ApiPlatform\Metadata\ApiProperty;
+
+final class InputRelationBookInput
 {
-    /**
-     * @var string
-     */
-    public $foo;
-
-    /**
-     * @var int
-     */
-    public $bar;
+    #[ApiProperty(writableLink: true)]
+    public ?InputRelationAuthor $author = null;
 }
