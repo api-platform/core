@@ -32,6 +32,7 @@ use Symfony\Component\TypeInfo\Type\ArrayShapeType;
 use Symfony\Component\TypeInfo\Type\BuiltinType;
 use Symfony\Component\TypeInfo\Type\CollectionType;
 use Symfony\Component\TypeInfo\Type\CompositeTypeInterface;
+use Symfony\Component\TypeInfo\Type\EnumType;
 use Symfony\Component\TypeInfo\Type\GenericType;
 use Symfony\Component\TypeInfo\Type\IntersectionType;
 use Symfony\Component\TypeInfo\Type\ObjectType;
@@ -375,11 +376,16 @@ final class SchemaFactory implements SchemaFactoryInterface, SchemaFactoryAwareI
             return;
         }
 
+        $isBlankNode = $this->isBlankNodeType($type);
+        if ($isBlankNode) {
+            unset($propertySchema['type'], $propertySchema['format'], $propertySchema['example'], $propertySchema['items']);
+        }
+
         // Type is defined in an allOf, anyOf, or oneOf
         $propertySchemaType = $this->getSchemaValue($propertySchema, 'type');
         $currentRef = $this->getSchemaValue($propertySchema, '$ref');
         $isSchemaDefined = null !== ($currentRef ?? $this->getSchemaValue($propertySchema, 'format') ?? $this->getSchemaValue($propertySchema, 'enum'));
-        if (!$isSchemaDefined && Schema::UNKNOWN_TYPE !== $propertySchemaType) {
+        if (!$isBlankNode && !$isSchemaDefined && Schema::UNKNOWN_TYPE !== $propertySchemaType) {
             $isSchemaDefined = true;
         }
 
@@ -388,7 +394,7 @@ final class SchemaFactory implements SchemaFactoryInterface, SchemaFactoryAwareI
             $isSchemaDefined = false;
         }
 
-        if ($isSchemaDefined && Schema::UNKNOWN_TYPE !== $propertySchemaType) {
+        if (!$isBlankNode && $isSchemaDefined && Schema::UNKNOWN_TYPE !== $propertySchemaType) {
             // If schema is defined and not marked as unknown, or if no type info exists, return early
             $schema->getDefinitions()[$definitionName]['properties'][$normalizedPropertyName] = new \ArrayObject($propertySchema);
 
@@ -494,7 +500,8 @@ final class SchemaFactory implements SchemaFactoryInterface, SchemaFactoryAwareI
                     continue;
                 }
 
-                $childSerializerContext = [self::FORCE_SUBSCHEMA => true, 'gen_id' => $propertyMetadata->getGenId() ?? ($serializerContext['gen_id'] ?? true)] + $serializerContext;
+                $genId = $propertyMetadata->getGenId() ?? ($this->isBlankNodeClass($className) ? false : ($serializerContext['gen_id'] ?? true));
+                $childSerializerContext = [self::FORCE_SUBSCHEMA => true, 'gen_id' => $genId] + $serializerContext;
                 if (isset($serializerContext[AbstractNormalizer::ATTRIBUTES])) {
                     $attributes = $serializerContext[AbstractNormalizer::ATTRIBUTES];
                     if (\is_array($attributes) && \array_key_exists($normalizedPropertyName, $attributes) && \is_array($attributes[$normalizedPropertyName])) {
@@ -558,6 +565,23 @@ final class SchemaFactory implements SchemaFactoryInterface, SchemaFactoryAwareI
         }
 
         $schema->getDefinitions()[$definitionName]['properties'][$normalizedPropertyName] = new \ArrayObject($propertySchema);
+    }
+
+    private function isBlankNodeType(?Type $type): bool
+    {
+        foreach ($type instanceof CompositeTypeInterface ? $type->getTypes() : [$type] as $t) {
+            $valueType = $t instanceof CollectionType ? TypeHelper::getCollectionValueType($t) : $t;
+            if ($valueType instanceof ObjectType && !$valueType instanceof EnumType && $this->isBlankNodeClass($valueType->getClassName())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function isBlankNodeClass(string $class): bool
+    {
+        return $this->isResourceClass($class) && $this->resourceMetadataFactory->create($class)->isBlankNode();
     }
 
     private function getArrayShapeType(?Type $type): ?ArrayShapeType

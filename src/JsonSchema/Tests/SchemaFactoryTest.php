@@ -241,6 +241,8 @@ class SchemaFactoryTest extends TestCase
 
         $resourceClassResolverProphecy = $this->prophesize(ResourceClassResolverInterface::class);
         $resourceClassResolverProphecy->isResourceClass(NotAResourceWithUnionIntersectTypes::class)->willReturn(false);
+        $resourceClassResolverProphecy->isResourceClass(Serializable::class)->willReturn(false);
+        $resourceClassResolverProphecy->isResourceClass(DummyResourceInterface::class)->willReturn(false);
 
         $definitionNameFactory = new DefinitionNameFactory();
 

@@ -29,6 +29,7 @@ final class ResourceIriClassSchemaResolver implements ClassSchemaResolverInterfa
     public function __construct(
         private readonly PropertyMetadataAccessor $accessor,
         private readonly ResourceClassResolverInterface $resourceClassResolver,
+        private readonly ApiPlatformDefinitionPolicy $definitionPolicy,
     ) {
     }
 
@@ -36,7 +37,7 @@ final class ResourceIriClassSchemaResolver implements ClassSchemaResolverInterfa
     {
         $class = ($type instanceof GenericType ? $type->getWrappedType() : $type)->getClassName();
 
-        if (null === $parent || !$this->resourceClassResolver->isResourceClass($class)) {
+        if (null === $parent || !$this->resourceClassResolver->isResourceClass($class) || $this->definitionPolicy->isBlankNode($class)) {
             return null;
         }
 

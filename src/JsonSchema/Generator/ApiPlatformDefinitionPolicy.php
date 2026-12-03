@@ -134,7 +134,7 @@ final class ApiPlatformDefinitionPolicy implements DefinitionPolicyInterface
             $name .= self::GLUE.'partial';
         }
 
-        if (false === $this->resolveGenId($parent)) {
+        if (false === $this->resolveGenId($parent, $class)) {
             $name .= '_noid';
         }
 
@@ -145,9 +145,22 @@ final class ApiPlatformDefinitionPolicy implements DefinitionPolicyInterface
         return preg_replace('/[^a-zA-Z0-9.\-_]/', self::GLUE, $name);
     }
 
-    public function resolveGenId(?DefinitionParent $parent): bool
+    public function isBlankNode(string $class): bool
     {
+        return $this->isResourceClass($class) && $this->resourceMetadataFactory->create($class)->isBlankNode();
+    }
+
+    public function resolveGenId(?DefinitionParent $parent, ?string $class = null): bool
+    {
+        if (null !== $parent && null !== $class && $this->isBlankNode($class)) {
+            return false;
+        }
+
         for (; null !== $parent; $parent = $parent->parent) {
+            if (null !== $parent->parent && $this->isBlankNode($parent->class)) {
+                return false;
+            }
+
             try {
                 $genId = $this->propertyMetadataFactory->create($parent->class, $parent->property)->getGenId();
             } catch (PropertyNotFoundException) {

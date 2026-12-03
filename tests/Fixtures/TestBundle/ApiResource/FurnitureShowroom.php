@@ -15,9 +15,11 @@ namespace ApiPlatform\Tests\Fixtures\TestBundle\ApiResource;
 
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\Operation;
+use ApiPlatform\Metadata\Post;
 use ApiPlatform\Tests\Fixtures\TestBundle\Model\Chair;
 
 #[Get(uriTemplate: '/furniture_showrooms/{id}', provider: [self::class, 'provide'])]
+#[Post(uriTemplate: '/furniture_showrooms', processor: [self::class, 'process'])]
 class FurnitureShowroom
 {
     public int $id;
@@ -35,5 +37,10 @@ class FurnitureShowroom
         $showroom->chairs = [new Chair('c2', 'bob'), new Chair('c3', 'carol')];
 
         return $showroom;
+    }
+
+    public static function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): self
+    {
+        return $data;
     }
 }

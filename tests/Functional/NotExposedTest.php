@@ -72,6 +72,62 @@ final class NotExposedTest extends ApiTestCase
         $this->assertSame('bob', $data['chairs'][0]['owner']);
     }
 
+    public function testBlankNodeRelationIsEmbeddedInHal(): void
+    {
+        $response = self::createClient()->request('GET', '/furniture_showrooms/1', [
+            'headers' => ['Accept' => 'application/hal+json'],
+        ]);
+
+        $this->assertResponseStatusCodeSame(200);
+        $data = $response->toArray();
+        $this->assertArrayNotHasKey('chair', $data['_links']);
+        $this->assertSame('alice', $data['_embedded']['chair']['owner']);
+        $this->assertArrayNotHasKey('_links', $data['_embedded']['chair']);
+    }
+
+    public function testBlankNodeRelationIsInlinedInJsonApi(): void
+    {
+        $response = self::createClient()->request('GET', '/furniture_showrooms/1', [
+            'headers' => ['Accept' => 'application/vnd.api+json'],
+        ]);
+
+        $this->assertResponseStatusCodeSame(200);
+        $data = $response->toArray();
+        $this->assertArrayNotHasKey('chair', $data['data']['relationships'] ?? []);
+        $this->assertSame('alice', $data['data']['attributes']['chair']['owner']);
+    }
+
+    public function testBlankNodeRelationRejectsIri(): void
+    {
+        self::createClient()->request('POST', '/furniture_showrooms', [
+            'headers' => ['Accept' => 'application/ld+json', 'Content-Type' => 'application/ld+json'],
+            'json' => ['id' => 2, 'chair' => '/.well-known/genid/abc', 'chairs' => []],
+        ]);
+
+        $this->assertResponseStatusCodeSame(400);
+        $this->assertJsonContains(['detail' => 'The "Chair" resource is a blank node, it must be embedded and cannot be referenced by an IRI.']);
+    }
+
+    public function testBlankNodeRelationIsDenormalizedFromAnEmbeddedObject(): void
+    {
+        $response = self::createClient()->request('POST', '/furniture_showrooms', [
+            'headers' => ['Accept' => 'application/ld+json', 'Content-Type' => 'application/ld+json'],
+            'json' => ['id' => 2, 'chair' => ['id' => 'c9', 'owner' => 'dan'], 'chairs' => []],
+        ]);
+
+        $this->assertResponseStatusCodeSame(201);
+        $this->assertSame('dan', $response->toArray()['chair']['owner']);
+    }
+
+    public function testBlankNodeRelationIsASubschemaInOpenApi(): void
+    {
+        $data = self::createClient()->request('GET', '/docs.jsonopenapi', ['headers' => ['Accept' => 'application/vnd.openapi+json']])->toArray();
+
+        $chair = $data['components']['schemas']['FurnitureShowroom']['properties']['chair'];
+        $this->assertArrayNotHasKey('format', $chair);
+        $this->assertArrayHasKey('$ref', $chair);
+    }
+
     public function testTablesCollectionExposesItemIris(): void
     {
         $response = self::createClient()->request('GET', '/tables', [

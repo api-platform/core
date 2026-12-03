@@ -32,6 +32,7 @@ final class ApiPropertySchemaEnricher implements PropertySchemaEnricherInterface
     public function __construct(
         private readonly PropertyMetadataAccessor $accessor,
         private readonly ResourceClassResolverInterface $resourceClassResolver,
+        private readonly ApiPlatformDefinitionPolicy $definitionPolicy,
     ) {
     }
 
@@ -69,6 +70,10 @@ final class ApiPropertySchemaEnricher implements PropertySchemaEnricherInterface
         }
         foreach ($merged as $keyword => $value) {
             $schema[$keyword] = $value;
+        }
+
+        if ('iri-reference' === ($schema['format'] ?? null) && $metadata->getNativeType()?->isSatisfiedBy($this->isBlankNodeType(...))) {
+            unset($schema['format']);
         }
 
         if ($contextSchema) {
@@ -132,6 +137,11 @@ final class ApiPropertySchemaEnricher implements PropertySchemaEnricherInterface
         }
 
         return $documentation;
+    }
+
+    private function isBlankNodeType(Type $type): bool
+    {
+        return $type instanceof ObjectType && $this->definitionPolicy->isBlankNode($type->getClassName());
     }
 
     private function isResourceType(Type $type): bool

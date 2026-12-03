@@ -94,7 +94,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
     ) {
         parent::__construct($propertyNameCollectionFactory, $propertyMetadataFactory, $iriConverter, $resourceClassResolver, $propertyAccessor, $nameConverter, $classMetadataFactory, $defaultContext, $resourceMetadataCollectionFactory, $resourceAccessChecker, $tagCollector, $operationResourceResolver, $subtypeResolver);
         $this->useIriAsId = $useIriAsId;
-        $this->resourceLinkageResolver = $resourceLinkageResolver ?? new ResourceLinkageResolver($resourceClassResolver);
+        $this->resourceLinkageResolver = $resourceLinkageResolver ?? new ResourceLinkageResolver($resourceClassResolver, $resourceMetadataCollectionFactory);
     }
 
     public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
@@ -213,6 +213,16 @@ final class ItemNormalizer extends AbstractItemNormalizer
      */
     protected function normalizeRelation(ApiProperty $propertyMetadata, ?object $relatedObject, string $resourceClass, ?string $format, array $context): \ArrayObject|array|string|null
     {
+        if (null !== $relatedObject && $this->resourceClassResolver->isResourceClass($resourceClass) && $this->resourceMetadataCollectionFactory?->create($resourceClass)->isBlankNode()) {
+            if (!$this->serializer instanceof NormalizerInterface) {
+                throw new LogicException(\sprintf('The injected serializer must be an instance of "%s".', NormalizerInterface::class));
+            }
+
+            $document = $this->serializer->normalize($relatedObject, $format, $this->createOperationContext($context, $resourceClass, $propertyMetadata));
+
+            return $document['data']['attributes'] ?? [];
+        }
+
         if (null !== $relatedObject) {
             $iri = $this->iriConverter->getIriFromResource($relatedObject);
             $context['iri'] = $iri;
