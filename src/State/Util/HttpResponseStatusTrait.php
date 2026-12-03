@@ -47,7 +47,7 @@ trait HttpResponseStatusTrait
         $outputMetadata = $operation->getOutput() ?? ['class' => $operation->getClass()];
         $hasOutput = \is_array($outputMetadata) && \array_key_exists('class', $outputMetadata) && null !== $outputMetadata['class'];
         $originalData = $context['original_data'] ?? null;
-        $hasData = !$hasOutput ? false : ($this->resourceClassResolver && $originalData && \is_object($originalData) && $this->resourceClassResolver->isResourceClass($this->getObjectClass($originalData)));
+        $hasData = !$hasOutput ? false : ($this->resourceClassResolver && $originalData && \is_object($originalData) && ($this->resourceClassResolver->isResourceClass($this->getObjectClass($originalData)) || \is_object($request->attributes->get('persisted_data'))));
 
         if ($hasData) {
             if ('PUT' === $method && !$request->attributes->get('previous_data') && null === $status && ($operation instanceof Put && ($operation->getAllowCreate() ?? false))) {

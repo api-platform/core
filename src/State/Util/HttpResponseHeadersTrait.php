@@ -20,13 +20,9 @@ use ApiPlatform\Metadata\Exception\ItemNotFoundException;
 use ApiPlatform\Metadata\Exception\RuntimeException;
 use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\IriConverterInterface;
-use ApiPlatform\Metadata\Operation\Factory\OperationMetadataFactoryInterface;
 use ApiPlatform\Metadata\Parameter;
-use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
-use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\ResponseHeaderParameter;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
-use ApiPlatform\Metadata\Util\ClassInfoTrait;
 use ApiPlatform\Metadata\Util\CloneTrait;
 use ApiPlatform\State\Exception\ProviderNotFoundException;
 use ApiPlatform\State\ParameterNotFound;
@@ -43,12 +39,9 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface as SymfonyHttp
  */
 trait HttpResponseHeadersTrait
 {
-    use ClassInfoTrait;
     use CloneTrait;
+    use ResponseResourceTrait;
     private ?IriConverterInterface $iriConverter;
-    private ?OperationMetadataFactoryInterface $operationMetadataFactory;
-    private ?ResourceClassResolverInterface $resourceClassResolver;
-    private ?ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory;
     private ?ContainerInterface $parameterProviderLocator = null;
 
     /**
@@ -61,8 +54,6 @@ trait HttpResponseHeadersTrait
         $status = $this->getStatus($request, $operation, $context);
         $method = $request->getMethod();
         $output = $operation->getOutput();
-        $outputMetadata = $output ?? ['class' => $operation->getClass()];
-        $hasOutput = \is_array($outputMetadata) && \array_key_exists('class', $outputMetadata) && null !== $outputMetadata['class'];
         $outputExplicitlyDisabled = \is_array($output) && \array_key_exists('class', $output) && null === $output['class'];
         // RFC 7230 §3.3.2 / §3.3.3: 204, 205 and 304 responses MUST NOT include a payload body,
         // and a sender MUST NOT generate a Content-Type field for a message without a body.
@@ -96,16 +87,16 @@ trait HttpResponseHeadersTrait
             $headers['Accept-Patch'] = $acceptPatch;
         }
 
-        $originalData = $context['original_data'] ?? null;
-        $hasData = !$hasOutput ? false : ($this->resourceClassResolver && $originalData && \is_object($originalData) && $this->resourceClassResolver->isResourceClass($this->getObjectClass($originalData)));
+        $isRedirection = 300 <= $status && $status < 400;
+        [$iriResource, $iriContext] = ('GET' !== $method || $isRedirection ? $this->getResponseResource($request, $operation, $context) : null) ?? [null, []];
 
-        if ($hasData) {
+        if ($iriResource && !$iriContext) {
             $isAlternateResourceMetadata = $operation->getExtraProperties()['is_alternate_resource_metadata'] ?? false;
             $canonicalUriTemplate = $operation->getExtraProperties()['canonical_uri_template'] ?? null;
 
             if (
                 !isset($headers['Location'])
-                && 300 <= $status && $status < 400
+                && $isRedirection
                 && ($isAlternateResourceMetadata || $canonicalUriTemplate)
             ) {
                 $canonicalOperation = $operation;
@@ -114,31 +105,23 @@ trait HttpResponseHeadersTrait
                 }
 
                 if ($this->iriConverter) {
-                    $headers['Location'] = $this->iriConverter->getIriFromResource($originalData, UrlGeneratorInterface::ABS_PATH, $canonicalOperation);
+                    $headers['Location'] = $this->iriConverter->getIriFromResource($iriResource, UrlGeneratorInterface::ABS_PATH, $canonicalOperation);
                 }
             }
         }
 
         $requestParts = parse_url($request->getRequestUri());
-        if ($this->iriConverter && !isset($headers['Content-Location'])) {
+        if ($this->iriConverter && $iriResource && 'GET' !== $method && !isset($headers['Content-Location'])) {
             try {
-                $iri = null;
-                if ($hasData) {
-                    $iri = $this->iriConverter->getIriFromResource($originalData);
-                } elseif ($operation->getClass()) {
-                    $iri = $this->iriConverter->getIriFromResource($operation->getClass(), UrlGeneratorInterface::ABS_PATH, $operation);
+                $iri = $this->iriConverter->getIriFromResource($iriResource, UrlGeneratorInterface::ABS_PATH, null, $iriContext);
+                $location = \sprintf('%s.%s', $iri, $request->getRequestFormat());
+                if (isset($requestParts['query'])) {
+                    $location .= '?'.$requestParts['query'];
                 }
 
-                if ($iri && 'GET' !== $method) {
-                    $location = \sprintf('%s.%s', $iri, $request->getRequestFormat());
-                    if (isset($requestParts['query'])) {
-                        $location .= '?'.$requestParts['query'];
-                    }
-
-                    $headers['Content-Location'] = $location;
-                    if ((Response::HTTP_CREATED === $status || (300 <= $status && $status < 400)) && 'POST' === $method && !isset($headers['Location'])) {
-                        $headers['Location'] = $iri;
-                    }
+                $headers['Content-Location'] = $location;
+                if ((Response::HTTP_CREATED === $status || $isRedirection) && 'POST' === $method && !isset($headers['Location'])) {
+                    $headers['Location'] = $iri;
                 }
             } catch (InvalidArgumentException|ItemNotFoundException|RuntimeException) {
             }

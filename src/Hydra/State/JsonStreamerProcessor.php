@@ -23,6 +23,7 @@ use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Operation\Factory\OperationMetadataFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
+use ApiPlatform\Metadata\Resource\Factory\ViewResolverFactoryInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
 use ApiPlatform\State\Pagination\PaginatorInterface;
@@ -62,12 +63,14 @@ final class JsonStreamerProcessor implements ProcessorInterface
         ?ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory = null,
         private readonly bool $enableHeadRequestOptimization = true,
         ?ContainerInterface $parameterProviderLocator = null,
+        ?ViewResolverFactoryInterface $viewResolverFactory = null,
     ) {
         $this->resourceClassResolver = $resourceClassResolver;
         $this->iriConverter = $iriConverter;
         $this->operationMetadataFactory = $operationMetadataFactory;
         $this->resourceMetadataCollectionFactory = $resourceMetadataCollectionFactory;
         $this->parameterProviderLocator = $parameterProviderLocator;
+        $this->viewResolverFactory = $viewResolverFactory;
     }
 
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = [])
@@ -83,11 +86,13 @@ final class JsonStreamerProcessor implements ProcessorInterface
             return $this->processor?->process($data, $operation, $uriVariables, $context);
         }
 
+        $responseContext = ['original_data' => $data] + $context;
+
         if ($this->enableHeadRequestOptimization && $request->isMethod('HEAD')) {
             $response = new Response(
                 null,
-                $this->getStatus($request, $operation, $context),
-                $this->getHeaders($request, $operation, $context)
+                $this->getStatus($request, $operation, $responseContext),
+                $this->getHeaders($request, $operation, $responseContext)
             );
 
             return $this->processor ? $this->processor->process($response, $operation, $uriVariables, $context) : $response;
@@ -128,8 +133,8 @@ final class JsonStreamerProcessor implements ProcessorInterface
         /** @var iterable<string> $data */
         $response = new StreamedResponse(
             $data,
-            $this->getStatus($request, $operation, $context),
-            $this->getHeaders($request, $operation, $context)
+            $this->getStatus($request, $operation, $responseContext),
+            $this->getHeaders($request, $operation, $responseContext)
         );
 
         return $this->processor ? $this->processor->process($response, $operation, $uriVariables, $context) : $response;
