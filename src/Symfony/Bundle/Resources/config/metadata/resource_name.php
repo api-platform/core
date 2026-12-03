@@ -18,6 +18,7 @@ use ApiPlatform\Metadata\Resource\Factory\CachedResourceNameCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\ClassNameResourceNameCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\ConcernsResourceNameCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\ExtractorResourceNameCollectionFactory;
+use ApiPlatform\Metadata\Resource\Factory\InputOutputResourceNameCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\PhpFileResourceNameCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Symfony\Metadata\Resource\Factory\ControllerApiOperationResourceNameCollectionFactory;
@@ -34,6 +35,19 @@ return function (ContainerConfigurator $container) {
         ->args([
             service('api_platform.cache.metadata.resource'),
             service('api_platform.metadata.resource.name_collection_factory.cached.inner'),
+        ]);
+
+    $services->set('api_platform.metadata.resource.name_collection_factory.input_output', InputOutputResourceNameCollectionFactory::class)
+        ->decorate('api_platform.metadata.resource.name_collection_factory', null, -5)
+        ->args([
+            service('api_platform.metadata.resource.name_collection_factory.input_output.inner'),
+            [
+                service('api_platform.metadata.resource_extractor.xml'),
+                service('api_platform.metadata.resource_extractor.php_file'),
+                service('api_platform.metadata.resource_extractor.yaml')->ignoreOnInvalid(),
+            ],
+            service('serializer.mapping.class_discriminator_resolver')->ignoreOnInvalid(),
+            service('logger')->ignoreOnInvalid(),
         ]);
 
     $services->alias('api_platform.metadata.resource.name_collection_factory', 'api_platform.metadata.resource.name_collection_factory.xml');

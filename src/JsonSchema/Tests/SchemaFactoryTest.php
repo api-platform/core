@@ -633,6 +633,7 @@ class SchemaFactoryTest extends TestCase
     public function testPartialUpdateRequiredPropertiesUseDistinctDefinitions(): void
     {
         $resourceMetadataFactoryProphecy = $this->prophesize(ResourceMetadataCollectionFactoryInterface::class);
+        $resourceMetadataFactoryProphecy->create(NotAResource::class)->willReturn(new ResourceMetadataCollection(NotAResource::class));
 
         $propertyNameCollectionFactoryProphecy = $this->prophesize(PropertyNameCollectionFactoryInterface::class);
         $propertyNameCollectionFactoryProphecy->create(NotAResource::class, Argument::cetera())->willReturn(new PropertyNameCollection(['foo']));

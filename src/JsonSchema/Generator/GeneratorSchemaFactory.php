@@ -45,7 +45,7 @@ final class GeneratorSchemaFactory implements SchemaFactoryInterface
     ) {
         $builtInProcessors = [new PartialUpdateDefinitionProcessor($definitionPolicy), new NestedOperationDefinitionProcessor($definitionPolicy)];
         if (null !== $classDiscriminatorResolver) {
-            $builtInProcessors[] = new DiscriminatorDefinitionProcessor($classDiscriminatorResolver, $definitionPolicy, $resourceClassResolver, $nameConverter, $resourcePolymorphism);
+            $builtInProcessors[] = new DiscriminatorDefinitionProcessor($classDiscriminatorResolver, $definitionPolicy, $nameConverter, $resourcePolymorphism);
         }
 
         $accessor = new PropertyMetadataAccessor($propertyNameCollectionFactory, $propertyMetadataFactory);

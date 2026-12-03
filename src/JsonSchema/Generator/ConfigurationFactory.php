@@ -77,7 +77,7 @@ final class ConfigurationFactory
     {
         $operationWasProvided = null !== $operation;
 
-        if (!$this->isResourceClass($className)) {
+        if (!$this->definitionPolicy->isNativeResourceClass($className)) {
             $serializerContext ??= $operation ? $this->getSerializerContext($operation, $type) : [];
             $operation = null;
             $inputOrOutputClass = $className;

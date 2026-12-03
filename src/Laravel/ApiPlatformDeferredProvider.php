@@ -63,6 +63,7 @@ use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\AlternateUriResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\AttributesResourceMetadataCollectionFactory;
+use ApiPlatform\Metadata\Resource\Factory\CollectedResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\ConcernsResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\FiltersResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\FormatsResourceMetadataCollectionFactory;
@@ -74,6 +75,7 @@ use ApiPlatform\Metadata\Resource\Factory\OperationNameResourceMetadataCollectio
 use ApiPlatform\Metadata\Resource\Factory\ParameterResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\PhpDocResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
+use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\UriTemplateResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
@@ -267,18 +269,22 @@ class ApiPlatformDeferredProvider extends ServiceProvider implements DeferrableP
                                                             $app->make(PathSegmentNameGeneratorInterface::class),
                                                             new NotExposedOperationResourceMetadataCollectionFactory(
                                                                 $app->make(LinkFactoryInterface::class),
-                                                                new AttributesResourceMetadataCollectionFactory(
-                                                                    new ConcernsResourceMetadataCollectionFactory(
-                                                                        null,
+                                                                new CollectedResourceMetadataCollectionFactory(
+                                                                    $app->make(ResourceNameCollectionFactoryInterface::class),
+                                                                    new AttributesResourceMetadataCollectionFactory(
+                                                                        new ConcernsResourceMetadataCollectionFactory(
+                                                                            null,
+                                                                            $app->make(LoggerInterface::class),
+                                                                            $config->get('api-platform.defaults', []),
+                                                                            $config->get('api-platform.graphql.enabled'),
+                                                                            $classDiscriminatorResolver,
+                                                                        ),
                                                                         $app->make(LoggerInterface::class),
                                                                         $config->get('api-platform.defaults', []),
                                                                         $config->get('api-platform.graphql.enabled'),
                                                                         $classDiscriminatorResolver,
                                                                     ),
-                                                                    $app->make(LoggerInterface::class),
                                                                     $config->get('api-platform.defaults', []),
-                                                                    $config->get('api-platform.graphql.enabled'),
-                                                                    $classDiscriminatorResolver,
                                                                 ),
                                                             )
                                                         ),

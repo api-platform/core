@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace ApiPlatform\JsonSchema\Generator;
 
 use ApiPlatform\JsonSchema\Schema;
-use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use Symfony\Component\JsonSchema\Configuration;
 use Symfony\Component\JsonSchema\DefinitionParent;
 use Symfony\Component\JsonSchema\DefinitionProcessor\DefinitionProcessorInterface;
@@ -33,7 +32,6 @@ final class DiscriminatorDefinitionProcessor implements DefinitionProcessorInter
     public function __construct(
         private readonly ClassDiscriminatorResolverInterface $classDiscriminatorResolver,
         private readonly ApiPlatformDefinitionPolicy $definitionPolicy,
-        private readonly ResourceClassResolverInterface $resourceClassResolver,
         private readonly ?NameConverterInterface $nameConverter = null,
         private readonly bool $resourcePolymorphism = false,
     ) {
@@ -43,7 +41,7 @@ final class DiscriminatorDefinitionProcessor implements DefinitionProcessorInter
     {
         $class = ($type instanceof GenericType ? $type->getWrappedType() : $type)->getClassName();
 
-        if (!$this->resourcePolymorphism && $this->resourceClassResolver->isResourceClass($class)) {
+        if (!$this->resourcePolymorphism && $this->definitionPolicy->isNativeResourceClass($class)) {
             return $definition;
         }
 

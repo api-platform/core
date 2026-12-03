@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace ApiPlatform\Laravel\Metadata;
 
 use ApiPlatform\Laravel\Eloquent\Metadata\ModelMetadata;
+use ApiPlatform\Metadata\Resource\Factory\CachedResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 
@@ -35,6 +36,6 @@ final class CacheResourceCollectionMetadataFactory implements ResourceMetadataCo
 
     public function create(string $resourceClass): ResourceMetadataCollection
     {
-        return $this->cached($resourceClass, fn (): ResourceMetadataCollection => $this->decorated->create($resourceClass));
+        return $this->cached(CachedResourceMetadataCollectionFactory::CACHE_KEY_PREFIX.$resourceClass, fn (): ResourceMetadataCollection => $this->decorated->create($resourceClass));
     }
 }

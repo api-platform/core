@@ -53,6 +53,22 @@ final class CachedResourceMetadataCollectionFactoryTest extends TestCase
         $this->assertSame(1, $resource->scanCount);
     }
 
+    public function testTheCollectedStateIsRestoredFromTheCache(): void
+    {
+        $collection = new ResourceMetadataCollection('class', [new ApiResource()], true);
+
+        $cacheItem = $this->createStub(CacheItemInterface::class);
+        $cacheItem->method('isHit')->willReturn(true);
+        $cacheItem->method('get')->willReturn([(array) $collection, true]);
+
+        $cacheItemPool = $this->createStub(CacheItemPoolInterface::class);
+        $cacheItemPool->method('getItem')->willReturn($cacheItem);
+
+        $factory = new CachedResourceMetadataCollectionFactory($cacheItemPool, $this->createStub(ResourceMetadataCollectionFactoryInterface::class));
+
+        $this->assertTrue($factory->create('class')->isCollected());
+    }
+
     private function collection(?Get $operation = null): ResourceMetadataCollection
     {
         return new ResourceMetadataCollection('class', [
@@ -64,7 +80,7 @@ final class CachedResourceMetadataCollectionFactoryTest extends TestCase
     {
         $cacheItem = $this->createMock(CacheItemInterface::class);
         $cacheItem->method('isHit')->willReturn(false);
-        $cacheItem->expects($this->once())->method('set')->with((array) $collection)->willReturnSelf();
+        $cacheItem->expects($this->once())->method('set')->with([(array) $collection, $collection->isCollected()])->willReturnSelf();
 
         $cacheItemPool = $this->createMock(CacheItemPoolInterface::class);
         $cacheItemPool->method('getItem')->willReturn($cacheItem);
