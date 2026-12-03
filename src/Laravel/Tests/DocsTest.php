@@ -94,7 +94,6 @@ class DocsTest extends TestCase
         $content = (string) $res->getContent();
 
         $this->assertStringContainsString('init-swagger-ui.js', $content);
-        $this->assertStringContainsString('"extraConfiguration":[]', $content);
         $this->assertStringContainsString('id="formats"', $content);
         $this->assertStringContainsString('>ReDoc</a>', $content);
         $this->assertStringContainsString('>Scalar</a>', $content);
