@@ -79,13 +79,17 @@ final class ItemNormalizer extends BaseItemNormalizer
     {
         $resourceClass = $this->getObjectClass($data);
 
-        if ($this->getOutputClass($context)) {
+        if ($outputClass = $this->getOutputClass($context)) {
             $context['graphql_identifiers'] = [
                 self::ITEM_RESOURCE_CLASS_KEY => $context['operation']->getClass(),
                 self::ITEM_IDENTIFIERS_KEY => $this->isBlankNode($resourceClass) ? $this->getBlankNodeIdentifiers($data) : $this->identifiersExtractor->getIdentifiersFromItem($data, $context['operation'] ?? null),
             ];
 
-            return parent::normalize($data, $format, $context);
+            if (!$this->isCollected($outputClass)) {
+                return parent::normalize($data, $format, $context);
+            }
+
+            $context = $this->switchToOutputContext($context, $outputClass);
         }
 
         unset($context['operation_name'], $context['operation']); // Remove operation and operation_name only when cache key has been created
