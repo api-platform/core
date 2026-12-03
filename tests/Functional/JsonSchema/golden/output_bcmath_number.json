@@ -1,0 +1,26 @@
+{
+    "definitions": {
+        "GoldenBcMathNumber": {
+            "properties": {
+                "amount": {
+                    "format": "string",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "id": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                }
+            },
+            "type": "object"
+        }
+    },
+    "schema": {
+        "$ref": "#/definitions/GoldenBcMathNumber",
+        "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+}
