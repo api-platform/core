@@ -15,6 +15,7 @@ namespace ApiPlatform\Doctrine\Odm\Filter;
 
 use ApiPlatform\Doctrine\Common\Filter\DateFilterInterface;
 use ApiPlatform\Doctrine\Common\Filter\DateFilterTrait;
+use ApiPlatform\Doctrine\Common\Filter\LoggerAwareTrait;
 use ApiPlatform\Doctrine\Common\Filter\ManagerRegistryAwareInterface;
 use ApiPlatform\Doctrine\Common\Filter\ManagerRegistryAwareTrait;
 use ApiPlatform\Doctrine\Common\Filter\NameConverterAwareInterface;
@@ -22,14 +23,12 @@ use ApiPlatform\Doctrine\Common\Filter\NameConverterAwareTrait;
 use ApiPlatform\Doctrine\Common\Filter\PropertyAwareFilterInterface;
 use ApiPlatform\Doctrine\Common\Filter\PropertyAwareFilterTrait;
 use ApiPlatform\Doctrine\Odm\PropertyHelperTrait as MongoDbOdmPropertyHelperTrait;
-use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\JsonSchemaFilterInterface;
 use ApiPlatform\Metadata\OpenApiParameterFilterInterface;
 use ApiPlatform\Metadata\Operation;
 use Doctrine\ODM\MongoDB\Aggregation\Builder;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 
 /**
@@ -132,6 +131,7 @@ use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 final class DateFilter implements DateFilterInterface, FilterInterface, JsonSchemaFilterInterface, ManagerRegistryAwareInterface, NameConverterAwareInterface, OpenApiParameterFilterInterface, PropertyAwareFilterInterface
 {
     use DateFilterTrait;
+    use LoggerAwareTrait;
     use ManagerRegistryAwareTrait;
     use MongoDbOdmPropertyHelperTrait;
     use NameConverterAwareTrait;
@@ -142,29 +142,22 @@ final class DateFilter implements DateFilterInterface, FilterInterface, JsonSche
         'date_immutable' => true,
     ];
 
-    private LoggerInterface $logger;
-
     /**
      * @param array<string, mixed>|null $properties
      */
     public function __construct(?ManagerRegistry $managerRegistry = null, ?LoggerInterface $logger = null, ?array $properties = null, ?NameConverterInterface $nameConverter = null, private readonly ?string $format = null)
     {
         $this->managerRegistry = $managerRegistry;
-        $this->logger = $logger ?? new NullLogger();
+        $this->logger = $logger;
         $this->properties = $properties;
         $this->nameConverter = $nameConverter;
     }
 
     public function apply(Builder $aggregationBuilder, string $resourceClass, ?Operation $operation = null, array &$context = []): void
     {
-        foreach ($context['filters'] ?? [] as $property => $value) {
-            $this->filterProperty($this->denormalizePropertyName($property), $value, $aggregationBuilder, $resourceClass, $operation, $context);
+        foreach ($this->getFilterValues($context, $resourceClass) as $property => $value) {
+            $this->filterProperty($property, $value, $aggregationBuilder, $resourceClass, $operation, $context);
         }
-    }
-
-    protected function getLogger(): LoggerInterface
-    {
-        return $this->logger;
     }
 
     /**
@@ -174,16 +167,6 @@ final class DateFilter implements DateFilterInterface, FilterInterface, JsonSche
      */
     protected function filterProperty(string $property, mixed $value, Builder $aggregationBuilder, string $resourceClass, ?Operation $operation = null, array &$context = []): void
     {
-        // Expect $value to be an array having the period as keys and the date value as values
-        if (
-            !\is_array($value)
-            || !$this->isPropertyEnabled($property, $resourceClass)
-            || !$this->isPropertyMapped($property, $resourceClass)
-            || !$this->isDateField($property, $resourceClass)
-        ) {
-            return;
-        }
-
         $matchField = $property;
 
         if ($this->isPropertyNested($property, $resourceClass)) {
@@ -196,44 +179,10 @@ final class DateFilter implements DateFilterInterface, FilterInterface, JsonSche
             $aggregationBuilder->match()->field($matchField)->notEqual(null);
         }
 
-        if (isset($value[self::PARAMETER_BEFORE])) {
-            $this->addMatch(
-                $aggregationBuilder,
-                $matchField,
-                self::PARAMETER_BEFORE,
-                $value[self::PARAMETER_BEFORE],
-                $nullManagement
-            );
-        }
-
-        if (isset($value[self::PARAMETER_STRICTLY_BEFORE])) {
-            $this->addMatch(
-                $aggregationBuilder,
-                $matchField,
-                self::PARAMETER_STRICTLY_BEFORE,
-                $value[self::PARAMETER_STRICTLY_BEFORE],
-                $nullManagement
-            );
-        }
-
-        if (isset($value[self::PARAMETER_AFTER])) {
-            $this->addMatch(
-                $aggregationBuilder,
-                $matchField,
-                self::PARAMETER_AFTER,
-                $value[self::PARAMETER_AFTER],
-                $nullManagement
-            );
-        }
-
-        if (isset($value[self::PARAMETER_STRICTLY_AFTER])) {
-            $this->addMatch(
-                $aggregationBuilder,
-                $matchField,
-                self::PARAMETER_STRICTLY_AFTER,
-                $value[self::PARAMETER_STRICTLY_AFTER],
-                $nullManagement
-            );
+        foreach ([self::PARAMETER_BEFORE, self::PARAMETER_STRICTLY_BEFORE, self::PARAMETER_AFTER, self::PARAMETER_STRICTLY_AFTER] as $operator) {
+            if (isset($value[$operator])) {
+                $this->addMatch($aggregationBuilder, $matchField, $operator, $value[$operator], $nullManagement);
+            }
         }
     }
 
@@ -242,19 +191,9 @@ final class DateFilter implements DateFilterInterface, FilterInterface, JsonSche
      */
     private function addMatch(Builder $aggregationBuilder, string $field, string $operator, mixed $value, ?string $nullManagement = null): void
     {
-        $value = $this->normalizeValue($value, $operator);
+        $value = $this->getFilterDate($value, $operator, $field, false);
 
         if (null === $value) {
-            return;
-        }
-
-        $value = $this->createDateFromValue($value, false, $this->format);
-
-        if (null === $value) {
-            $this->logger->notice('Invalid filter ignored', [
-                'exception' => new InvalidArgumentException($this->getInvalidDateMessage($field, $this->format)),
-            ]);
-
             return;
         }
 
@@ -265,10 +204,7 @@ final class DateFilter implements DateFilterInterface, FilterInterface, JsonSche
             self::PARAMETER_STRICTLY_AFTER => '$gt',
         ];
 
-        if ((self::INCLUDE_NULL_BEFORE === $nullManagement && \in_array($operator, [self::PARAMETER_BEFORE, self::PARAMETER_STRICTLY_BEFORE], true))
-            || (self::INCLUDE_NULL_AFTER === $nullManagement && \in_array($operator, [self::PARAMETER_AFTER, self::PARAMETER_STRICTLY_AFTER], true))
-            || (self::INCLUDE_NULL_BEFORE_AND_AFTER === $nullManagement && \in_array($operator, [self::PARAMETER_AFTER, self::PARAMETER_STRICTLY_AFTER, self::PARAMETER_BEFORE, self::PARAMETER_STRICTLY_BEFORE], true))
-        ) {
+        if ($this->isNullIncluded($operator, $nullManagement)) {
             $aggregationBuilder->match()->addOr(
                 $aggregationBuilder->matchExpr()->field($field)->operator($operatorValue[$operator], $value),
                 $aggregationBuilder->matchExpr()->field($field)->equals(null)
