@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\ObjectMapper\ObjectMapperInterface;
 
 /**
- * Maps the persisted entity back to the API resource (DTO) after persistence.
+ * Maps the persisted entity to the operation output, or to the API resource without output, after persistence.
  *
  * @implements ProcessorInterface<mixed,mixed>
  */
@@ -46,9 +46,14 @@ final class ObjectMapperOutputProcessor implements ProcessorInterface
             return $this->decorated ? $this->decorated->process($data, $operation, $uriVariables, $context) : $data;
         }
 
+        $target = $operation->getOutput()['class'] ?? $operation->getClass();
+        if ($data instanceof $target) {
+            return $this->decorated ? $this->decorated->process($data, $operation, $uriVariables, $context) : $data;
+        }
+
         $request = $context['request'] ?? null;
         $request?->attributes->set('persisted_data', $data);
-        $dto = $this->objectMapper->map($data, $operation->getClass());
+        $dto = $this->objectMapper->map($data, $target);
 
         return $this->decorated ? $this->decorated->process($dto, $operation, $uriVariables, $context) : $dto;
     }

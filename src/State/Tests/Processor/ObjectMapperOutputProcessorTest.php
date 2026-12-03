@@ -131,8 +131,42 @@ class ObjectMapperOutputProcessorTest extends TestCase
 
         $this->assertSame($entity, $request->attributes->get('persisted_data'));
     }
+
+    public function testProcessMapsEntityToOutput(): void
+    {
+        $entity = new \stdClass();
+        $output = new ObjectMapperOutputDummyOutput();
+        $operation = new Post(class: ObjectMapperOutputDummy::class, output: ['class' => ObjectMapperOutputDummyOutput::class], map: true);
+
+        $objectMapper = $this->createMock(ObjectMapperInterface::class);
+        $objectMapper->expects($this->once())
+            ->method('map')
+            ->with($entity, ObjectMapperOutputDummyOutput::class)
+            ->willReturn($output);
+
+        $processor = new ObjectMapperOutputProcessor($objectMapper);
+        $this->assertSame($output, $processor->process($entity, $operation));
+    }
+
+    public function testProcessDoesNotMapAnOutputReturnedByTheProcessor(): void
+    {
+        $output = new ObjectMapperOutputDummyOutput();
+        $operation = new Post(class: ObjectMapperOutputDummy::class, output: ['class' => ObjectMapperOutputDummyOutput::class], map: true);
+        $request = new Request();
+
+        $objectMapper = $this->createMock(ObjectMapperInterface::class);
+        $objectMapper->expects($this->never())->method('map');
+
+        $processor = new ObjectMapperOutputProcessor($objectMapper);
+        $this->assertSame($output, $processor->process($output, $operation, [], ['request' => $request]));
+        $this->assertFalse($request->attributes->has('persisted_data'));
+    }
 }
 
 class ObjectMapperOutputDummy
+{
+}
+
+class ObjectMapperOutputDummyOutput
 {
 }

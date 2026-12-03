@@ -65,7 +65,7 @@ final class RespondProcessor implements ProcessorInterface, StopwatchAwareInterf
         $this->stopwatch?->start('api_platform.processor.respond');
 
         $status = $this->getStatus($request, $operation, $context);
-        $headers = $this->getHeaders($request, $operation, $context);
+        $headers = $this->getHeaders($request, $operation, $context, $status);
 
         $this->stopwatch?->stop('api_platform.processor.respond');
 
