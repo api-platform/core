@@ -21,10 +21,21 @@ namespace ApiPlatform\Metadata\Resource;
 final class ResourceNameCollection implements \IteratorAggregate, \Countable
 {
     /**
-     * @param string[] $classes
+     * @param string[]                    $classes
+     * @param array<class-string, string> $collected input and output classes mapped to their short name
      */
-    public function __construct(private readonly array $classes = [])
+    public function __construct(private readonly array $classes = [], private readonly array $collected = [])
     {
+    }
+
+    public function getCollectedShortName(string $class): ?string
+    {
+        return $this->collected[$class] ?? null;
+    }
+
+    public function isCollected(string $class): bool
+    {
+        return isset($this->collected[$class]);
     }
 
     /**

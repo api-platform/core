@@ -20,7 +20,7 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
 use ApiPlatform\Tests\Fixtures\TestBundle\Dto\CustomInputDto;
-use ApiPlatform\Tests\Fixtures\TestBundle\Dto\CustomOutputDto;
+use ApiPlatform\Tests\Fixtures\TestBundle\Dto\DummyCustomOutputDto;
 use ApiPlatform\Tests\Fixtures\TestBundle\State\CustomInputDtoProcessor;
 use ApiPlatform\Tests\Fixtures\TestBundle\State\CustomOutputDtoProvider;
 use Doctrine\ODM\MongoDB\Mapping\Annotations as ODM;
@@ -35,8 +35,8 @@ use Doctrine\ODM\MongoDB\Mapping\Annotations as ODM;
         new Delete(),
         new Post(input: CustomInputDto::class, processor: CustomInputDtoProcessor::class),
         new GetCollection(),
-        new GetCollection(output: CustomOutputDto::class, uriTemplate: 'dummy_dto_custom_output', provider: CustomOutputDtoProvider::class),
-        new Get(output: CustomOutputDto::class, uriTemplate: 'dummy_dto_custom_output/{id}', provider: CustomOutputDtoProvider::class),
+        new GetCollection(output: DummyCustomOutputDto::class, uriTemplate: 'dummy_dto_custom_output', provider: CustomOutputDtoProvider::class),
+        new Get(output: DummyCustomOutputDto::class, uriTemplate: 'dummy_dto_custom_output/{id}', provider: CustomOutputDtoProvider::class),
         new Post(output: false, uriTemplate: 'dummy_dto_custom_post_without_output'),
     ]
 )]

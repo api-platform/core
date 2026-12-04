@@ -80,7 +80,7 @@ final class ItemNormalizer extends BaseItemNormalizer
         if ($this->getOutputClass($context)) {
             $context['graphql_identifiers'] = [
                 self::ITEM_RESOURCE_CLASS_KEY => $context['operation']->getClass(),
-                self::ITEM_IDENTIFIERS_KEY => $this->identifiersExtractor->getIdentifiersFromItem($data, $context['operation'] ?? null),
+                self::ITEM_IDENTIFIERS_KEY => $this->isBlankNode($resourceClass) ? ['id' => $this->propertyAccessor->getValue($data, 'id')] : $this->identifiersExtractor->getIdentifiersFromItem($data, $context['operation'] ?? null),
             ];
 
             return parent::normalize($data, $format, $context);

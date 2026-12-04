@@ -11,17 +11,11 @@
 
 declare(strict_types=1);
 
-namespace ApiPlatform\Tests\Fixtures\TestBundle\Dto;
+namespace ApiPlatform\Metadata\Tests\Fixtures\ApiResource\InputOutputCollection;
 
-class CustomOutputDto
+use Symfony\Component\Serializer\Attribute\DiscriminatorMap;
+
+#[DiscriminatorMap(typeProperty: 'type', mapping: ['concrete' => ConcreteOutput::class])]
+abstract class DiscriminatedOutput
 {
-    /**
-     * @var string
-     */
-    public $foo;
-
-    /**
-     * @var int
-     */
-    public $bar;
 }
