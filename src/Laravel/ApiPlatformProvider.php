@@ -220,6 +220,7 @@ use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 use Symfony\Component\Serializer\NameConverter\SnakeCaseToCamelCaseNameConverter;
 use Symfony\Component\Serializer\Normalizer\ArrayDenormalizer;
 use Symfony\Component\Serializer\Normalizer\BackedEnumNormalizer;
+use Symfony\Component\Serializer\Normalizer\DataUriNormalizer;
 use Symfony\Component\Serializer\Normalizer\DateIntervalNormalizer;
 use Symfony\Component\Serializer\Normalizer\DateTimeNormalizer;
 use Symfony\Component\Serializer\Normalizer\DateTimeZoneNormalizer;
@@ -1126,6 +1127,7 @@ class ApiPlatformProvider extends ServiceProvider
             $list->insert($app->make(ArrayDenormalizer::class), -990);
             $list->insert($app->make(DateTimeZoneNormalizer::class), -915);
             $list->insert($app->make(DateIntervalNormalizer::class), -915);
+            $list->insert(new DataUriNormalizer(), -920);
             $list->insert($app->make(DateTimeNormalizer::class), -910);
             $list->insert($app->make(BackedEnumNormalizer::class), -910);
             $list->insert($app->make(ObjectNormalizer::class), -1000);
