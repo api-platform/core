@@ -93,8 +93,12 @@ final class ItemNormalizer extends AbstractItemNormalizer
     public function normalize(mixed $data, ?string $format = null, array $context = []): array|string|int|float|bool|\ArrayObject|null
     {
         $resourceClass = $this->getObjectClass($data);
-        if ($this->getOutputClass($context)) {
-            return parent::normalize($data, $format, $context);
+        if ($outputClass = $this->getOutputClass($context)) {
+            if (!$this->isCollected($outputClass)) {
+                return parent::normalize($data, $format, $context);
+            }
+
+            $context = $this->switchToOutputContext($context, $outputClass);
         }
 
         $previousResourceClass = $context['resource_class'] ?? null;

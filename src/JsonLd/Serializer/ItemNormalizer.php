@@ -80,10 +80,13 @@ final class ItemNormalizer extends AbstractItemNormalizer
     public function normalize(mixed $data, ?string $format = null, array $context = []): array|string|int|float|bool|\ArrayObject|null
     {
         $resourceClass = $this->getObjectClass($data);
-        $outputClass = $this->getOutputClass($context);
 
-        if ($outputClass && !($context['item_uri_template'] ?? null)) {
-            return parent::normalize($data, $format, $context);
+        if ($outputClass = $this->getOutputClass($context)) {
+            if (!$this->isCollected($outputClass)) {
+                return parent::normalize($data, $format, $context);
+            }
+
+            $context = $this->switchToOutputContext($context, $outputClass);
         }
 
         // TODO: we should not remove the resource_class in the normalizeRawCollection as we would find out anyway that it's not the same as the requested one
@@ -93,9 +96,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
         if ($isResourceClass && (null === $previousResourceClass || $this->resourceClassResolver->isResourceClass($previousResourceClass))) {
             $resourceClass = $this->resourceClassResolver->getResourceClass($data, $previousResourceClass);
             if (isset($context['operation']) && $context['operation'] instanceof HttpOperation && $context['operation']->getClass() !== $resourceClass) {
-                $context['operation'] = isset($context['item_uri_template']) && $outputClass && $this->operationMetadataFactory
-                    ? $this->operationMetadataFactory->create($context['item_uri_template'])
-                    : $this->resourceMetadataCollectionFactory->create($resourceClass)->getOperation(null, false, true);
+                $context['operation'] = $this->resourceMetadataCollectionFactory->create($resourceClass)->getOperation(null, false, true);
             }
             $context = $this->initContext($resourceClass, $context);
             $metadata = $this->addJsonLdContext($this->contextBuilder, $resourceClass, $context);
@@ -117,7 +118,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
         }
 
         // Special case: non-resource got serialized and contains a resource therefore we need to reset part of the context
-        if ($previousResourceClass !== $resourceClass && $resourceClass !== $outputClass) {
+        if ($previousResourceClass !== $resourceClass) {
             unset($context['operation'], $context['operation_name'], $context['output']);
         }
 

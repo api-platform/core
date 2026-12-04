@@ -15,7 +15,6 @@ namespace ApiPlatform\Tests\Hal\Serializer;
 
 use ApiPlatform\Hal\Serializer\ObjectNormalizer;
 use ApiPlatform\Hal\Tests\Fixtures\Dummy;
-use ApiPlatform\Metadata\IriConverterInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Serializer\Exception\LogicException;
@@ -32,12 +31,8 @@ class ObjectNormalizerTest extends TestCase
         $this->expectExceptionMessage('jsonhal is a read-only format.');
 
         $normalizerInterfaceMock = $this->createMock(NormalizerInterface::class);
-        $iriConverterMock = $this->createMock(IriConverterInterface::class);
 
-        $normalizer = new ObjectNormalizer(
-            $normalizerInterfaceMock,
-            $iriConverterMock
-        );
+        $normalizer = new ObjectNormalizer($normalizerInterfaceMock);
 
         $this->assertFalse($normalizer->supportsDenormalization('foo', 'type', 'format'));
         $normalizer->denormalize(['foo'], 'Foo');
@@ -50,11 +45,7 @@ class ObjectNormalizerTest extends TestCase
         $dummy = new Dummy();
 
         $normalizerInterfaceMock = $this->createMock(NormalizerInterface::class);
-        $iriConverterMock = $this->createMock(IriConverterInterface::class);
-        $normalizer = new ObjectNormalizer(
-            $normalizerInterfaceMock,
-            $iriConverterMock
-        );
+        $normalizer = new ObjectNormalizer($normalizerInterfaceMock);
 
         $normalizerInterfaceMock->method('supportsNormalization')->willReturn(true);
 
