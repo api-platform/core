@@ -18,6 +18,7 @@ use ApiPlatform\Metadata\Error as ErrorOperation;
 use ApiPlatform\Metadata\Exception\RuntimeException;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Util\AttributesExtractor;
+use ApiPlatform\Metadata\Util\ViewOperationHelper;
 use ApiPlatform\State\SerializerContextBuilderInterface;
 use ApiPlatform\State\Util\StateOptionsTrait;
 use Symfony\Component\HttpFoundation\Request;
@@ -68,8 +69,8 @@ final class SerializerContextBuilder implements SerializerContextBuilderInterfac
         $context['output'] = $operation->getOutput();
 
         // Special case as this is usually handled by our OperationContextTrait, here we want to force the IRI in the response
-        if (!$operation instanceof CollectionOperationInterface && method_exists($operation, 'getItemUriTemplate') && $operation->getItemUriTemplate()) {
-            $context['item_uri_template'] = $operation->getItemUriTemplate();
+        if (!$operation instanceof CollectionOperationInterface && $itemUriTemplate = (method_exists($operation, 'getItemUriTemplate') ? $operation->getItemUriTemplate() : null) ?: ViewOperationHelper::getItemUriTemplate($operation)) {
+            $context['item_uri_template'] = $itemUriTemplate;
         }
 
         if ($types = $operation->getTypes()) {
