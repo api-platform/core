@@ -15,6 +15,7 @@ namespace ApiPlatform\Doctrine\Common\Filter;
 
 use ApiPlatform\Doctrine\Common\PropertyHelperTrait;
 use ApiPlatform\Metadata\Exception\InvalidArgumentException;
+use ApiPlatform\Metadata\Parameter;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -60,6 +61,14 @@ trait ExistsFilterTrait
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    public function getSchema(Parameter $parameter): array
+    {
+        return ['type' => 'boolean'];
+    }
+
+    /**
      * Determines whether the given property refers to a nullable field.
      */
     abstract protected function isNullableField(string $property, string $resourceClass): bool;
@@ -69,6 +78,40 @@ trait ExistsFilterTrait
     abstract protected function getLogger(): LoggerInterface;
 
     abstract protected function normalizePropertyName(string $property): string;
+
+    /**
+     * Yields whether each property must exist, keyed by denormalized property.
+     *
+     * @param array<string, mixed> $context
+     *
+     * @return iterable<string, bool>
+     */
+    private function getFilterValues(array $context, string $resourceClass): iterable
+    {
+        $propertyKey = ($context['parameter'] ?? null)?->getProperty();
+        $values = $context['filters'][$this->existsParameterName] ?? [];
+
+        if (null !== $propertyKey && null !== ($value = $context['filters'][$propertyKey] ?? null)) {
+            $values = [$propertyKey => $value];
+        }
+
+        foreach ($values as $property => $value) {
+            $property = $this->denormalizePropertyName($property);
+
+            if (
+                !$this->isPropertyEnabled($property, $resourceClass)
+                || !$this->isPropertyMapped($property, $resourceClass, true)
+                || !$this->isNullableField($property, $resourceClass)
+            ) {
+                continue;
+            }
+
+            $value = $this->normalizeValue($value, $property);
+            if (null !== $value) {
+                yield $property => $value;
+            }
+        }
+    }
 
     private function normalizeValue(mixed $value, string $property): ?bool
     {

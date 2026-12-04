@@ -17,9 +17,10 @@ use ApiPlatform\Doctrine\Common\Filter\EmptyValueParameterTrait;
 use ApiPlatform\Doctrine\Common\Filter\ManagerRegistryAwareInterface;
 use ApiPlatform\Doctrine\Common\Filter\ManagerRegistryAwareTrait;
 use ApiPlatform\Doctrine\Common\Filter\OpenApiFilterTrait;
+use ApiPlatform\Doctrine\Common\Filter\ParameterPropertyTrait;
+use ApiPlatform\Doctrine\Common\Filter\ScalarValuesTrait;
 use ApiPlatform\Doctrine\Odm\NestedPropertyHelperTrait;
 use ApiPlatform\Metadata\BackwardCompatibleFilterDescriptionTrait;
-use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\OpenApiParameterFilterInterface;
 use ApiPlatform\Metadata\Operation;
 use Doctrine\ODM\MongoDB\Aggregation\Builder;
@@ -37,6 +38,8 @@ final class ExactFilter implements FilterInterface, OpenApiParameterFilterInterf
     use ManagerRegistryAwareTrait;
     use NestedPropertyHelperTrait;
     use OpenApiFilterTrait;
+    use ParameterPropertyTrait;
+    use ScalarValuesTrait;
 
     /**
      * @throws MappingException
@@ -47,13 +50,11 @@ final class ExactFilter implements FilterInterface, OpenApiParameterFilterInterf
         $parameter = $context['parameter'];
         $value = $parameter->getValue();
 
-        if (\is_array($value) && !array_is_list($value)) {
-            foreach ($value as $key => $item) {
-                if (!\is_int($key)) {
-                    return;
-                }
-            }
+        if ($this->hasStringKey($value)) {
+            return;
+        }
 
+        if (\is_array($value) && !array_is_list($value)) {
             $value = array_values($value);
         }
 
@@ -61,11 +62,7 @@ final class ExactFilter implements FilterInterface, OpenApiParameterFilterInterf
             return;
         }
 
-        if (null === $parameter->getProperty()) {
-            throw new InvalidArgumentException(\sprintf('The filter parameter with key "%s" must specify a property. Please provide the property explicitly.', $parameter->getKey()));
-        }
-
-        $property = $parameter->getProperty();
+        $property = $this->getParameterProperty($parameter);
         $operator = $context['operator'] ?? 'addAnd';
         $match = $context['match'] = $context['match'] ??
             $aggregationBuilder

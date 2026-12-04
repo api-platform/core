@@ -14,11 +14,11 @@ declare(strict_types=1);
 namespace ApiPlatform\Doctrine\Orm\Filter;
 
 use ApiPlatform\Doctrine\Common\Filter\OpenApiFilterTrait;
+use ApiPlatform\Doctrine\Common\Filter\ParameterPropertyTrait;
 use ApiPlatform\Doctrine\Common\Filter\ScalarValuesTrait;
 use ApiPlatform\Doctrine\Orm\NestedPropertyHelperTrait;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\BackwardCompatibleFilterDescriptionTrait;
-use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\OpenApiParameterFilterInterface;
 use ApiPlatform\Metadata\Operation;
 use Doctrine\ORM\QueryBuilder;
@@ -33,6 +33,7 @@ final class WordStartSearchFilter implements FilterInterface, OpenApiParameterFi
     use LikeEscapeTrait;
     use NestedPropertyHelperTrait;
     use OpenApiFilterTrait;
+    use ParameterPropertyTrait;
     use ScalarValuesTrait;
 
     public function __construct(private readonly bool $caseSensitive = false)
@@ -42,12 +43,7 @@ final class WordStartSearchFilter implements FilterInterface, OpenApiParameterFi
     public function apply(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void
     {
         $parameter = $context['parameter'];
-
-        if (null === $parameter->getProperty()) {
-            throw new InvalidArgumentException(\sprintf('The filter parameter with key "%s" must specify a property. Please provide the property explicitly.', $parameter->getKey()));
-        }
-
-        $property = $parameter->getProperty();
+        $property = $this->getParameterProperty($parameter);
         $values = $parameter->getValue();
 
         $values = $this->scalarValuesOnly($values);

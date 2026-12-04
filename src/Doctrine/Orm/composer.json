@@ -24,7 +24,7 @@
     ],
     "require": {
         "php": ">=8.2",
-        "api-platform/doctrine-common": "^5.1@alpha",
+        "api-platform/doctrine-common": "^5.2@alpha",
         "api-platform/metadata": "^5.1@alpha",
         "api-platform/serializer": "^5.1@alpha",
         "api-platform/state": "^5.1@alpha",
