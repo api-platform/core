@@ -568,6 +568,14 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer
             return false;
         }
 
+        if (!($context['_read_attributes'] ?? true) && (str_contains($attribute, '.') || str_contains($attribute, '['))) {
+            $class = \is_object($classOrObject) ? $classOrObject::class : $classOrObject;
+
+            if (null === $this->classMetadataFactory || !isset($this->classMetadataFactory->getMetadataFor($class)->getAttributesMetadata()[$attribute])) {
+                return false;
+            }
+        }
+
         return $this->canAccessAttribute(\is_object($classOrObject) ? $classOrObject : null, $attribute, $context);
     }
 
