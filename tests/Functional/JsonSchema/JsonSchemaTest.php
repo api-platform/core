@@ -137,40 +137,18 @@ class JsonSchemaTest extends ApiTestCase
     {
         $schema = $this->schemaFactory->buildSchema(BrokenDocs::class, 'jsonld');
 
-        $this->assertArrayHasKey('Related.jsonld-location.read_collection', $schema['definitions']);
+        $this->assertArrayHasKey('Related.jsonld-location.read_collection_noid', $schema['definitions']);
     }
 
-    public function testJsonApiIncludedReferencesNotExposedResource(): void
-    {
-        $schema = $this->schemaFactory->buildSchema(Product::class, 'jsonapi', Schema::TYPE_OUTPUT, $this->operationMetadataFactory->create('_api_/json-stream-products/{code}_get'));
-
-        $included = $schema['definitions'][$schema->getRootDefinitionKey()]['properties']['included'];
-
-        $this->assertSame([['$ref' => '#/definitions/AggregateRating.jsonapi.resource']], $included['items']['anyOf']);
-        $this->assertArrayHasKey('AggregateRating.jsonapi', $schema['definitions']);
-    }
-
-    public function testJsonApiIncludedItemsAreResourceObjects(): void
+    public function testJsonApiBlankNodeIsEmbeddedInAttributes(): void
     {
         $schema = $this->schemaFactory->buildSchema(Product::class, 'jsonapi', Schema::TYPE_OUTPUT, $this->operationMetadataFactory->create('_api_/json-stream-products/{code}_get'));
         $definitions = $schema->getDefinitions();
 
-        $anyOf = $definitions[$schema->getRootDefinitionKey()]['properties']['included']['items']['anyOf'];
-        $this->assertNotEmpty($anyOf);
-
-        foreach ($anyOf as $entry) {
-            $resolved = $schema->getArrayCopy();
-            foreach (explode('/', substr($entry['$ref'], 2)) as $segment) {
-                $resolved = $resolved[$segment];
-            }
-
-            $this->assertArrayHasKey('id', $resolved['properties'], $entry['$ref']);
-            $this->assertArrayHasKey('type', $resolved['properties'], $entry['$ref']);
-            $this->assertArrayNotHasKey('data', $resolved['properties'], $entry['$ref']);
-
-            $documentName = substr($entry['$ref'], \strlen('#/definitions/'), -\strlen('.resource'));
-            $this->assertSame($entry['$ref'], $definitions[$documentName]['properties']['data']['$ref']);
-        }
+        $this->assertArrayNotHasKey('included', $definitions['Product.jsonapi']['properties']);
+        $this->assertArrayNotHasKey('included', $definitions['Product.jsonapi.resource']['properties']);
+        $this->assertSame('#/definitions/AggregateRating_noid', $definitions['Product.jsonapi.resource']['properties']['attributes']['properties']['aggregateRating']['$ref']);
+        $this->assertArrayNotHasKey('id', $definitions['AggregateRating_noid']['properties']);
     }
 
     public function testArraySchemaWithReference(): void

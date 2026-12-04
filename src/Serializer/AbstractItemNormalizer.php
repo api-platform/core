@@ -1049,7 +1049,12 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
      */
     protected function denormalizeRelation(string $attributeName, ApiProperty $propertyMetadata, string $className, mixed $value, ?string $format, array $context): ?object
     {
-        if (\is_string($value) || $propertyMetadata->isWritableLink()) {
+        $blankNode = $this->isBlankNode($className);
+        if ($blankNode && \is_string($value)) {
+            throw NotNormalizableValueException::createForUnexpectedDataType(\sprintf('The "%s" resource is a blank node, it must be embedded and cannot be referenced by an IRI.', $this->resourceMetadataCollectionFactory->create($className)[0]->getShortName()), $value, ['array'], $context['deserialization_path'] ?? null, true);
+        }
+
+        if (\is_string($value) || $blankNode || $propertyMetadata->isWritableLink()) {
             if (!$this->serializer instanceof DenormalizerInterface) {
                 if (\is_string($value)) {
                     return $this->getResourceFromIri($value, $context, $className);
@@ -1340,6 +1345,11 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
         return $value;
     }
 
+    private function isBlankNode(string $resourceClass): bool
+    {
+        return $this->resourceClassResolver->isResourceClass($resourceClass) && ($this->resourceMetadataCollectionFactory?->create($resourceClass)->isBlankNode() ?? false);
+    }
+
     /**
      * Normalizes a relation.
      *
@@ -1348,12 +1358,17 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
      */
     protected function normalizeRelation(ApiProperty $propertyMetadata, ?object $relatedObject, string $resourceClass, ?string $format, array $context): \ArrayObject|array|string|null
     {
-        if (null === $relatedObject || !empty($context['attributes']) || $propertyMetadata->isReadableLink() || false === ($context['output']['gen_id'] ?? true)) {
+        $blankNode = null !== $relatedObject && $this->isBlankNode($resourceClass);
+        if (null === $relatedObject || $blankNode || !empty($context['attributes']) || $propertyMetadata->isReadableLink() || false === ($context['output']['gen_id'] ?? true)) {
             if (!$this->serializer instanceof NormalizerInterface) {
                 throw new LogicException(\sprintf('The injected serializer must be an instance of "%s".', NormalizerInterface::class));
             }
 
             $relatedContext = $this->createOperationContext($context, $resourceClass, $propertyMetadata);
+            if ($blankNode && null === $propertyMetadata->getGenId()) {
+                $relatedContext['output']['gen_id'] = false;
+            }
+
             $normalizedRelatedObject = $this->serializer->normalize($relatedObject, $format, $relatedContext);
             if (!\is_string($normalizedRelatedObject) && !\is_array($normalizedRelatedObject) && !$normalizedRelatedObject instanceof \ArrayObject && null !== $normalizedRelatedObject) {
                 throw new UnexpectedValueException('Expected normalized relation to be an IRI, array, \ArrayObject or null');
