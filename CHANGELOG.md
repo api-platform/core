@@ -1,5 +1,16 @@
 # Changelog
 
+## v5.0.11
+
+### Security
+
+* [195fea3c1](https://github.com/api-platform/core/commit/195fea3c1456094040766c1f49c8f5d8565c537d) fix(serializer): ignore undeclared property paths on denormalization ([GHSA-74mw-9v8j-74g2](https://github.com/api-platform/core/security/advisories/GHSA-74mw-9v8j-74g2))
+* [ca302fd64](https://github.com/api-platform/core/commit/ca302fd64e1bb62511fd29b1ad60db7bfbecf8b7) fix(laravel): reject file objects built from request data ([GHSA-mwm2-5rwq-3pc8](https://github.com/api-platform/core/security/advisories/GHSA-mwm2-5rwq-3pc8))
+
+### Dependencies
+
+* `symfony/serializer` minimum is now `^7.4.23 || ^8.1.11`, the versions shipping the matching Symfony fixes
+
 ## v5.0.10
 
 ### Notes
