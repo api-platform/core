@@ -119,7 +119,7 @@
         "symfony/http-kernel": "^7.4 || ^8.0",
         "symfony/property-access": "^7.4 || ^8.0",
         "symfony/property-info": "^7.4 || ^8.0",
-        "symfony/serializer": "^7.4.9 || ^8.0.9",
+        "symfony/serializer": "^7.4.23 || ^8.1.11",
         "symfony/translation-contracts": "^3.3",
         "symfony/type-info": "^7.4 || ^8.0",
         "symfony/validator": "^7.4 || ^8.0",

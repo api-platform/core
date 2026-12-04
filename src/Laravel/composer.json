@@ -48,6 +48,7 @@
         "illuminate/support": "^11.0 || ^12.0 || ^13.0",
         "laravel/framework": "^11.0 || ^12.0 || ^13.0",
         "symfony/deprecation-contracts": "^3.6",
+        "symfony/serializer": "^7.4.23 || ^8.1.11",
         "symfony/type-info": "^7.4 || ^8.0",
         "symfony/web-link": "^7.4 || ^8.0",
         "willdurand/negotiation": "^3.1"
