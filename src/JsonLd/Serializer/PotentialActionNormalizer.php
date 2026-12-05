@@ -51,6 +51,8 @@ final class PotentialActionNormalizer implements NormalizerInterface, Denormaliz
         'DELETE' => 'DeleteAction',
     ];
 
+    public const COLLECTION_MEMBER_CONTEXT_KEY = 'potential_action_collection_member';
+
     private readonly PotentialActionResolver $resolver;
 
     public function __construct(
@@ -69,10 +71,18 @@ final class PotentialActionNormalizer implements NormalizerInterface, Denormaliz
 
     public function normalize(mixed $data, ?string $format = null, array $context = []): array|string|int|float|bool|\ArrayObject|null
     {
-        $normalizedData = $this->decorated->normalize($data, $format, $context);
+        $isCollectionMember = $context[self::COLLECTION_MEMBER_CONTEXT_KEY] ?? false;
+        unset($context[self::COLLECTION_MEMBER_CONTEXT_KEY]);
 
-        $operation = $context['operation'] ?? null;
-        if (!\is_array($normalizedData) || !$operation instanceof HttpOperation || 'GET' !== $operation->getMethod() || isset($context['api_sub_level']) || isset($context['api_collection_sub_level'])) {
+        $delegatedContext = $context;
+        if (($context['operation'] ?? null) instanceof CollectionOperationInterface && !isset($context['api_sub_level']) && !isset($context['api_collection_sub_level'])) {
+            $delegatedContext[self::COLLECTION_MEMBER_CONTEXT_KEY] = true;
+        }
+
+        $normalizedData = $this->decorated->normalize($data, $format, $delegatedContext);
+
+        $operation = $isCollectionMember ? ($context['root_operation'] ?? null) : ($context['operation'] ?? null);
+        if (!\is_array($normalizedData) || !$operation instanceof HttpOperation || 'GET' !== $operation->getMethod() || (!$isCollectionMember && (isset($context['api_sub_level']) || isset($context['api_collection_sub_level'])))) {
             return $normalizedData;
         }
 
@@ -80,7 +90,7 @@ final class PotentialActionNormalizer implements NormalizerInterface, Denormaliz
             return $normalizedData;
         }
 
-        $isCollection = $operation instanceof CollectionOperationInterface;
+        $isCollection = !$isCollectionMember && $operation instanceof CollectionOperationInterface;
         $item = $isCollection ? null : $data;
         $actions = [];
         foreach ($this->resolver->resolve($operation, $resourceClass, $isCollection, $item, $context) as $resolved) {

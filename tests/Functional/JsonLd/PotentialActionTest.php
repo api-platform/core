@@ -76,6 +76,16 @@ final class PotentialActionTest extends ApiTestCase
         $this->assertSame([], $this->getInputKeys($action));
     }
 
+    public function testCollectionMembersAdvertiseItemLevelActions(): void
+    {
+        $response = self::createClient()->request('GET', '/actionable_books', ['headers' => ['Accept' => 'application/ld+json']]);
+        $this->assertResponseIsSuccessful();
+
+        $actions = $response->toArray()['hydra:member'][0]['potentialAction'];
+        $this->assertSame(['LikeAction', 'ShareAction', 'ArchiveAction', 'UpdateAction', 'DeleteAction', 'WithdrawAction'], array_column($actions, '@type'));
+        $this->assertSame(['@type' => 'WithdrawAction', 'description' => 'Only an administrator can withdraw a book.'], $this->findAction($actions, 'WithdrawAction'));
+    }
+
     public function testItemExplainsDeniedActionWhenOptedIn(): void
     {
         $response = self::createClient()->request('GET', '/actionable_books/1', ['headers' => ['Accept' => 'application/ld+json']]);
@@ -105,8 +115,6 @@ final class PotentialActionTest extends ApiTestCase
         $this->assertSame('POST', $json['potentialAction'][0]['target']['httpMethod']);
         $this->assertSame('required', $json['potentialAction'][0]['result']['title-input']);
         $this->assertArrayNotHasKey('title-input', $json['potentialAction'][0]);
-
-        $this->assertArrayNotHasKey('potentialAction', $json['hydra:member'][0]);
     }
 
     public function testSubresourceCollectionAdvertisesCollectionLevelActions(): void
