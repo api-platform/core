@@ -26,8 +26,7 @@ use ApiPlatform\Tests\Fixtures\TestBundle\Entity\BookStore as BookStoreEntity;
         new Get(),
         new GetCollection(
             output: BookStoreCollection::class,
-            itemUriTemplate: '_api_/book_store_resources/{id}{._format}_get',
-            types: ['BookStoreResource']
+            itemUriTemplate: '_api_/book_store_resources/{id}{._format}_get'
         ),
     ],
     normalizationContext: ['hydra_prefix' => false],

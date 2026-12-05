@@ -93,7 +93,8 @@ final class ItemNormalizer extends AbstractItemNormalizer
         if ($isResourceClass && (null === $previousResourceClass || $this->resourceClassResolver->isResourceClass($previousResourceClass))) {
             $resourceClass = $this->resourceClassResolver->getResourceClass($data, $previousResourceClass);
             if (isset($context['operation']) && $context['operation'] instanceof HttpOperation && $context['operation']->getClass() !== $resourceClass) {
-                $context['operation'] = $this->resourceMetadataCollectionFactory->create($resourceClass)->getOperation(null, false, true);
+                $itemOperation = isset($context['item_uri_template']) && $outputClass ? $this->operationMetadataFactory?->create($context['item_uri_template']) : null;
+                $context['operation'] = $itemOperation ?? $this->resourceMetadataCollectionFactory->create($resourceClass)->getOperation(null, false, true);
             }
             $context = $this->initContext($resourceClass, $context);
             $metadata = $this->addJsonLdContext($this->contextBuilder, $resourceClass, $context);
