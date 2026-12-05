@@ -84,6 +84,12 @@ final class PotentialActionNormalizer implements NormalizerInterface, Denormaliz
         $item = $isCollection ? null : $data;
         $actions = [];
         foreach ($this->resolver->resolve($operation, $resourceClass, $isCollection, $item, $context) as $resolved) {
+            if (!$resolved->granted) {
+                $actions[] = $this->getDeniedAction($resolved->operation, $resolved->potentialAction);
+
+                continue;
+            }
+
             $target = $this->getTarget($resolved->operation, $resolved->url, null !== $resolved->inputClass);
             foreach ($this->getActions($resolved->operation, $resolved->potentialAction, $target, $resolved->inputClass, $resourceClass) as $action) {
                 $actions[] = $action;
@@ -176,6 +182,7 @@ final class PotentialActionNormalizer implements NormalizerInterface, Denormaliz
         }
 
         $extra = \is_array($potentialAction) ? $potentialAction : [];
+        unset($extra['whenDenied']);
         $type = \is_string($potentialAction) ? $potentialAction : ($extra['@type'] ?? self::DEFAULT_TYPES[$operation->getMethod()] ?? 'Action');
         $action = ['@type' => $type, 'target' => $target] + $extra;
 
@@ -205,6 +212,24 @@ final class PotentialActionNormalizer implements NormalizerInterface, Denormaliz
         $node += $annotations;
 
         return [$node ? $action + [$property => $node] : $action];
+    }
+
+    /**
+     * @param array<string, mixed> $potentialAction
+     *
+     * @return array<string, mixed>
+     */
+    private function getDeniedAction(HttpOperation $operation, array $potentialAction): array
+    {
+        $extra = $potentialAction;
+        unset($extra['whenDenied'], $extra['description']);
+        $action = ['@type' => $extra['@type'] ?? self::DEFAULT_TYPES[$operation->getMethod()] ?? 'Action'] + $extra;
+
+        if (null !== $message = $operation->getSecurityMessage()) {
+            $action['description'] = $message;
+        }
+
+        return $action;
     }
 
     /**

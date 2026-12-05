@@ -28,6 +28,7 @@ final readonly class ResolvedPotentialAction
         public bool|string|array $potentialAction,
         public ?string $inputClass,
         public string $url,
+        public bool $granted = true,
     ) {
     }
 }

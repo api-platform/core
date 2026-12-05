@@ -49,13 +49,18 @@ final class PotentialActionResolver
                     continue;
                 }
 
-                if (!$this->isEligible($actionOperation, $operation, $resourceClass, $isCollection) || !$this->isGranted($actionOperation, $item, $context)) {
+                if (!$this->isEligible($actionOperation, $operation, $resourceClass, $isCollection)) {
+                    continue;
+                }
+
+                $granted = $this->isGranted($actionOperation, $item, $context);
+                if (!$granted && !(\is_array($potentialAction) && 'explain' === ($potentialAction['whenDenied'] ?? null))) {
                     continue;
                 }
 
                 $uriVariables = $isCollection ? ($context['uri_variables'] ?? []) : $this->identifiersExtractor->getIdentifiersFromItem($item, $actionOperation);
                 $url = $this->urlGenerator->generate($actionOperation->getRouteName() ?? $actionOperation->getName(), $uriVariables, $actionOperation->getUrlGenerationStrategy() ?? UrlGeneratorInterface::ABS_PATH);
-                $resolved[] = new ResolvedPotentialAction($actionOperation, $potentialAction, $this->getInputClass($actionOperation), $url);
+                $resolved[] = new ResolvedPotentialAction($actionOperation, $potentialAction, $this->getInputClass($actionOperation), $url, $granted);
             }
         }
 

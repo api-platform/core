@@ -80,7 +80,7 @@ class HttpOperation extends Operation
      * @param array|null             $normalizationContext   {@see https://api-platform.com/docs/core/serialization/#using-serialization-groups}
      * @param array|null             $denormalizationContext {@see https://api-platform.com/docs/core/serialization/#using-serialization-groups}
      * @param array|null             $hydraContext           {@see https://api-platform.com/docs/core/extending-jsonld-context/#hydra}
-     * @param bool|string|array|null $potentialAction        advertise this operation as a schema.org potential action in JSON-LD: true uses the default type of the HTTP method, a string sets the action type, an array is merged into the action node
+     * @param bool|string|array|null $potentialAction        advertise this operation as a schema.org potential action in JSON-LD: true uses the default type of the HTTP method, a string sets the action type, an array is merged into the action node (the "whenDenied" key set to "explain" lists the action with the security message instead of omitting it when access is denied)
      * @param array{
      *     class?: string|null,
      *     name?: string,

@@ -60,6 +60,17 @@ use Symfony\Component\Validator\Constraints as Assert;
             potentialAction: true,
         ),
         new Post(
+            uriTemplate: '/actionable_books/{id}/withdrawal',
+            uriVariables: ['id' => new Link(fromClass: self::class)],
+            input: ArchiveBookInput::class,
+            output: false,
+            security: 'false',
+            securityMessage: 'Only an administrator can withdraw a book.',
+            provider: [self::class, 'provide'],
+            processor: [self::class, 'process'],
+            potentialAction: ['@type' => 'WithdrawAction', 'whenDenied' => 'explain'],
+        ),
+        new Post(
             uriTemplate: '/actionable_books/{id}/restore',
             uriVariables: ['id' => new Link(fromClass: self::class)],
             input: ArchiveBookInput::class,
