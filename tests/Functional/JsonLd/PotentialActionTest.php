@@ -38,7 +38,7 @@ final class PotentialActionTest extends ApiTestCase
         $this->assertResponseIsSuccessful();
 
         $actions = $response->toArray()['potentialAction'];
-        $this->assertSame(['LikeAction', 'ShareAction', 'ArchiveAction', 'UpdateAction', 'DeleteAction'], array_column($actions, '@type'));
+        $this->assertSame(['LikeAction', 'ShareAction', 'ArchiveAction', 'UpdateAction', 'DeleteAction', 'WithdrawAction'], array_column($actions, '@type'));
 
         $this->assertSame('EntryPoint', $actions[0]['target']['@type']);
         $this->assertSame('/actionable_books/1/reviews', $actions[0]['target']['urlTemplate']);
@@ -74,6 +74,15 @@ final class PotentialActionTest extends ApiTestCase
         $this->assertSame('/actionable_books/1', $action['target']['urlTemplate']);
         $this->assertArrayNotHasKey('encodingType', $action['target']);
         $this->assertSame([], $this->getInputKeys($action));
+    }
+
+    public function testItemExplainsDeniedActionWhenOptedIn(): void
+    {
+        $response = self::createClient()->request('GET', '/actionable_books/1', ['headers' => ['Accept' => 'application/ld+json']]);
+
+        $actions = $response->toArray()['potentialAction'];
+        $this->assertSame(['@type' => 'WithdrawAction', 'description' => 'Only an administrator can withdraw a book.'], $this->findAction($actions, 'WithdrawAction'));
+        $this->assertNotContains('/actionable_books/1/lock', array_column(array_column($actions, 'target'), 'urlTemplate'));
     }
 
     public function testItemDoesNotAdvertiseDeniedAction(): void

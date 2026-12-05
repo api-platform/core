@@ -76,6 +76,10 @@ final class HalFormsTemplatesNormalizer implements NormalizerInterface, Denormal
         $selfPath = $this->getPath($normalizedData['_links']['self']['href'] ?? null);
         $templates = [];
         foreach ($this->resolver->resolve($operation, $resourceClass, $isCollection, $isCollection ? null : $data, $context) as $resolved) {
+            if (!$resolved->granted) {
+                continue;
+            }
+
             $key = $this->getKey($resolved);
             if (isset($templates[$key])) {
                 $key = $resolved->operation->getName();
