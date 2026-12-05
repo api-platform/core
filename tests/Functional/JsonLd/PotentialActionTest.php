@@ -38,7 +38,7 @@ final class PotentialActionTest extends ApiTestCase
         $this->assertResponseIsSuccessful();
 
         $actions = $response->toArray()['potentialAction'];
-        $this->assertSame(['LikeAction', 'ShareAction', 'ArchiveAction', 'UpdateAction', 'DeleteAction', 'WithdrawAction'], array_column($actions, '@type'));
+        $this->assertSame(['LikeAction', 'ShareAction', 'ArchiveAction', 'UpdateAction', 'DeleteAction', 'WithdrawAction', 'ReviseAction'], array_column($actions, '@type'));
 
         $this->assertSame('EntryPoint', $actions[0]['target']['@type']);
         $this->assertSame('/actionable_books/1/reviews', $actions[0]['target']['urlTemplate']);
@@ -82,8 +82,22 @@ final class PotentialActionTest extends ApiTestCase
         $this->assertResponseIsSuccessful();
 
         $actions = $response->toArray()['hydra:member'][0]['potentialAction'];
-        $this->assertSame(['LikeAction', 'ShareAction', 'ArchiveAction', 'UpdateAction', 'DeleteAction', 'WithdrawAction'], array_column($actions, '@type'));
+        $this->assertSame(['LikeAction', 'ShareAction', 'ArchiveAction', 'UpdateAction', 'DeleteAction', 'WithdrawAction', 'ReviseAction'], array_column($actions, '@type'));
         $this->assertSame(['@type' => 'WithdrawAction', 'description' => 'Only an administrator can withdraw a book.'], $this->findAction($actions, 'WithdrawAction'));
+    }
+
+    public function testPatchActionDoesNotAnnotateRequiredInputs(): void
+    {
+        $response = self::createClient()->request('GET', '/actionable_books/1', ['headers' => ['Accept' => 'application/ld+json']]);
+
+        $this->assertSame([], $this->getInputKeys($this->findAction($response->toArray()['potentialAction'], 'ReviseAction')));
+    }
+
+    public function testActionTargetContentTypeIsTheNegotiatedMimeType(): void
+    {
+        $response = self::createClient()->request('GET', '/actionable_books/1', ['headers' => ['Accept' => 'application/ld+json']]);
+
+        $this->assertSame('application/ld+json', $this->findAction($response->toArray()['potentialAction'], 'DeleteAction')['target']['contentType']);
     }
 
     public function testItemExplainsDeniedActionWhenOptedIn(): void

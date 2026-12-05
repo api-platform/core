@@ -100,7 +100,7 @@ final class PotentialActionNormalizer implements NormalizerInterface, Denormaliz
                 continue;
             }
 
-            $target = $this->getTarget($resolved->operation, $resolved->url, null !== $resolved->inputClass);
+            $target = $this->getTarget($resolved->operation, $resolved->url, null !== $resolved->inputClass, $format);
             foreach ($this->getActions($resolved->operation, $resolved->potentialAction, $target, $resolved->inputClass, $resourceClass) as $action) {
                 $actions[] = $action;
             }
@@ -158,13 +158,16 @@ final class PotentialActionNormalizer implements NormalizerInterface, Denormaliz
         }
     }
 
-    private function getTarget(HttpOperation $operation, string $url, bool $hasInput): array
+    private function getTarget(HttpOperation $operation, string $url, bool $hasInput, ?string $format): array
     {
         $target = ['@type' => 'EntryPoint', 'urlTemplate' => $url, 'httpMethod' => $operation->getMethod()];
         if ($hasInput && $encodingType = $this->getMimeTypes($operation->getInputFormats())) {
             $target['encodingType'] = $encodingType;
         }
-        if ($contentType = $this->getMimeTypes($operation->getOutputFormats())) {
+        $negotiatedMimeTypes = null !== $format ? (array) ($operation->getOutputFormats()[$format] ?? []) : [];
+        if ($negotiatedMimeTypes) {
+            $target['contentType'] = reset($negotiatedMimeTypes);
+        } elseif ($contentType = $this->getMimeTypes($operation->getOutputFormats())) {
             $target['contentType'] = $contentType;
         }
 
@@ -247,6 +250,10 @@ final class PotentialActionNormalizer implements NormalizerInterface, Denormaliz
      */
     private function getInputAnnotations(string $class, HttpOperation $operation): array
     {
+        if ('PATCH' === $operation->getMethod()) {
+            return [];
+        }
+
         $annotations = [];
         foreach ($this->resolver->getInputProperties($class, $operation) as $property => $propertyMetadata) {
             if ($propertyMetadata->isRequired() && false !== $propertyMetadata->isWritable()) {

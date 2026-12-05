@@ -70,6 +70,15 @@ use Symfony\Component\Validator\Constraints as Assert;
             processor: [self::class, 'process'],
             potentialAction: ['@type' => 'WithdrawAction', 'whenDenied' => 'explain'],
         ),
+        new Patch(
+            uriTemplate: '/actionable_books/{id}/reason',
+            uriVariables: ['id' => new Link(fromClass: self::class)],
+            input: ArchiveBookInput::class,
+            output: false,
+            provider: [self::class, 'provide'],
+            processor: [self::class, 'process'],
+            potentialAction: ['@type' => 'ReviseAction'],
+        ),
         new Post(
             uriTemplate: '/actionable_books/{id}/restore',
             uriVariables: ['id' => new Link(fromClass: self::class)],

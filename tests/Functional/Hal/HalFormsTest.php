@@ -39,7 +39,7 @@ final class HalFormsTest extends ApiTestCase
         $this->assertResponseHeaderSame('content-type', 'application/prs.hal-forms+json');
 
         $templates = $response->toArray()['_templates'];
-        $this->assertSame(['post', 'ArchiveAction', 'patch', 'delete'], array_keys($templates));
+        $this->assertSame(['post', 'ArchiveAction', 'patch', 'delete', 'ReviseAction'], array_keys($templates));
 
         $this->assertSame('POST', $templates['post']['method']);
         $this->assertSame('/actionable_books/1/reviews', $templates['post']['target']);
