@@ -22,6 +22,7 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
+use ApiPlatform\Metadata\Util\BlankNodeHelper;
 use Symfony\Component\JsonSchema\Configuration;
 use Symfony\Component\JsonSchema\DefinitionParent;
 use Symfony\Component\JsonSchema\DefinitionPolicy\DefinitionPolicyInterface;
@@ -134,7 +135,7 @@ final class ApiPlatformDefinitionPolicy implements DefinitionPolicyInterface
             $name .= self::GLUE.'partial';
         }
 
-        if (false === $this->resolveGenId($parent)) {
+        if (false === $this->resolveGenId($parent, $class)) {
             $name .= '_noid';
         }
 
@@ -145,17 +146,27 @@ final class ApiPlatformDefinitionPolicy implements DefinitionPolicyInterface
         return preg_replace('/[^a-zA-Z0-9.\-_]/', self::GLUE, $name);
     }
 
-    public function resolveGenId(?DefinitionParent $parent): bool
+    public function isBlankNode(string $class): bool
     {
+        return BlankNodeHelper::isBlankNode($class, $this->resourceClassResolver, $this->resourceMetadataFactory);
+    }
+
+    public function resolveGenId(?DefinitionParent $parent, ?string $class = null): bool
+    {
+        $blankNode = null !== $parent && null !== $class && $this->isBlankNode($class);
         for (; null !== $parent; $parent = $parent->parent) {
             try {
                 $genId = $this->propertyMetadataFactory->create($parent->class, $parent->property)->getGenId();
             } catch (PropertyNotFoundException) {
-                continue;
+                $genId = null;
             }
 
             if (null !== $genId) {
                 return $genId;
+            }
+
+            if ($blankNode) {
+                return false;
             }
         }
 

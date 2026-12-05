@@ -445,7 +445,7 @@ class ItemNormalizerTest extends TestCase
         ]);
 
         $resourceMetadataCollectionFactory = $this->createMock(ResourceMetadataCollectionFactoryInterface::class);
-        $resourceMetadataCollectionFactory->expects($this->once())
+        $resourceMetadataCollectionFactory->expects($this->atLeastOnce())
             ->method('create')
             ->with(RelatedDummy::class)
             ->willReturn(new ResourceMetadataCollection(RelatedDummy::class, [

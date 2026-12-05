@@ -20,6 +20,8 @@ use ApiPlatform\Metadata\ApiProperty;
  */
 trait OperationContextTrait
 {
+    protected const BLANK_NODE = 'blank_node';
+
     /**
      * This context is created when working on a relation context or items of a collection. It cleans the previously given
      * context as the operation changes.
@@ -40,6 +42,7 @@ trait OperationContextTrait
         if ($propertyMetadata) {
             $context['output'] ??= [];
             $context['output']['gen_id'] = $propertyMetadata->getGenId() ?? ($context['gen_id'] ?? true);
+            unset($context['output'][self::BLANK_NODE]);
         }
 
         if (!$resourceClass) {

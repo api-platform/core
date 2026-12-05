@@ -52,9 +52,9 @@ final class GeneratorSchemaFactory implements SchemaFactoryInterface
         $this->generator = new SchemaGenerator(
             new ApiPlatformPropertyInfoExtractor($accessor),
             $definitionPolicy,
-            [new ResourceIriClassSchemaResolver($accessor, $resourceClassResolver), new NativeClassSchemaResolver()],
+            [new ResourceIriClassSchemaResolver($accessor, $resourceClassResolver, $definitionPolicy), new NativeClassSchemaResolver()],
             [new ApiPropertySchemaProvider($accessor)],
-            [new ApiPropertySchemaEnricher($accessor, $resourceClassResolver)],
+            [new ApiPropertySchemaEnricher($accessor, $resourceClassResolver, $definitionPolicy)],
             [...$builtInProcessors, ...$definitionProcessors],
             $nameConverter,
         );

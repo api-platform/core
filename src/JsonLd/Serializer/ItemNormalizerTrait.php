@@ -61,6 +61,10 @@ trait ItemNormalizerTrait
             throw NotNormalizableValueException::createForUnexpectedDataType(\sprintf('The type of the "@id" attribute must be "string", "%s" given.', \gettype($data['@id'])), $data['@id'], ['string'], isset($context['deserialization_path']) ? $context['deserialization_path'].'.@id' : '@id', true);
         }
 
+        if (isset($data['@id']) && $this->isBlankNode($type)) {
+            throw $this->createBlankNodeReferenceException($type, $data['@id'], $context);
+        }
+
         if (\is_array($data) && \array_key_exists('@context', $data)) {
             $context[self::ACTIVE_CONTEXT] = $this->processLocalContext($context[self::ACTIVE_CONTEXT] ?? [], $data['@context']);
         }

@@ -137,22 +137,23 @@ class JsonSchemaTest extends ApiTestCase
     {
         $schema = $this->schemaFactory->buildSchema(BrokenDocs::class, 'jsonld');
 
-        $this->assertArrayHasKey('Related.jsonld-location.read_collection', $schema['definitions']);
+        $this->assertArrayHasKey('Related.jsonld-location.read_collection_noid', $schema['definitions']);
     }
 
-    public function testJsonApiIncludedReferencesNotExposedResource(): void
+    public function testJsonApiBlankNodeIsEmbeddedInAttributes(): void
     {
         $schema = $this->schemaFactory->buildSchema(Product::class, 'jsonapi', Schema::TYPE_OUTPUT, $this->operationMetadataFactory->create('_api_/json-stream-products/{code}_get'));
+        $definitions = $schema->getDefinitions();
 
-        $included = $schema['definitions'][$schema->getRootDefinitionKey()]['properties']['included'];
-
-        $this->assertSame([['$ref' => '#/definitions/AggregateRating.jsonapi.resource']], $included['items']['anyOf']);
-        $this->assertArrayHasKey('AggregateRating.jsonapi', $schema['definitions']);
+        $this->assertArrayNotHasKey('included', $definitions['Product.jsonapi']['properties']);
+        $this->assertArrayNotHasKey('included', $definitions['Product.jsonapi.resource']['properties']);
+        $this->assertSame('#/definitions/AggregateRating_noid', $definitions['Product.jsonapi.resource']['properties']['attributes']['properties']['aggregateRating']['$ref']);
+        $this->assertArrayNotHasKey('id', $definitions['AggregateRating_noid']['properties']);
     }
 
     public function testJsonApiIncludedItemsAreResourceObjects(): void
     {
-        $schema = $this->schemaFactory->buildSchema(Product::class, 'jsonapi', Schema::TYPE_OUTPUT, $this->operationMetadataFactory->create('_api_/json-stream-products/{code}_get'));
+        $schema = $this->schemaFactory->buildSchema(JsonSchemaResource::class, 'jsonapi', Schema::TYPE_OUTPUT);
         $definitions = $schema->getDefinitions();
 
         $anyOf = $definitions[$schema->getRootDefinitionKey()]['properties']['included']['items']['anyOf'];
