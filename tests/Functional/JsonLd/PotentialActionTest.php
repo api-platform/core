@@ -38,7 +38,7 @@ final class PotentialActionTest extends ApiTestCase
         $this->assertResponseIsSuccessful();
 
         $actions = $response->toArray()['potentialAction'];
-        $this->assertSame(['LikeAction', 'ShareAction', 'ArchiveAction', 'UpdateAction', 'DeleteAction'], array_column($actions, '@type'));
+        $this->assertSame(['LikeAction', 'ShareAction', 'ArchiveAction', 'UpdateAction', 'DeleteAction', 'WithdrawAction', 'ReviseAction'], array_column($actions, '@type'));
 
         $this->assertSame('EntryPoint', $actions[0]['target']['@type']);
         $this->assertSame('/actionable_books/1/reviews', $actions[0]['target']['urlTemplate']);
@@ -76,6 +76,39 @@ final class PotentialActionTest extends ApiTestCase
         $this->assertSame([], $this->getInputKeys($action));
     }
 
+    public function testCollectionMembersAdvertiseItemLevelActions(): void
+    {
+        $response = self::createClient()->request('GET', '/actionable_books', ['headers' => ['Accept' => 'application/ld+json']]);
+        $this->assertResponseIsSuccessful();
+
+        $actions = $response->toArray()['hydra:member'][0]['potentialAction'];
+        $this->assertSame(['LikeAction', 'ShareAction', 'ArchiveAction', 'UpdateAction', 'DeleteAction', 'WithdrawAction', 'ReviseAction'], array_column($actions, '@type'));
+        $this->assertSame(['@type' => 'WithdrawAction', 'description' => 'Only an administrator can withdraw a book.'], $this->findAction($actions, 'WithdrawAction'));
+    }
+
+    public function testPatchActionDoesNotAnnotateRequiredInputs(): void
+    {
+        $response = self::createClient()->request('GET', '/actionable_books/1', ['headers' => ['Accept' => 'application/ld+json']]);
+
+        $this->assertSame([], $this->getInputKeys($this->findAction($response->toArray()['potentialAction'], 'ReviseAction')));
+    }
+
+    public function testActionTargetContentTypeIsTheNegotiatedMimeType(): void
+    {
+        $response = self::createClient()->request('GET', '/actionable_books/1', ['headers' => ['Accept' => 'application/ld+json']]);
+
+        $this->assertSame('application/ld+json', $this->findAction($response->toArray()['potentialAction'], 'DeleteAction')['target']['contentType']);
+    }
+
+    public function testItemExplainsDeniedActionWhenOptedIn(): void
+    {
+        $response = self::createClient()->request('GET', '/actionable_books/1', ['headers' => ['Accept' => 'application/ld+json']]);
+
+        $actions = $response->toArray()['potentialAction'];
+        $this->assertSame(['@type' => 'WithdrawAction', 'description' => 'Only an administrator can withdraw a book.'], $this->findAction($actions, 'WithdrawAction'));
+        $this->assertNotContains('/actionable_books/1/lock', array_column(array_column($actions, 'target'), 'urlTemplate'));
+    }
+
     public function testItemDoesNotAdvertiseDeniedAction(): void
     {
         $response = self::createClient()->request('GET', '/actionable_books/1', ['headers' => ['Accept' => 'application/ld+json']]);
@@ -96,8 +129,6 @@ final class PotentialActionTest extends ApiTestCase
         $this->assertSame('POST', $json['potentialAction'][0]['target']['httpMethod']);
         $this->assertSame('required', $json['potentialAction'][0]['result']['title-input']);
         $this->assertArrayNotHasKey('title-input', $json['potentialAction'][0]);
-
-        $this->assertArrayNotHasKey('potentialAction', $json['hydra:member'][0]);
     }
 
     public function testSubresourceCollectionAdvertisesCollectionLevelActions(): void

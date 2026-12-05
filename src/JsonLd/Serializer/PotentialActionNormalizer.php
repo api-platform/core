@@ -21,6 +21,7 @@ use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
+use ApiPlatform\Serializer\PotentialActionResolver;
 use Symfony\Component\Serializer\Exception\LogicException;
 use Symfony\Component\Serializer\Mapping\ClassDiscriminatorResolverInterface;
 use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
@@ -50,25 +51,38 @@ final class PotentialActionNormalizer implements NormalizerInterface, Denormaliz
         'DELETE' => 'DeleteAction',
     ];
 
+    public const COLLECTION_MEMBER_CONTEXT_KEY = 'potential_action_collection_member';
+
+    private readonly PotentialActionResolver $resolver;
+
     public function __construct(
         private readonly NormalizerInterface $decorated,
-        private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory,
-        private readonly PropertyNameCollectionFactoryInterface $propertyNameCollectionFactory,
-        private readonly PropertyMetadataFactoryInterface $propertyMetadataFactory,
-        private readonly IdentifiersExtractorInterface $identifiersExtractor,
-        private readonly UrlGeneratorInterface $urlGenerator,
+        ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory,
+        PropertyNameCollectionFactoryInterface $propertyNameCollectionFactory,
+        PropertyMetadataFactoryInterface $propertyMetadataFactory,
+        IdentifiersExtractorInterface $identifiersExtractor,
+        UrlGeneratorInterface $urlGenerator,
         private readonly ?ClassDiscriminatorResolverInterface $classDiscriminatorResolver = null,
         private readonly ?NameConverterInterface $nameConverter = null,
-        private readonly ?ResourceAccessCheckerInterface $resourceAccessChecker = null,
+        ?ResourceAccessCheckerInterface $resourceAccessChecker = null,
     ) {
+        $this->resolver = new PotentialActionResolver($resourceMetadataCollectionFactory, $propertyNameCollectionFactory, $propertyMetadataFactory, $identifiersExtractor, $urlGenerator, $resourceAccessChecker);
     }
 
     public function normalize(mixed $data, ?string $format = null, array $context = []): array|string|int|float|bool|\ArrayObject|null
     {
-        $normalizedData = $this->decorated->normalize($data, $format, $context);
+        $isCollectionMember = $context[self::COLLECTION_MEMBER_CONTEXT_KEY] ?? false;
+        unset($context[self::COLLECTION_MEMBER_CONTEXT_KEY]);
 
-        $operation = $context['operation'] ?? null;
-        if (!\is_array($normalizedData) || !$operation instanceof HttpOperation || 'GET' !== $operation->getMethod() || isset($context['api_sub_level']) || isset($context['api_collection_sub_level'])) {
+        $delegatedContext = $context;
+        if (($context['operation'] ?? null) instanceof CollectionOperationInterface && !isset($context['api_sub_level']) && !isset($context['api_collection_sub_level'])) {
+            $delegatedContext[self::COLLECTION_MEMBER_CONTEXT_KEY] = true;
+        }
+
+        $normalizedData = $this->decorated->normalize($data, $format, $delegatedContext);
+
+        $operation = $isCollectionMember ? ($context['root_operation'] ?? null) : ($context['operation'] ?? null);
+        if (!\is_array($normalizedData) || !$operation instanceof HttpOperation || 'GET' !== $operation->getMethod() || (!$isCollectionMember && (isset($context['api_sub_level']) || isset($context['api_collection_sub_level'])))) {
             return $normalizedData;
         }
 
@@ -76,25 +90,19 @@ final class PotentialActionNormalizer implements NormalizerInterface, Denormaliz
             return $normalizedData;
         }
 
-        $isCollection = $operation instanceof CollectionOperationInterface;
+        $isCollection = !$isCollectionMember && $operation instanceof CollectionOperationInterface;
         $item = $isCollection ? null : $data;
         $actions = [];
-        foreach ($this->resourceMetadataCollectionFactory->create($resourceClass) as $resource) {
-            foreach ($resource->getOperations() ?? [] as $actionOperation) {
-                if (!$actionOperation instanceof HttpOperation || !$potentialAction = $actionOperation->getPotentialAction()) {
-                    continue;
-                }
+        foreach ($this->resolver->resolve($operation, $resourceClass, $isCollection, $item, $context) as $resolved) {
+            if (!$resolved->granted) {
+                $actions[] = $this->getDeniedAction($resolved->operation, $resolved->potentialAction);
 
-                if (!$this->isEligible($actionOperation, $operation, $resourceClass, $isCollection) || !$this->isGranted($actionOperation, $item, $context)) {
-                    continue;
-                }
+                continue;
+            }
 
-                $uriVariables = $isCollection ? ($context['uri_variables'] ?? []) : $this->identifiersExtractor->getIdentifiersFromItem($item, $actionOperation);
-                $inputClass = $this->getInputClass($actionOperation);
-                $target = $this->getTarget($actionOperation, $uriVariables, null !== $inputClass);
-                foreach ($this->getActions($actionOperation, $potentialAction, $target, $inputClass, $resourceClass) as $action) {
-                    $actions[] = $action;
-                }
+            $target = $this->getTarget($resolved->operation, $resolved->url, null !== $resolved->inputClass, $format);
+            foreach ($this->getActions($resolved->operation, $resolved->potentialAction, $target, $resolved->inputClass, $resourceClass) as $action) {
+                $actions[] = $action;
             }
         }
 
@@ -150,56 +158,16 @@ final class PotentialActionNormalizer implements NormalizerInterface, Denormaliz
         }
     }
 
-    private function isEligible(HttpOperation $actionOperation, HttpOperation $operation, string $resourceClass, bool $isCollection): bool
+    private function getTarget(HttpOperation $operation, string $url, bool $hasInput, ?string $format): array
     {
-        $uriVariables = $actionOperation->getUriVariables() ?? [];
-
-        if ($isCollection) {
-            return array_keys($uriVariables) === array_keys($operation->getUriVariables() ?? []);
-        }
-
-        if (!$uriVariables) {
-            return false;
-        }
-
-        foreach ($uriVariables as $link) {
-            if ($link->getFromClass() !== $resourceClass) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private function isGranted(HttpOperation $actionOperation, ?object $item, array $context): bool
-    {
-        if (null === $this->resourceAccessChecker || null === $security = $actionOperation->getSecurity()) {
-            return true;
-        }
-
-        return $this->resourceAccessChecker->isGranted($actionOperation->getClass(), $security, ['object' => $item, 'previous_object' => $item, 'request' => $context['request'] ?? null]);
-    }
-
-    private function getInputClass(HttpOperation $operation): ?string
-    {
-        if ('DELETE' === $operation->getMethod()) {
-            return null;
-        }
-
-        $input = $operation->getInput();
-
-        return null === $input ? $operation->getClass() : ($input['class'] ?? null);
-    }
-
-    private function getTarget(HttpOperation $operation, array $uriVariables, bool $hasInput): array
-    {
-        $url = $this->urlGenerator->generate($operation->getRouteName() ?? $operation->getName(), $uriVariables, $operation->getUrlGenerationStrategy() ?? UrlGeneratorInterface::ABS_PATH);
-
         $target = ['@type' => 'EntryPoint', 'urlTemplate' => $url, 'httpMethod' => $operation->getMethod()];
         if ($hasInput && $encodingType = $this->getMimeTypes($operation->getInputFormats())) {
             $target['encodingType'] = $encodingType;
         }
-        if ($contentType = $this->getMimeTypes($operation->getOutputFormats())) {
+        $negotiatedMimeTypes = null !== $format ? (array) ($operation->getOutputFormats()[$format] ?? []) : [];
+        if ($negotiatedMimeTypes) {
+            $target['contentType'] = reset($negotiatedMimeTypes);
+        } elseif ($contentType = $this->getMimeTypes($operation->getOutputFormats())) {
             $target['contentType'] = $contentType;
         }
 
@@ -227,6 +195,7 @@ final class PotentialActionNormalizer implements NormalizerInterface, Denormaliz
         }
 
         $extra = \is_array($potentialAction) ? $potentialAction : [];
+        unset($extra['whenDenied']);
         $type = \is_string($potentialAction) ? $potentialAction : ($extra['@type'] ?? self::DEFAULT_TYPES[$operation->getMethod()] ?? 'Action');
         $action = ['@type' => $type, 'target' => $target] + $extra;
 
@@ -259,15 +228,34 @@ final class PotentialActionNormalizer implements NormalizerInterface, Denormaliz
     }
 
     /**
+     * @param array<string, mixed> $potentialAction
+     *
+     * @return array<string, mixed>
+     */
+    private function getDeniedAction(HttpOperation $operation, array $potentialAction): array
+    {
+        $extra = $potentialAction;
+        unset($extra['whenDenied'], $extra['description']);
+        $action = ['@type' => $extra['@type'] ?? self::DEFAULT_TYPES[$operation->getMethod()] ?? 'Action'] + $extra;
+
+        if (null !== $message = $operation->getSecurityMessage()) {
+            $action['description'] = $message;
+        }
+
+        return $action;
+    }
+
+    /**
      * @return array<string, string>
      */
     private function getInputAnnotations(string $class, HttpOperation $operation): array
     {
-        $options = ($groups = $operation->getDenormalizationContext()['groups'] ?? null) ? ['serializer_groups' => (array) $groups] : [];
+        if ('PATCH' === $operation->getMethod()) {
+            return [];
+        }
 
         $annotations = [];
-        foreach ($this->propertyNameCollectionFactory->create($class, $options) as $property) {
-            $propertyMetadata = $this->propertyMetadataFactory->create($class, $property, $options);
+        foreach ($this->resolver->getInputProperties($class, $operation) as $property => $propertyMetadata) {
             if ($propertyMetadata->isRequired() && false !== $propertyMetadata->isWritable()) {
                 $annotations[($this->nameConverter?->normalize($property, $class, ItemNormalizer::FORMAT) ?? $property).'-input'] = 'required';
             }
@@ -283,16 +271,7 @@ final class PotentialActionNormalizer implements NormalizerInterface, Denormaliz
      */
     private function getMimeTypes(?array $formats): string|array|null
     {
-        $seen = [];
-        $mimeTypes = [];
-        foreach ($formats ?? [] as $formatMimeTypes) {
-            foreach ((array) $formatMimeTypes as $mimeType) {
-                if (!isset($seen[$mimeType])) {
-                    $seen[$mimeType] = true;
-                    $mimeTypes[] = $mimeType;
-                }
-            }
-        }
+        $mimeTypes = PotentialActionResolver::getMimeTypes($formats);
 
         return match (\count($mimeTypes)) {
             0 => null,
