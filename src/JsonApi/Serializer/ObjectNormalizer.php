@@ -29,8 +29,15 @@ final class ObjectNormalizer implements NormalizerInterface
 
     public const FORMAT = 'jsonapi';
 
-    public function __construct(private readonly NormalizerInterface $decorated, private readonly IriConverterInterface $iriConverter, private readonly ResourceClassResolverInterface $resourceClassResolver, private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory)
+    public function __construct(private readonly NormalizerInterface $decorated, private readonly IriConverterInterface $iriConverter, ?ResourceClassResolverInterface $resourceClassResolver = null, ?ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory = null)
     {
+        if (null !== $resourceClassResolver) {
+            trigger_deprecation('api-platform/core', '5.1', 'Passing a "%s" to "%s" is deprecated and has no effect, the argument will be removed in 6.0.', ResourceClassResolverInterface::class, self::class);
+        }
+
+        if (null !== $resourceMetadataFactory) {
+            trigger_deprecation('api-platform/core', '5.1', 'Passing a "%s" to "%s" is deprecated and has no effect, the argument will be removed in 6.0.', ResourceMetadataCollectionFactoryInterface::class, self::class);
+        }
     }
 
     /**
@@ -54,28 +61,15 @@ final class ObjectNormalizer implements NormalizerInterface
      */
     public function normalize(mixed $data, ?string $format = null, array $context = []): array|string|int|float|bool|\ArrayObject|null
     {
-        if (isset($context['api_resource'])) {
-            $originalResource = $context['api_resource'];
-            unset($context['api_resource']);
-        }
-
         $normalizedData = $this->decorated->normalize($data, $format, $context);
         if (!\is_array($normalizedData) || isset($context['api_attribute'])) {
             return $normalizedData;
         }
 
-        if (isset($originalResource)) {
-            $resourceClass = $this->resourceClassResolver->getResourceClass($originalResource);
-            $resourceData = [
-                'id' => $this->iriConverter->getIriFromResource($originalResource),
-                'type' => $this->resourceMetadataFactory->create($resourceClass)->getOperation()->getShortName(),
-            ];
-        } else {
-            $resourceData = [
-                'id' => $this->iriConverter->getIriFromResource($data),
-                'type' => (new \ReflectionClass($this->getObjectClass($data)))->getShortName(),
-            ];
-        }
+        $resourceData = [
+            'id' => $this->iriConverter->getIriFromResource($data),
+            'type' => (new \ReflectionClass($this->getObjectClass($data)))->getShortName(),
+        ];
 
         if ($normalizedData) {
             $resourceData['attributes'] = $normalizedData;

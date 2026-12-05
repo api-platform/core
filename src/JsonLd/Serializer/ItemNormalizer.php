@@ -82,7 +82,9 @@ final class ItemNormalizer extends AbstractItemNormalizer
         $resourceClass = $this->getObjectClass($data);
         $outputClass = $this->getOutputClass($context);
 
-        if ($outputClass && !($context['item_uri_template'] ?? null)) {
+        if ($outputClass && $this->isCollected($outputClass)) {
+            $context = $this->switchToOutputContext($context, $outputClass);
+        } elseif ($outputClass && !($context['item_uri_template'] ?? null)) {
             return parent::normalize($data, $format, $context);
         }
 
