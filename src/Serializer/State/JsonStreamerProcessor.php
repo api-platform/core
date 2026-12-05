@@ -75,8 +75,8 @@ final class JsonStreamerProcessor implements ProcessorInterface
         if ($this->enableHeadRequestOptimization && $request->isMethod('HEAD')) {
             $response = new Response(
                 null,
-                $this->getStatus($request, $operation, $context),
-                $this->getHeaders($request, $operation, $context)
+                $status = $this->getStatus($request, $operation, $context),
+                $this->getHeaders($request, $operation, $context, $status)
             );
 
             return $this->processor ? $this->processor->process($response, $operation, $uriVariables, $context) : $response;
@@ -99,8 +99,8 @@ final class JsonStreamerProcessor implements ProcessorInterface
         /** @var iterable<string> $data */
         $response = new StreamedResponse(
             $data,
-            $this->getStatus($request, $operation, $context),
-            $this->getHeaders($request, $operation, $context)
+            $status = $this->getStatus($request, $operation, $context),
+            $this->getHeaders($request, $operation, $context, $status)
         );
 
         return $this->processor ? $this->processor->process($response, $operation, $uriVariables, $context) : $response;

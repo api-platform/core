@@ -16,14 +16,21 @@ namespace ApiPlatform\Tests\State;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\IriConverterInterface;
+use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Operation\Factory\OperationMetadataFactoryInterface;
 use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\Put;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\State\Processor\RespondProcessor;
+use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\RegisteredAccount;
+use ApiPlatform\Tests\Fixtures\TestBundle\Dto\MappedOutputDto;
 use ApiPlatform\Tests\Fixtures\TestBundle\Entity\Employee;
+use ApiPlatform\Tests\Fixtures\TestBundle\Entity\MappedOutputEntity;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
@@ -65,11 +72,6 @@ class RespondProcessorTest extends TestCase
             ->shouldBeCalledOnce()
             ->willReturn(new Get(uriTemplate: '/canonical'));
 
-        $resourceClassResolver = $this->prophesize(ResourceClassResolverInterface::class);
-        $resourceClassResolver
-            ->isResourceClass(Employee::class)
-            ->willReturn(true);
-
         $iriConverter = $this->prophesize(IriConverterInterface::class);
         $iriConverter
             ->getIriFromResource(Argument::cetera())
@@ -77,7 +79,7 @@ class RespondProcessorTest extends TestCase
                 return ($args[2] ?? null)?->getUriTemplate() ?? '/default';
             });
 
-        $respondProcessor = new RespondProcessor($iriConverter->reveal(), $resourceClassResolver->reveal(), $operationMetadataFactory->reveal());
+        $respondProcessor = new RespondProcessor($iriConverter->reveal(), null, $operationMetadataFactory->reveal());
 
         $response = $respondProcessor->process('content', $canonicalUriTemplateRedirectingOperation, context: [
             'request' => new Request(),
@@ -207,10 +209,7 @@ class RespondProcessorTest extends TestCase
     {
         $operation = new Post(class: Employee::class);
 
-        $resourceClassResolver = $this->prophesize(ResourceClassResolverInterface::class);
-        $resourceClassResolver->isResourceClass(Employee::class)->willReturn(true);
-
-        $respondProcessor = new RespondProcessor(null, $resourceClassResolver->reveal());
+        $respondProcessor = new RespondProcessor();
 
         $req = new Request([], [], ['_api_response_status' => 200]);
         $req->setMethod('POST');
@@ -235,10 +234,7 @@ class RespondProcessorTest extends TestCase
     {
         $operation = new Post(class: Employee::class, output: ['class' => null], status: 204);
 
-        $resourceClassResolver = $this->prophesize(ResourceClassResolverInterface::class);
-        $resourceClassResolver->isResourceClass(Employee::class)->willReturn(true);
-
-        $respondProcessor = new RespondProcessor(null, $resourceClassResolver->reveal());
+        $respondProcessor = new RespondProcessor();
 
         $req = new Request();
         $req->setMethod('POST');
@@ -255,10 +251,7 @@ class RespondProcessorTest extends TestCase
     {
         $operation = new Post(class: Employee::class, output: ['class' => null], status: 201);
 
-        $resourceClassResolver = $this->prophesize(ResourceClassResolverInterface::class);
-        $resourceClassResolver->isResourceClass(Employee::class)->willReturn(true);
-
-        $respondProcessor = new RespondProcessor(null, $resourceClassResolver->reveal());
+        $respondProcessor = new RespondProcessor();
 
         $req = new Request();
         $req->setMethod('POST');
@@ -275,10 +268,7 @@ class RespondProcessorTest extends TestCase
     {
         $operation = new Delete(class: Employee::class);
 
-        $resourceClassResolver = $this->prophesize(ResourceClassResolverInterface::class);
-        $resourceClassResolver->isResourceClass(Employee::class)->willReturn(true);
-
-        $respondProcessor = new RespondProcessor(null, $resourceClassResolver->reveal());
+        $respondProcessor = new RespondProcessor();
 
         $req = new Request();
         $req->setMethod('DELETE');
@@ -327,5 +317,43 @@ class RespondProcessorTest extends TestCase
 
         $this->assertNull($response->headers->get('Allow'));
         $this->assertNull($response->headers->get('Accept-Post'));
+    }
+
+    #[DataProvider('provideResponseResource')]
+    public function testContentLocationIsTheIriOfTheResponseResource(HttpOperation $operation, object $originalData, ?object $persistedData, int $expectedStatus, ?string $expectedIri): void
+    {
+        $resourceClassResolver = $this->createStub(ResourceClassResolverInterface::class);
+        $resourceClassResolver->method('isResourceClass')->willReturnCallback(static fn (string $class): bool => \in_array($class, [Employee::class, RegisteredAccount::class, MappedOutputDto::class], true));
+
+        $iriConverter = $this->createMock(IriConverterInterface::class);
+        $iriConverter->expects(null === $expectedIri ? $this->never() : $this->once())
+            ->method('getIriFromResource')
+            ->willReturnCallback(static fn (object $resource, int $referenceType, ?Operation $operation, array $context): string => '/'.(new \ReflectionClass($resource))->getShortName().($context ? '/'.array_key_first($context) : ''));
+
+        $request = new Request();
+        $request->setMethod($operation->getMethod());
+        $request->setRequestFormat('jsonld');
+        $request->attributes->set('persisted_data', $persistedData);
+
+        $response = (new RespondProcessor($iriConverter, $resourceClassResolver))->process('content', $operation, context: [
+            'request' => $request,
+            'original_data' => $originalData,
+        ]);
+
+        $this->assertSame($expectedStatus, $response->getStatusCode());
+        $this->assertSame(null === $expectedIri ? null : $expectedIri.'.jsonld', $response->headers->get('Content-Location'));
+        $this->assertSame('POST' === $operation->getMethod() ? $expectedIri : null, $response->headers->get('Location'));
+    }
+
+    public static function provideResponseResource(): iterable
+    {
+        yield 'operation resource' => [new Post(class: Employee::class), new Employee(), null, 201, '/Employee'];
+        yield 'another resource' => [new Post(class: Employee::class), new RegisteredAccount(1), null, 201, '/RegisteredAccount'];
+        yield 'another resource on a creating PUT' => [new Put(class: Employee::class, allowCreate: true), new RegisteredAccount(1), null, 201, '/RegisteredAccount'];
+        yield 'output disabled' => [new Post(class: Employee::class, output: ['class' => null]), new Employee(), null, 201, null];
+        yield 'not a resource' => [new Post(class: Employee::class), new \stdClass(), null, 201, null];
+        yield 'view' => [new Post(class: Employee::class, output: ['class' => MappedOutputDto::class], itemUriTemplate: '/employees/{id}'), new MappedOutputDto(), null, 201, '/MappedOutputDto/item_uri_template'];
+        yield 'mapped output' => [new Post(class: Employee::class, output: ['class' => MappedOutputDto::class]), new MappedOutputDto(), new MappedOutputEntity(), 201, '/MappedOutputEntity/force_resource_class'];
+        yield 'output returned by the processor' => [new Post(class: Employee::class, output: ['class' => MappedOutputDto::class]), new MappedOutputDto(), null, 201, null];
     }
 }
