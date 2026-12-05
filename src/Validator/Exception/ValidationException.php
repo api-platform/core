@@ -122,7 +122,7 @@ class ValidationException extends RuntimeException implements ConstraintViolatio
         $id = 1 < \count($ids) ? CompositeIdentifierParser::stringify(identifiers: $ids) : ($ids[0] ?? null);
 
         if (!$id) {
-            return spl_object_hash($this);
+            return (string) spl_object_id($this);
         }
 
         return $id;
