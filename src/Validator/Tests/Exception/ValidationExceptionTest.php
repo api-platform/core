@@ -54,4 +54,30 @@ TXT
         ), $e->__toString());
         $this->assertSame($previous, $e->getPrevious());
     }
+
+    public function testGetIdWithoutViolationCodes(): void
+    {
+        $deprecations = [];
+        set_error_handler(static function (int $level, string $message) use (&$deprecations): bool {
+            $deprecations[] = $message;
+
+            return true;
+        }, \E_DEPRECATED | \E_USER_DEPRECATED);
+        try {
+            $first = new ValidationException(new ConstraintViolationList([
+                new ConstraintViolation('message 1', '', [], '', '', 'invalid'),
+            ]));
+            $second = new ValidationException(new ConstraintViolationList());
+
+            $firstId = $first->getId();
+            $secondId = $second->getId();
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame([], $deprecations);
+        $this->assertNotSame('', $firstId);
+        $this->assertSame($firstId, $first->getId());
+        $this->assertNotSame($firstId, $secondId);
+    }
 }
