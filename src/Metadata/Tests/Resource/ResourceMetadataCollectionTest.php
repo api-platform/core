@@ -39,6 +39,11 @@ final class ResourceMetadataCollectionTest extends TestCase
         $this->assertSame($query, $resourceMetadataCollection->getOperation('query'));
     }
 
+    public function testCollectedExtraPropertyDoesNotMarkTheResourceAsCollected(): void
+    {
+        $this->assertFalse((new ResourceMetadataCollection('class', [new ApiResource(extraProperties: ['collected' => true])]))->isCollected());
+    }
+
     public function testOperationNotFound(): void
     {
         $this->expectException(OperationNotFoundException::class);

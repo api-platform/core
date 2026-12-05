@@ -15,6 +15,7 @@ namespace ApiPlatform\Metadata\Property\Factory;
 
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\Exception\ResourceClassNotFoundException;
+use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\Util\ResourceClassInfoTrait;
 use Symfony\Component\Serializer\Mapping\AttributeMetadataInterface;
@@ -32,7 +33,7 @@ final class SerializerPropertyMetadataFactory implements PropertyMetadataFactory
 {
     use ResourceClassInfoTrait;
 
-    public function __construct(private readonly SerializerClassMetadataFactoryInterface $serializerClassMetadataFactory, private readonly PropertyMetadataFactoryInterface $decorated, ?ResourceClassResolverInterface $resourceClassResolver = null)
+    public function __construct(private readonly SerializerClassMetadataFactoryInterface $serializerClassMetadataFactory, private readonly PropertyMetadataFactoryInterface $decorated, ?ResourceClassResolverInterface $resourceClassResolver = null, private readonly ?ResourceNameCollectionFactoryInterface $resourceNameCollectionFactory = null)
     {
         $this->resourceClassResolver = $resourceClassResolver;
     }
@@ -66,7 +67,7 @@ final class SerializerPropertyMetadataFactory implements PropertyMetadataFactory
         $propertyMetadata = $this->transformReadWrite($propertyMetadata, $resourceClass, $property, $normalizationGroups, $denormalizationGroups, $normalizationAttributes, $denormalizationAttributes, $ignoredAttributes);
 
         $type = $propertyMetadata->getNativeType();
-        if (null !== $type && !$this->isResourceClass($resourceClass) && $type->isSatisfiedBy(static fn (Type $t): bool => $t instanceof CollectionType)) {
+        if (null !== $type && $type->isSatisfiedBy(static fn (Type $t): bool => $t instanceof CollectionType) && (!$this->isResourceClass($resourceClass) || $this->resourceNameCollectionFactory?->create()->isCollected($resourceClass))) {
             return $propertyMetadata->withReadableLink($propertyMetadata->isReadableLink() ?? true)->withWritableLink($propertyMetadata->isWritableLink() ?? true);
         }
 

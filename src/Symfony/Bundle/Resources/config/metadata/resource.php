@@ -17,6 +17,7 @@ use ApiPlatform\Metadata\Resource\Factory\AlternateUriResourceMetadataCollection
 use ApiPlatform\Metadata\Resource\Factory\AttributesResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\BackedEnumResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\CachedResourceMetadataCollectionFactory;
+use ApiPlatform\Metadata\Resource\Factory\CollectedResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\ConcernsResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\ExtractorResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\FiltersResourceMetadataCollectionFactory;
@@ -85,6 +86,14 @@ return function (ContainerConfigurator $container) {
         ->args([
             service('service_container'),
             service('api_platform.metadata.resource.metadata_collection_factory.container_parameter.inner'),
+        ]);
+
+    $services->set('api_platform.metadata.resource.metadata_collection_factory.collected', CollectedResourceMetadataCollectionFactory::class)
+        ->decorate('api_platform.metadata.resource.metadata_collection_factory', null, 750)
+        ->args([
+            service('api_platform.metadata.resource.name_collection_factory'),
+            service('api_platform.metadata.resource.metadata_collection_factory.collected.inner'),
+            '%api_platform.defaults%',
         ]);
 
     $services->set('api_platform.metadata.resource.metadata_collection_factory.not_exposed_operation', NotExposedOperationResourceMetadataCollectionFactory::class)

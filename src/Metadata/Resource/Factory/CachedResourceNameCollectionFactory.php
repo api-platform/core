@@ -26,7 +26,7 @@ final class CachedResourceNameCollectionFactory implements ResourceNameCollectio
 {
     use CachedTrait;
 
-    public const CACHE_KEY = 'resource_name_collection';
+    public const CACHE_KEY = 'resource_name_collection_v2';
 
     public function __construct(CacheItemPoolInterface $cacheItemPool, private readonly ResourceNameCollectionFactoryInterface $decorated)
     {

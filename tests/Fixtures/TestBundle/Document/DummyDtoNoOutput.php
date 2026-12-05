@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace ApiPlatform\Tests\Fixtures\TestBundle\Document;
 
 use ApiPlatform\Metadata\ApiResource;
-use ApiPlatform\Tests\Fixtures\TestBundle\Dto\InputDto;
+use ApiPlatform\Tests\Fixtures\TestBundle\Dto\Document\InputDto;
 use Doctrine\ODM\MongoDB\Mapping\Annotations as ODM;
 
 /**

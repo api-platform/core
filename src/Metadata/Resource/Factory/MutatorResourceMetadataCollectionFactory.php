@@ -36,7 +36,7 @@ final class MutatorResourceMetadataCollectionFactory implements ResourceMetadata
             $resourceMetadataCollection = $this->decorated->create($resourceClass);
         }
 
-        $newMetadataCollection = new ResourceMetadataCollection($resourceClass);
+        $newMetadataCollection = new ResourceMetadataCollection($resourceClass, [], $resourceMetadataCollection->isCollected());
 
         foreach ($resourceMetadataCollection as $resource) {
             $resource = $this->mutateResource($resource, $resourceClass);

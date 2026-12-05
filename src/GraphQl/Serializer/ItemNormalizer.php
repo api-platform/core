@@ -15,6 +15,7 @@ namespace ApiPlatform\GraphQl\Serializer;
 
 use ApiPlatform\GraphQl\State\Provider\NoopProvider;
 use ApiPlatform\Metadata\ApiProperty;
+use ApiPlatform\Metadata\Exception\RuntimeException;
 use ApiPlatform\Metadata\GraphQl\Query;
 use ApiPlatform\Metadata\IdentifiersExtractorInterface;
 use ApiPlatform\Metadata\IriConverterInterface;
@@ -27,6 +28,7 @@ use ApiPlatform\Metadata\Util\ClassInfoTrait;
 use ApiPlatform\Serializer\ItemNormalizer as BaseItemNormalizer;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Symfony\Component\PropertyAccess\Exception\NoSuchPropertyException;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 use Symfony\Component\Serializer\Exception\UnexpectedValueException;
 use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactoryInterface;
@@ -80,7 +82,7 @@ final class ItemNormalizer extends BaseItemNormalizer
         if ($this->getOutputClass($context)) {
             $context['graphql_identifiers'] = [
                 self::ITEM_RESOURCE_CLASS_KEY => $context['operation']->getClass(),
-                self::ITEM_IDENTIFIERS_KEY => $this->identifiersExtractor->getIdentifiersFromItem($data, $context['operation'] ?? null),
+                self::ITEM_IDENTIFIERS_KEY => $this->isBlankNode($resourceClass) ? $this->getBlankNodeIdentifiers($data) : $this->identifiersExtractor->getIdentifiersFromItem($data, $context['operation'] ?? null),
             ];
 
             return parent::normalize($data, $format, $context);
@@ -161,5 +163,14 @@ final class ItemNormalizer extends BaseItemNormalizer
         }
 
         parent::setAttributeValue($object, $attribute, $value, $format, $context);
+    }
+
+    private function getBlankNodeIdentifiers(object $data): array
+    {
+        try {
+            return ['id' => $this->propertyAccessor->getValue($data, 'id')];
+        } catch (NoSuchPropertyException $e) {
+            throw new RuntimeException('Not able to retrieve identifiers.', $e->getCode(), $e);
+        }
     }
 }
