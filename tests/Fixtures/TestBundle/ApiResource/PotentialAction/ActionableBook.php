@@ -45,9 +45,9 @@ use Symfony\Component\Validator\Constraints as Assert;
             output: false,
             provider: [self::class, 'provide'],
             processor: [self::class, 'process'],
-            potentialAction: 'ArchiveAction',
+            potentialAction: ['@type' => 'ArchiveAction', 'name' => 'Archive the book'],
         ),
-        new Patch(uriTemplate: '/actionable_books/{id}', provider: [self::class, 'provide'], processor: [self::class, 'process'], potentialAction: true),
+        new Patch(uriTemplate: '/actionable_books/{id}', provider: [self::class, 'provide'], processor: [self::class, 'process'], potentialAction: ['description' => 'Edit the book']),
         new Delete(uriTemplate: '/actionable_books/{id}', provider: [self::class, 'provide'], processor: [self::class, 'process'], potentialAction: true),
         new Post(
             uriTemplate: '/actionable_books/{id}/lock',
