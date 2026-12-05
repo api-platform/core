@@ -38,6 +38,14 @@ class DocsTest extends TestCase
         $this->assertSame('application/vnd.openapi+json', $res->headers->get('content-type'));
     }
 
+    public function testOpenApiSpecVersion30(): void
+    {
+        $document = $this->get('/api/docs.jsonopenapi?spec_version=3.0.0')->json();
+
+        $this->assertSame('3.0.0', $document['openapi']);
+        $this->assertArrayNotHasKey('jsonSchemaDialect', $document);
+    }
+
     public function testOpenApiFilterTags(): void
     {
         $res = $this->get('/api/docs.jsonopenapi?filter_tags[]=internal');
