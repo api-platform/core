@@ -17,6 +17,7 @@ use ApiPlatform\Doctrine\Common\Filter\LoggerAwareInterface;
 use ApiPlatform\Doctrine\Common\Filter\LoggerAwareTrait;
 use ApiPlatform\Doctrine\Common\Filter\ManagerRegistryAwareInterface;
 use ApiPlatform\Doctrine\Common\Filter\ManagerRegistryAwareTrait;
+use ApiPlatform\Doctrine\Common\Filter\ParameterPropertyTrait;
 use ApiPlatform\Doctrine\Common\PropertyHelperTrait;
 use ApiPlatform\Doctrine\Orm\NestedPropertyHelperTrait;
 use ApiPlatform\Doctrine\Orm\Util\QueryBuilderHelper;
@@ -45,6 +46,7 @@ class AbstractUuidFilter implements FilterInterface, ManagerRegistryAwareInterfa
     use LoggerAwareTrait;
     use ManagerRegistryAwareTrait;
     use NestedPropertyHelperTrait;
+    use ParameterPropertyTrait;
     use PropertyHelperTrait;
 
     private const UUID_SCHEMA = [
@@ -75,16 +77,12 @@ class AbstractUuidFilter implements FilterInterface, ManagerRegistryAwareInterfa
             return;
         }
 
-        if (null === $parameter->getProperty()) {
-            throw new InvalidArgumentException(\sprintf('The filter parameter with key "%s" must specify a property. Please provide the property explicitly.', $parameter->getKey()));
-        }
-
         $this->filterProperty($parameter, $queryBuilder, $queryNameGenerator, $resourceClass, $operation, $context);
     }
 
     private function filterProperty(Parameter $parameter, QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void
     {
-        $property = $parameter->getProperty();
+        $property = $this->getParameterProperty($parameter);
         $value = $parameter->getValue();
         $alias = $queryBuilder->getRootAliases()[0];
 

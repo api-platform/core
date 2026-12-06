@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Doctrine\Odm\Filter;
 
+use ApiPlatform\Doctrine\Common\Filter\ChainFilterTrait;
+use ApiPlatform\Doctrine\Common\Filter\FilterDecoratorTrait;
 use ApiPlatform\Doctrine\Common\Filter\LoggerAwareInterface;
 use ApiPlatform\Doctrine\Common\Filter\LoggerAwareTrait;
 use ApiPlatform\Doctrine\Common\Filter\ManagerRegistryAwareInterface;
@@ -20,7 +22,6 @@ use ApiPlatform\Doctrine\Common\Filter\ManagerRegistryAwareTrait;
 use ApiPlatform\Metadata\BackwardCompatibleFilterDescriptionTrait;
 use ApiPlatform\Metadata\OpenApiParameterFilterInterface;
 use ApiPlatform\Metadata\Operation;
-use ApiPlatform\Metadata\Parameter;
 use Doctrine\ODM\MongoDB\Aggregation\Builder;
 
 /**
@@ -29,6 +30,8 @@ use Doctrine\ODM\MongoDB\Aggregation\Builder;
 final class ChainFilter implements FilterInterface, OpenApiParameterFilterInterface, ManagerRegistryAwareInterface, LoggerAwareInterface
 {
     use BackwardCompatibleFilterDescriptionTrait;
+    use ChainFilterTrait;
+    use FilterDecoratorTrait;
     use LoggerAwareTrait;
     use ManagerRegistryAwareTrait;
 
@@ -45,27 +48,8 @@ final class ChainFilter implements FilterInterface, OpenApiParameterFilterInterf
     public function apply(Builder $aggregationBuilder, string $resourceClass, ?Operation $operation = null, array &$context = []): void
     {
         foreach ($this->filters as $filter) {
-            if ($filter instanceof ManagerRegistryAwareInterface && !$filter->hasManagerRegistry() && $this->hasManagerRegistry()) {
-                $filter->setManagerRegistry($this->getManagerRegistry());
-            }
-
-            if ($filter instanceof LoggerAwareInterface && !$filter->hasLogger() && $this->hasLogger()) {
-                $filter->setLogger($this->getLogger());
-            }
-
+            $this->passMissingDependenciesTo($filter);
             $filter->apply($aggregationBuilder, $resourceClass, $operation, $context);
         }
-    }
-
-    public function getOpenApiParameters(Parameter $parameter): array
-    {
-        $parameters = [];
-        foreach ($this->filters as $filter) {
-            if ($filter instanceof OpenApiParameterFilterInterface) {
-                $parameters = [...$parameters, ...(array) $filter->getOpenApiParameters($parameter)];
-            }
-        }
-
-        return $parameters;
     }
 }

@@ -89,6 +89,30 @@ trait DateFilterTrait
     abstract protected function normalizePropertyName(string $property): string;
 
     /**
+     * Yields the values to filter by, keyed by denormalized property.
+     *
+     * @param array<string, mixed> $context
+     *
+     * @return iterable<string, array<mixed>>
+     */
+    private function getFilterValues(array $context, string $resourceClass): iterable
+    {
+        foreach ($context['filters'] ?? [] as $property => $value) {
+            $property = $this->denormalizePropertyName($property);
+
+            // Expect $value to be an array having the period as keys and the date value as values
+            if (
+                \is_array($value)
+                && $this->isPropertyEnabled($property, $resourceClass)
+                && $this->isPropertyMapped($property, $resourceClass)
+                && $this->isDateField($property, $resourceClass)
+            ) {
+                yield $property => $value;
+            }
+        }
+    }
+
+    /**
      * Determines whether the given property refers to a date field.
      */
     protected function isDateField(string $property, string $resourceClass): bool
@@ -153,6 +177,38 @@ trait DateFilterTrait
         }
 
         return $date;
+    }
+
+    /**
+     * Gets the date to compare the field with, null if the value is invalid.
+     */
+    private function getFilterDate(mixed $value, string $operator, string $field, bool $immutable): ?\DateTimeInterface
+    {
+        $value = $this->normalizeValue($value, $operator);
+
+        if (null === $value) {
+            return null;
+        }
+
+        $date = $this->createDateFromValue($value, $immutable, $this->format);
+
+        if (null === $date) {
+            $this->getLogger()->notice('Invalid filter ignored', [
+                'exception' => new InvalidArgumentException($this->getInvalidDateMessage($field, $this->format)),
+            ]);
+        }
+
+        return $date;
+    }
+
+    /**
+     * Determines whether null values match the operator, according to the null management.
+     */
+    private function isNullIncluded(string $operator, ?string $nullManagement): bool
+    {
+        return (self::INCLUDE_NULL_BEFORE === $nullManagement && \in_array($operator, [self::PARAMETER_BEFORE, self::PARAMETER_STRICTLY_BEFORE], true))
+            || (self::INCLUDE_NULL_AFTER === $nullManagement && \in_array($operator, [self::PARAMETER_AFTER, self::PARAMETER_STRICTLY_AFTER], true))
+            || (self::INCLUDE_NULL_BEFORE_AND_AFTER === $nullManagement && \in_array($operator, [self::PARAMETER_AFTER, self::PARAMETER_STRICTLY_AFTER, self::PARAMETER_BEFORE, self::PARAMETER_STRICTLY_BEFORE], true));
     }
 
     private function getInvalidDateMessage(string $field, ?string $format): string

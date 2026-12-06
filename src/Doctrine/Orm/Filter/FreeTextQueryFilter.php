@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Doctrine\Orm\Filter;
 
+use ApiPlatform\Doctrine\Common\Filter\FilterDecoratorTrait;
+use ApiPlatform\Doctrine\Common\Filter\FreeTextQueryFilterTrait;
 use ApiPlatform\Doctrine\Common\Filter\LoggerAwareInterface;
 use ApiPlatform\Doctrine\Common\Filter\LoggerAwareTrait;
 use ApiPlatform\Doctrine\Common\Filter\ManagerRegistryAwareInterface;
@@ -27,6 +29,8 @@ use Doctrine\ORM\QueryBuilder;
 final class FreeTextQueryFilter implements FilterInterface, ManagerRegistryAwareInterface, LoggerAwareInterface
 {
     use BackwardCompatibleFilterDescriptionTrait;
+    use FilterDecoratorTrait;
+    use FreeTextQueryFilterTrait;
     use LoggerAwareTrait;
     use ManagerRegistryAwareTrait;
 
@@ -44,51 +48,11 @@ final class FreeTextQueryFilter implements FilterInterface, ManagerRegistryAware
 
     public function apply(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void
     {
-        $filterMap = \is_array($this->filter) ? $this->filter : null;
-
-        if (null === $filterMap) {
-            if ($this->filter instanceof ManagerRegistryAwareInterface) {
-                $this->filter->setManagerRegistry($this->getManagerRegistry());
-            }
-
-            if ($this->filter instanceof LoggerAwareInterface) {
-                $this->filter->setLogger($this->getLogger());
-            }
-        }
-
-        $parameter = $context['parameter'];
         $qb = clone $queryBuilder;
         $qb->resetDQLPart('where');
         $qb->setParameters(new ArrayCollection());
-        $properties = $this->properties ?? (null !== $filterMap ? array_keys($filterMap) : $parameter->getProperties()) ?? [];
 
-        foreach ($properties as $property) {
-            $filter = null !== $filterMap ? ($filterMap[$property] ?? null) : $this->filter;
-
-            if (null === $filter) {
-                continue;
-            }
-
-            if (null !== $filterMap) {
-                if ($filter instanceof ManagerRegistryAwareInterface) {
-                    $filter->setManagerRegistry($this->getManagerRegistry());
-                }
-
-                if ($filter instanceof LoggerAwareInterface) {
-                    $filter->setLogger($this->getLogger());
-                }
-            }
-
-            $subParameter = $parameter->withProperty($property);
-
-            $nestedPropertiesInfo = $parameter->getExtraProperties()['nested_properties_info'] ?? [];
-            $subParameter = $subParameter->withExtraProperties([
-                ...$subParameter->getExtraProperties(),
-                'nested_properties_info' => isset($nestedPropertiesInfo[$property])
-                    ? [$property => $nestedPropertiesInfo[$property]]
-                    : [],
-            ]);
-
+        foreach ($this->getPropertyFilters($this->filter, $context['parameter']) as [$filter, $subParameter]) {
             $filter->apply(
                 $qb,
                 $queryNameGenerator,

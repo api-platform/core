@@ -15,6 +15,7 @@ namespace ApiPlatform\Doctrine\Odm\Filter;
 
 use ApiPlatform\Doctrine\Common\Filter\ExistsFilterInterface;
 use ApiPlatform\Doctrine\Common\Filter\ExistsFilterTrait;
+use ApiPlatform\Doctrine\Common\Filter\LoggerAwareTrait;
 use ApiPlatform\Doctrine\Common\Filter\ManagerRegistryAwareInterface;
 use ApiPlatform\Doctrine\Common\Filter\ManagerRegistryAwareTrait;
 use ApiPlatform\Doctrine\Common\Filter\NameConverterAwareInterface;
@@ -26,12 +27,10 @@ use ApiPlatform\Doctrine\Odm\PropertyHelperTrait as MongoDbOdmPropertyHelperTrai
 use ApiPlatform\Metadata\JsonSchemaFilterInterface;
 use ApiPlatform\Metadata\OpenApiParameterFilterInterface;
 use ApiPlatform\Metadata\Operation;
-use ApiPlatform\Metadata\Parameter;
 use Doctrine\ODM\MongoDB\Aggregation\Builder;
 use Doctrine\ODM\MongoDB\Mapping\ClassMetadata;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 
 /**
@@ -122,13 +121,12 @@ use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 final class ExistsFilter implements ExistsFilterInterface, FilterInterface, JsonSchemaFilterInterface, ManagerRegistryAwareInterface, NameConverterAwareInterface, OpenApiParameterFilterInterface, PropertyAwareFilterInterface
 {
     use ExistsFilterTrait;
+    use LoggerAwareTrait;
     use ManagerRegistryAwareTrait;
     use MongoDbOdmPropertyHelperTrait;
     use NameConverterAwareTrait;
     use PropertyAwareFilterTrait;
     use PropertyPlaceholderOpenApiParameterTrait;
-
-    private LoggerInterface $logger;
 
     /**
      * @param array<string, mixed>|null $properties
@@ -136,15 +134,10 @@ final class ExistsFilter implements ExistsFilterInterface, FilterInterface, Json
     public function __construct(?ManagerRegistry $managerRegistry = null, ?LoggerInterface $logger = null, ?array $properties = null, string $existsParameterName = self::QUERY_PARAMETER_KEY, ?NameConverterInterface $nameConverter = null)
     {
         $this->managerRegistry = $managerRegistry;
-        $this->logger = $logger ?? new NullLogger();
+        $this->logger = $logger;
         $this->existsParameterName = $existsParameterName;
         $this->properties = $properties;
         $this->nameConverter = $nameConverter;
-    }
-
-    protected function getLogger(): LoggerInterface
-    {
-        return $this->logger;
     }
 
     /**
@@ -152,15 +145,8 @@ final class ExistsFilter implements ExistsFilterInterface, FilterInterface, Json
      */
     public function apply(Builder $aggregationBuilder, string $resourceClass, ?Operation $operation = null, array &$context = []): void
     {
-        $parameter = $context['parameter'] ?? null;
-        if (null !== ($value = $context['filters'][$parameter?->getProperty() ?? ''] ?? null)) {
-            $this->filterProperty($this->denormalizePropertyName($parameter->getProperty()), $value, $aggregationBuilder, $resourceClass, $operation, $context);
-
-            return;
-        }
-
-        foreach ($context['filters'][$this->existsParameterName] ?? [] as $property => $value) {
-            $this->filterProperty($this->denormalizePropertyName($property), $value, $aggregationBuilder, $resourceClass, $operation, $context);
+        foreach ($this->getFilterValues($context, $resourceClass) as $property => $value) {
+            $this->filterProperty($property, $value, $aggregationBuilder, $resourceClass, $operation, $context);
         }
     }
 
@@ -171,19 +157,6 @@ final class ExistsFilter implements ExistsFilterInterface, FilterInterface, Json
      */
     protected function filterProperty(string $property, mixed $value, Builder $aggregationBuilder, string $resourceClass, ?Operation $operation = null, array &$context = []): void
     {
-        if (
-            !$this->isPropertyEnabled($property, $resourceClass)
-            || !$this->isPropertyMapped($property, $resourceClass, true)
-            || !$this->isNullableField($property, $resourceClass)
-        ) {
-            return;
-        }
-
-        $value = $this->normalizeValue($value, $property);
-        if (null === $value) {
-            return;
-        }
-
         $matchField = $property;
 
         if ($this->isPropertyNested($property, $resourceClass)) {
@@ -204,10 +177,5 @@ final class ExistsFilter implements ExistsFilterInterface, FilterInterface, Json
         $field = $propertyParts['field'];
 
         return $metadata instanceof ClassMetadata && $metadata->hasField($field) ? $metadata->isNullable($field) : false;
-    }
-
-    public function getSchema(Parameter $parameter): array
-    {
-        return ['type' => 'boolean'];
     }
 }

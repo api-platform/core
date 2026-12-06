@@ -14,10 +14,10 @@ declare(strict_types=1);
 namespace ApiPlatform\Doctrine\Odm\Filter;
 
 use ApiPlatform\Doctrine\Common\Filter\OpenApiFilterTrait;
+use ApiPlatform\Doctrine\Common\Filter\ParameterPropertyTrait;
 use ApiPlatform\Doctrine\Common\Filter\ScalarValuesTrait;
 use ApiPlatform\Doctrine\Odm\NestedPropertyHelperTrait;
 use ApiPlatform\Metadata\BackwardCompatibleFilterDescriptionTrait;
-use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\OpenApiParameterFilterInterface;
 use ApiPlatform\Metadata\Operation;
 use Doctrine\ODM\MongoDB\Aggregation\Builder;
@@ -31,6 +31,7 @@ final class PartialSearchFilter implements FilterInterface, OpenApiParameterFilt
     use BackwardCompatibleFilterDescriptionTrait;
     use NestedPropertyHelperTrait;
     use OpenApiFilterTrait;
+    use ParameterPropertyTrait;
     use ScalarValuesTrait;
 
     public function __construct(private readonly bool $caseSensitive = true)
@@ -40,20 +41,11 @@ final class PartialSearchFilter implements FilterInterface, OpenApiParameterFilt
     public function apply(Builder $aggregationBuilder, string $resourceClass, ?Operation $operation = null, array &$context = []): void
     {
         $parameter = $context['parameter'];
-
-        if (null === $parameter->getProperty()) {
-            throw new InvalidArgumentException(\sprintf('The filter parameter with key "%s" must specify a property. Please provide the property explicitly.', $parameter->getKey()));
-        }
-
-        $property = $parameter->getProperty();
+        $property = $this->getParameterProperty($parameter);
         $values = $parameter->getValue();
 
-        if (\is_array($values)) {
-            foreach ($values as $key => $value) {
-                if (!\is_int($key)) {
-                    return;
-                }
-            }
+        if ($this->hasStringKey($values)) {
+            return;
         }
 
         $values = $this->scalarValuesOnly($values);
