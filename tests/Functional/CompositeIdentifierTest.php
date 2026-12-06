@@ -167,4 +167,15 @@ final class CompositeIdentifierTest extends ApiTestCase
 
         $this->assertResponseStatusCodeSame(200);
     }
+
+    public function testCompositeIdentifierWithSemicolonInLastValue(): void
+    {
+        self::createClient()->request('GET', '/composite_key_with_different_types/id=82133;verificationKey=7d75;af77');
+
+        $this->assertResponseStatusCodeSame(200);
+        $this->assertJsonContains([
+            '@id' => '/composite_key_with_different_types/id=82133;verificationKey=7d75;af77',
+            'verificationKey' => '7d75;af77',
+        ]);
+    }
 }
