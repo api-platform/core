@@ -91,6 +91,11 @@ final class PotentialActionNormalizer implements NormalizerInterface, Denormaliz
         }
 
         $isCollection = !$isCollectionMember && $operation instanceof CollectionOperationInterface;
+
+        if (!$isCollection && !\is_object($data)) {
+            return $normalizedData;
+        }
+
         $item = $isCollection ? null : $data;
         $actions = [];
         foreach ($this->resolver->resolve($operation, $resourceClass, $isCollection, $item, $context) as $resolved) {
