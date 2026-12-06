@@ -216,7 +216,7 @@ class McpFormatTest extends ApiTestCase
                 'method' => 'tools/call',
                 'params' => [
                     'name' => $toolName,
-                    'arguments' => $arguments,
+                    'arguments' => [] === $arguments ? new \stdClass() : $arguments,
                 ],
             ],
         ]);
