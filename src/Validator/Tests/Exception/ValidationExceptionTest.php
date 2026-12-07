@@ -54,4 +54,21 @@ TXT
         ), $e->__toString());
         $this->assertSame($previous, $e->getPrevious());
     }
+
+    public function testGetIdWithoutViolationCodes(): void
+    {
+        $a = new ValidationException(new ConstraintViolationList([
+            new ConstraintViolation('message 1', '', [], '', 'foo', 'invalid'),
+        ]));
+        $b = new ValidationException(new ConstraintViolationList([
+            new ConstraintViolation('message 1', '', [], '', 'foo', 'invalid'),
+        ]));
+        $c = new ValidationException(new ConstraintViolationList([
+            new ConstraintViolation('message 2', '', [], '', 'foo', 'invalid'),
+        ]));
+
+        $this->assertSame($a->getId(), $b->getId());
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{32}$/', $a->getId());
+        $this->assertNotSame($a->getId(), $c->getId());
+    }
 }
