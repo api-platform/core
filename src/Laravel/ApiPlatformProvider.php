@@ -156,6 +156,7 @@ use ApiPlatform\OpenApi\Command\OpenApiCommand;
 use ApiPlatform\OpenApi\Factory\OpenApiFactory;
 use ApiPlatform\OpenApi\Factory\OpenApiFactoryInterface;
 use ApiPlatform\OpenApi\Options;
+use ApiPlatform\OpenApi\Serializer\LegacyOpenApiNormalizer;
 use ApiPlatform\OpenApi\Serializer\OpenApiNormalizer;
 use ApiPlatform\Serializer\ItemDenormalizer;
 use ApiPlatform\Serializer\ItemNormalizer;
@@ -1143,7 +1144,7 @@ class ApiPlatformProvider extends ServiceProvider
             $list->insert($app->make(ObjectNormalizer::class), -1000);
             $list->insert($app->make(ItemNormalizer::class), -895);
             $list->insert($app->make(ItemDenormalizer::class), -894);
-            $list->insert($app->make(OpenApiNormalizer::class), -780);
+            $list->insert(new LegacyOpenApiNormalizer($app->make(OpenApiNormalizer::class)), -780);
             $list->insert($app->make(HydraDocumentationNormalizer::class), -790);
 
             $list->insert($app->make(JsonApiEntrypointNormalizer::class), -800);
