@@ -21,6 +21,7 @@ use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\JsonSchemaGenIdChain\GenId
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\JsonSchemaGenIdChain\GenIdChainMiddle;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\JsonSchemaGenIdChain\GenIdChainNullMiddle;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\JsonSchemaGenIdChain\GenIdChainNullRoot;
+use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\JsonSchemaGenIdChain\GenIdChainOperationFalseRoot;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\JsonSchemaGenIdChain\GenIdChainRoot;
 use ApiPlatform\Tests\SetupClassResourcesTrait;
 
@@ -51,6 +52,7 @@ class JsonSchemaGenIdChainTest extends ApiTestCase
             GenIdChainInverseMiddle::class,
             GenIdChainNullRoot::class,
             GenIdChainNullMiddle::class,
+            GenIdChainOperationFalseRoot::class,
         ];
     }
 
@@ -79,6 +81,16 @@ class JsonSchemaGenIdChainTest extends ApiTestCase
         $this->assertSame('/json_schema_gen_id_chain/leaves/3', $response['first']['second']['@id']);
         $this->assertStringEndsNotWith('_noid', $name);
         $this->assertSame('#/definitions/HydraItemBaseSchema', $definition['allOf'][0]['$ref']);
+    }
+
+    public function testOperationGenIdFalseDropsNestedIdLikeTheResponse(): void
+    {
+        $response = self::createClient()->request('GET', '/json_schema_gen_id_chain/operation_false_roots/1', ['headers' => ['Accept' => 'application/ld+json']])->toArray();
+        [$name, $definition] = $this->findLeafDefinition(GenIdChainOperationFalseRoot::class);
+
+        $this->assertArrayNotHasKey('@id', $response['leaf']);
+        $this->assertStringEndsWith('_noid', $name);
+        $this->assertSame('#/definitions/HydraItemBaseSchemaWithoutId', $definition['allOf'][0]['$ref']);
     }
 
     /**
