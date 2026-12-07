@@ -238,8 +238,8 @@
             <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
             <script src="/vendor/api-platform/init-scalar-ui.js"></script>
         @elseif ($ui === 'redoc')
-            <script src="/vendor/api-platform/redoc/redoc.standalone.js"></script>
-            <script src="/vendor/api-platform/init-redoc-ui.js"></script>
+            <script type="module" id="redoc-standalone" src="/vendor/api-platform/redoc/redoc.standalone.js"></script>
+            <script type="module" src="/vendor/api-platform/init-redoc-ui.js"></script>
         @else
             <script src="/vendor/api-platform/swagger-ui/swagger-ui-bundle.js"></script>
             <script src="/vendor/api-platform/swagger-ui/swagger-ui-standalone-preset.js"></script>
