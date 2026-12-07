@@ -435,7 +435,7 @@ final class DocumentationNormalizer implements NormalizerInterface
 
         $strippedUriTemplate = UriTemplateHelper::withoutFormatSuffix($uriTemplate);
         $hydraOperations = [];
-        foreach ($this->resourceMetadataFactory->create($className) as $resourceMetadata) {
+        foreach ($this->resourceMetadataFactory->create($this->resourceClassResolver->getResourceClass(null, $className)) as $resourceMetadata) {
             foreach ($resourceMetadata->getOperations() ?? [] as $operation) {
                 if (true === $operation->getHideHydraOperation() || $operation instanceof NotExposed) {
                     continue;
@@ -599,7 +599,7 @@ final class DocumentationNormalizer implements NormalizerInterface
         };
 
         if ($nativeType->isSatisfiedBy($typeIsResourceClass) && $className) {
-            $resourceMetadata = $this->resourceMetadataFactory->create($className);
+            $resourceMetadata = $this->resourceMetadataFactory->create($this->resourceClassResolver->getResourceClass(null, $className));
             $operation = $resourceMetadata->getOperation();
 
             if (!\in_array("#{$operation->getShortName()}", $types, true)) {

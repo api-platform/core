@@ -1340,6 +1340,11 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
         return $value;
     }
 
+    protected function isBlankNode(string $resourceClass): bool
+    {
+        return null !== $this->resourceMetadataCollectionFactory && $this->resourceClassResolver->isResourceClass($resourceClass) && $this->resourceMetadataCollectionFactory->create($this->resourceClassResolver->getResourceClass(null, $resourceClass))->isBlankNode();
+    }
+
     /**
      * Normalizes a relation.
      *

@@ -97,6 +97,7 @@ class DocumentationNormalizerTest extends TestCase
         $propertyMetadataFactoryProphecy->create('dummy', 'iri', Argument::type('array'))->shouldBeCalled()->willReturn((new ApiProperty())->withIris(['https://schema.org/Dummy']));
 
         $resourceClassResolverProphecy = $this->prophesize(ResourceClassResolverInterface::class);
+        $resourceClassResolverProphecy->getResourceClass(null, Argument::type('string'))->willReturnArgument(1);
         $resourceClassResolverProphecy->isResourceClass(Argument::type('string'))->willReturn(true);
 
         $urlGenerator = $this->prophesize(UrlGeneratorInterface::class);
@@ -453,6 +454,7 @@ class DocumentationNormalizerTest extends TestCase
         $propertyMetadataFactoryProphecy->create('outputClass', 'd', Argument::type('array'))->shouldBeCalled()->willReturn((new ApiProperty())->withNativeType(Type::string())->withDescription('d')->withReadable(true)->withWritable(true)->withReadableLink(true)->withWritableLink(true));
 
         $resourceClassResolverProphecy = $this->prophesize(ResourceClassResolverInterface::class);
+        $resourceClassResolverProphecy->getResourceClass(null, Argument::type('string'))->willReturnArgument(1);
         $resourceClassResolverProphecy->isResourceClass(Argument::type('string'))->willReturn(true);
 
         $urlGenerator = $this->prophesize(UrlGeneratorInterface::class);
@@ -596,6 +598,7 @@ class DocumentationNormalizerTest extends TestCase
         );
 
         $resourceClassResolverProphecy = $this->prophesize(ResourceClassResolverInterface::class);
+        $resourceClassResolverProphecy->getResourceClass(null, Argument::type('string'))->willReturnArgument(1);
         $resourceClassResolverProphecy->isResourceClass(Argument::type('string'))->willReturn(true);
 
         $urlGenerator = $this->prophesize(UrlGeneratorInterface::class);
@@ -658,6 +661,7 @@ class DocumentationNormalizerTest extends TestCase
         $propertyMetadataFactoryProphecy->create('dummy', 'iri', Argument::type('array'))->shouldBeCalled()->willReturn((new ApiProperty())->withIris(['https://schema.org/Dummy']));
 
         $resourceClassResolverProphecy = $this->prophesize(ResourceClassResolverInterface::class);
+        $resourceClassResolverProphecy->getResourceClass(null, Argument::type('string'))->willReturnArgument(1);
         $resourceClassResolverProphecy->isResourceClass(Argument::type('string'))->willReturn(true);
 
         $urlGenerator = $this->prophesize(UrlGeneratorInterface::class);
@@ -1003,6 +1007,7 @@ class DocumentationNormalizerTest extends TestCase
         ]));
 
         $resourceClassResolverProphecy = $this->prophesize(ResourceClassResolverInterface::class);
+        $resourceClassResolverProphecy->getResourceClass(null, Argument::type('string'))->willReturnArgument(1);
         $resourceClassResolverProphecy->isResourceClass(Argument::type('string'))->willReturn(true);
 
         $urlGenerator = $this->prophesize(UrlGeneratorInterface::class);
@@ -1051,6 +1056,7 @@ class DocumentationNormalizerTest extends TestCase
         ]));
 
         $resourceClassResolverProphecy = $this->prophesize(ResourceClassResolverInterface::class);
+        $resourceClassResolverProphecy->getResourceClass(null, Argument::type('string'))->willReturnArgument(1);
         $urlGenerator = $this->prophesize(UrlGeneratorInterface::class);
         $urlGenerator->generate('api_entrypoint')->willReturn('/');
         $urlGenerator->generate('api_doc', ['_format' => 'jsonld'])->willReturn('/doc');
@@ -1214,6 +1220,7 @@ class DocumentationNormalizerTest extends TestCase
         $propertyMetadataFactoryProphecy->create('Book', 'reviews', Argument::type('array'))->willReturn($reviews);
 
         $resourceClassResolverProphecy = $this->prophesize(ResourceClassResolverInterface::class);
+        $resourceClassResolverProphecy->getResourceClass(null, Argument::type('string'))->willReturnArgument(1);
         $resourceClassResolverProphecy->isResourceClass(Argument::type('string'))->willReturn(true);
 
         $urlGenerator = $this->prophesize(UrlGeneratorInterface::class);
@@ -1263,6 +1270,7 @@ class DocumentationNormalizerTest extends TestCase
         $propertyNameCollectionFactoryProphecy = $this->prophesize(PropertyNameCollectionFactoryInterface::class);
         $propertyMetadataFactoryProphecy = $this->prophesize(PropertyMetadataFactoryInterface::class);
         $resourceClassResolverProphecy = $this->prophesize(ResourceClassResolverInterface::class);
+        $resourceClassResolverProphecy->getResourceClass(null, Argument::type('string'))->willReturnArgument(1);
         $urlGenerator = $this->prophesize(UrlGeneratorInterface::class);
         $urlGenerator->generate('api_doc', ['_format' => 'jsonld'], Argument::any())->willReturn('/doc');
 

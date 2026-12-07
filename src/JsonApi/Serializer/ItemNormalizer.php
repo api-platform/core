@@ -94,7 +94,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
     ) {
         parent::__construct($propertyNameCollectionFactory, $propertyMetadataFactory, $iriConverter, $resourceClassResolver, $propertyAccessor, $nameConverter, $classMetadataFactory, $defaultContext, $resourceMetadataCollectionFactory, $resourceAccessChecker, $tagCollector, $operationResourceResolver, $subtypeResolver);
         $this->useIriAsId = $useIriAsId;
-        $this->resourceLinkageResolver = $resourceLinkageResolver ?? new ResourceLinkageResolver($resourceClassResolver);
+        $this->resourceLinkageResolver = $resourceLinkageResolver ?? new ResourceLinkageResolver($resourceClassResolver, $resourceMetadataCollectionFactory);
     }
 
     public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
@@ -213,6 +213,13 @@ final class ItemNormalizer extends AbstractItemNormalizer
      */
     protected function normalizeRelation(ApiProperty $propertyMetadata, ?object $relatedObject, string $resourceClass, ?string $format, array $context): \ArrayObject|array|string|null
     {
+        if (null !== $relatedObject && $this->isBlankNode($resourceClass)) {
+            unset($context['cache_key']);
+
+            // An attribute value cannot hold "relationships" or "links" members: the blank node is inlined in its plain JSON form, as its schema documents it
+            return parent::normalizeRelation($propertyMetadata, $relatedObject, $resourceClass, self::BLANK_NODE_FORMAT, $context);
+        }
+
         if (null !== $relatedObject) {
             $iri = $this->iriConverter->getIriFromResource($relatedObject);
             $context['iri'] = $iri;
