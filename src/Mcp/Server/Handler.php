@@ -22,7 +22,6 @@ use ApiPlatform\Metadata\McpTool;
 use ApiPlatform\Metadata\Operation\Factory\OperationMetadataFactoryInterface;
 use ApiPlatform\State\ProcessorInterface;
 use ApiPlatform\State\ProviderInterface;
-use Mcp\Capability\Discovery\SchemaValidator;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
 use Mcp\Schema\JsonRpc\Response;
@@ -30,6 +29,7 @@ use Mcp\Schema\Request\CallToolRequest;
 use Mcp\Schema\Request\ReadResourceRequest;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\Result\ReadResourceResult;
+use Mcp\Server\Capability\Discovery\SchemaValidator;
 use Mcp\Server\Handler\Request\RequestHandlerInterface;
 use Mcp\Server\Session\SessionInterface;
 use Psr\Log\LoggerInterface;
@@ -115,6 +115,10 @@ final class Handler implements RequestHandlerInterface
                     ['validation_errors' => $validationErrors]
                 );
             }
+        }
+
+        if (!$isResource) {
+            $arguments = self::objectsToArrays($arguments);
         }
 
         $uriVariables = [];
@@ -236,6 +240,24 @@ final class Handler implements RequestHandlerInterface
         }
 
         return $exception->getMessage();
+    }
+
+    // The SDK keeps JSON types (objects are \stdClass); input objects expect arrays.
+    private static function objectsToArrays(mixed $value): mixed
+    {
+        if ($value instanceof \stdClass) {
+            $value = (array) $value;
+        }
+
+        if (!\is_array($value)) {
+            return $value;
+        }
+
+        foreach ($value as $key => $item) {
+            $value[$key] = self::objectsToArrays($item);
+        }
+
+        return $value;
     }
 
     /**

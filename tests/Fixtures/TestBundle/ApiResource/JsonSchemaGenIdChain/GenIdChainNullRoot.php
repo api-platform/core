@@ -35,8 +35,18 @@ class GenIdChainNullRoot
     #[Groups(['chain:read'])]
     public ?GenIdChainNullMiddle $first = null;
 
-    public static function provide(): ?self
+    public static function provide(): self
     {
-        return null;
+        $leaf = new GenIdChainLeaf();
+        $leaf->id = 3;
+        $leaf->label = 'leaf';
+        $middle = new GenIdChainNullMiddle();
+        $middle->id = 2;
+        $middle->second = $leaf;
+        $root = new self();
+        $root->id = 1;
+        $root->first = $middle;
+
+        return $root;
     }
 }
