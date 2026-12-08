@@ -23,9 +23,10 @@ interface UriVariablesFromIriInterface
     /**
      * Retrieves the URI variables (identifiers) of the item an IRI references, without loading the item.
      *
-     * The returned array is keyed by the operation's URI variable names (for example `['id' => 1]`),
-     * which are the same keys the `uri_variables` context of {@see IriConverterInterface::getIriFromResource()} accepts.
-     * Values are converted to the identifier's type by the UriVariablesConverter when one is available.
+     * The returned array is keyed by identifier name (for example `['id' => 1]`): values are converted to the
+     * identifier's type, and a composite identifier is split into its parts (`/dummies/first=1;second=2` gives
+     * `['first' => 1, 'second' => 2]`). Because of that split, the result of a composite identifier can not be used
+     * as the `uri_variables` context of {@see IriConverterInterface::getIriFromResource()}.
      *
      * @param array<string, mixed> $context
      *

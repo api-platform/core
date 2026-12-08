@@ -18,13 +18,16 @@ use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\IdentifiersExtractorInterface;
 use ApiPlatform\Metadata\IriConverterInterface;
+use ApiPlatform\Metadata\Link;
 use ApiPlatform\Metadata\Operation\Factory\OperationMetadataFactoryInterface;
 use ApiPlatform\Metadata\Operations;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
+use ApiPlatform\Metadata\UriVariablesConverterInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
 use ApiPlatform\State\ProviderInterface;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -267,7 +270,7 @@ class IriConverterTest extends TestCase
     public function testGetUriVariablesFromIriDoesNotCallTheProvider(): void
     {
         $itemOpName = 'item_op';
-        $itemOp = (new Get())->withName($itemOpName)->withClass(Book::class);
+        $itemOp = (new Get())->withName($itemOpName)->withClass(Book::class)->withUriVariables(['id' => new Link()]);
 
         $router = $this->createMock(RouterInterface::class);
         $router->expects($this->once())->method('match')->with('/api/books/1')->willReturn([
@@ -317,5 +320,70 @@ class IriConverterTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The iri "/api/books/1" does not reference the correct resource.');
         $iriConverter->getUriVariablesFromIri('/api/books/1', [], (new Get())->withClass(BookVariant::class));
+    }
+
+    public function testGetUriVariablesFromIriWithMismatchingContextUriVariables(): void
+    {
+        $iriConverter = $this->getUriVariablesIriConverter(['id' => '1']);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The iri "/api/books/1" does not reference the correct resource.');
+        $iriConverter->getUriVariablesFromIri('/api/books/1', ['uri_variables' => ['id' => '2']]);
+    }
+
+    public function testGetUriVariablesFromIriUsesTheUriVariablesConverter(): void
+    {
+        $operation = (new Get())->withName('item_op')->withClass(Book::class)->withUriVariables(['id' => new Link()]);
+
+        $uriVariablesConverter = $this->createMock(UriVariablesConverterInterface::class);
+        $uriVariablesConverter->expects($this->once())->method('convert')
+            ->with(['id' => '1'], Book::class, $this->callback(static fn (array $context): bool => $operation === $context['operation']))
+            ->willReturn(['id' => 1]);
+
+        $iriConverter = $this->getUriVariablesIriConverter(['id' => '1'], $operation, $uriVariablesConverter);
+
+        $this->assertSame(['id' => 1], $iriConverter->getUriVariablesFromIri('/api/books/1'));
+    }
+
+    public function testGetUriVariablesFromIriWithCompositeIdentifiers(): void
+    {
+        $operation = (new Get())->withName('item_op')->withClass(Book::class)->withUriVariables(['id' => (new Link())->withIdentifiers(['first', 'second'])->withCompositeIdentifier(true)]);
+
+        $iriConverter = $this->getUriVariablesIriConverter(['id' => 'first=1;second=2'], $operation);
+
+        $this->assertSame(['first' => '1', 'second' => '2'], $iriConverter->getUriVariablesFromIri('/api/books/first=1;second=2'));
+    }
+
+    /**
+     * @param array<string, string> $uriVariables
+     */
+    private function getUriVariablesIriConverter(array $uriVariables, ?HttpOperation $operation = null, ?UriVariablesConverterInterface $uriVariablesConverter = null): IriConverter
+    {
+        $router = $this->createStub(RouterInterface::class);
+        $router->method('match')->willReturn([
+            '_api_resource_class' => Book::class,
+            '_api_operation_name' => 'item_op',
+            'uri_variables' => $uriVariables,
+        ]);
+
+        $resourceMetadataFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
+        if ($operation) {
+            $resourceMetadataFactory->method('create')->willReturn(new ResourceMetadataCollection(Book::class, [
+                (new ApiResource())->withOperations(new Operations(['item_op' => $operation])),
+            ]));
+        }
+
+        $provider = $this->createMock(ProviderInterface::class);
+        $provider->expects($this->never())->method('provide');
+
+        return new IriConverter(
+            $provider,
+            $this->createStub(OperationMetadataFactoryInterface::class),
+            $router,
+            $this->createStub(IdentifiersExtractorInterface::class),
+            $this->createStub(ResourceClassResolverInterface::class),
+            $resourceMetadataFactory,
+            uriVariablesConverter: $uriVariablesConverter,
+        );
     }
 }

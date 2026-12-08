@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace ApiPlatform\Mcp\Tests\Routing;
 
 use ApiPlatform\Mcp\Routing\IriConverter;
-use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\IriConverterInterface;
@@ -63,7 +62,7 @@ class IriConverterTest extends TestCase
     {
         $iriConverter = new IriConverter($this->createStub(IriConverterInterface::class));
 
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\LogicException::class);
         $this->expectExceptionMessage(\sprintf('does not implement "%s".', UriVariablesFromIriInterface::class));
         $iriConverter->getUriVariablesFromIri('/dummies/1');
     }

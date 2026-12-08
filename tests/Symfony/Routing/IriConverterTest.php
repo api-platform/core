@@ -495,130 +495,109 @@ class IriConverterTest extends TestCase
 
     public function testGetUriVariablesFromIri(): void
     {
-        $operationName = 'operation_name';
-        $operation = (new Get())->withUriVariables(['id' => new Link()])->withName($operationName);
-        $routerProphecy = $this->prophesize(RouterInterface::class);
-        $routerProphecy->match('/dummies/1')->shouldBeCalled()->willReturn([
-            '_api_resource_class' => Dummy::class,
-            '_api_operation_name' => $operationName,
-            'id' => '1',
-        ]);
-        $resourceMetadataCollectionFactoryProphecy = $this->prophesize(ResourceMetadataCollectionFactoryInterface::class);
-        $resourceMetadataCollectionFactoryProphecy->create(Dummy::class)->shouldBeCalled()->willReturn(new ResourceMetadataCollection(Dummy::class, [
-            (new ApiResource())->withOperations(new Operations([$operationName => $operation])),
-        ]));
+        $operation = (new Get())->withUriVariables(['id' => new Link()])->withName('operation_name');
 
-        $stateProviderProphecy = $this->prophesize(ProviderInterface::class);
-        $stateProviderProphecy->provide(Argument::cetera())->shouldNotBeCalled();
-        $iriConverter = $this->getIriConverter($stateProviderProphecy, $routerProphecy, null, $resourceMetadataCollectionFactoryProphecy);
+        $iriConverter = $this->getUriVariablesIriConverter($this->getMatchingRouter('/dummies/1', ['id' => '1']), $operation);
+
         $this->assertSame(['id' => '1'], $iriConverter->getUriVariablesFromIri('/dummies/1'));
     }
 
     public function testGetUriVariablesFromIriUsesTheUriVariablesConverter(): void
     {
-        $operationName = 'operation_name';
-        $operation = (new Get())->withUriVariables(['id' => new Link()])->withName($operationName)->withClass(Dummy::class);
-        $routerProphecy = $this->prophesize(RouterInterface::class);
-        $routerProphecy->match('/dummies/1')->shouldBeCalled()->willReturn([
-            '_api_resource_class' => Dummy::class,
-            '_api_operation_name' => $operationName,
-            'id' => '1',
-        ]);
-        $resourceMetadataCollectionFactoryProphecy = $this->prophesize(ResourceMetadataCollectionFactoryInterface::class);
-        $resourceMetadataCollectionFactoryProphecy->create(Dummy::class)->shouldBeCalled()->willReturn(new ResourceMetadataCollection(Dummy::class, [
-            (new ApiResource())->withOperations(new Operations([$operationName => $operation])),
-        ]));
-        $uriVariablesConverterProphecy = $this->prophesize(UriVariablesConverterInterface::class);
-        $uriVariablesConverterProphecy->convert(['id' => '1'], Dummy::class, Argument::withEntry('operation', $operation))->shouldBeCalled()->willReturn(['id' => 1]);
+        $operation = (new Get())->withUriVariables(['id' => new Link()])->withName('operation_name')->withClass(Dummy::class);
 
-        $stateProviderProphecy = $this->prophesize(ProviderInterface::class);
-        $stateProviderProphecy->provide(Argument::cetera())->shouldNotBeCalled();
-        $iriConverter = $this->getIriConverter($stateProviderProphecy, $routerProphecy, null, $resourceMetadataCollectionFactoryProphecy, $uriVariablesConverterProphecy->reveal());
+        $uriVariablesConverter = $this->createMock(UriVariablesConverterInterface::class);
+        $uriVariablesConverter->expects($this->once())->method('convert')
+            ->with(['id' => '1'], Dummy::class, $this->callback(static fn (array $context): bool => $operation === $context['operation']))
+            ->willReturn(['id' => 1]);
+
+        $iriConverter = $this->getUriVariablesIriConverter($this->getMatchingRouter('/dummies/1', ['id' => '1']), $operation, $uriVariablesConverter);
+
         $this->assertSame(['id' => 1], $iriConverter->getUriVariablesFromIri('/dummies/1'));
     }
 
     public function testGetUriVariablesFromIriWithCompositeIdentifiers(): void
     {
-        $operationName = 'operation_name';
-        $operation = (new Get())->withUriVariables(['id' => (new Link())->withIdentifiers(['first', 'second'])->withCompositeIdentifier(true)])->withName($operationName);
-        $routerProphecy = $this->prophesize(RouterInterface::class);
-        $routerProphecy->match('/composites/first=1;second=2')->shouldBeCalled()->willReturn([
-            '_api_resource_class' => Dummy::class,
-            '_api_operation_name' => $operationName,
-            'id' => 'first=1;second=2',
-        ]);
-        $resourceMetadataCollectionFactoryProphecy = $this->prophesize(ResourceMetadataCollectionFactoryInterface::class);
-        $resourceMetadataCollectionFactoryProphecy->create(Dummy::class)->shouldBeCalled()->willReturn(new ResourceMetadataCollection(Dummy::class, [
-            (new ApiResource())->withOperations(new Operations([$operationName => $operation])),
-        ]));
+        $operation = (new Get())->withUriVariables(['id' => (new Link())->withIdentifiers(['first', 'second'])->withCompositeIdentifier(true)])->withName('operation_name');
 
-        $stateProviderProphecy = $this->prophesize(ProviderInterface::class);
-        $stateProviderProphecy->provide(Argument::cetera())->shouldNotBeCalled();
-        $iriConverter = $this->getIriConverter($stateProviderProphecy, $routerProphecy, null, $resourceMetadataCollectionFactoryProphecy);
+        $iriConverter = $this->getUriVariablesIriConverter($this->getMatchingRouter('/composites/first=1;second=2', ['id' => 'first=1;second=2']), $operation);
+
         $this->assertSame(['first' => '1', 'second' => '2'], $iriConverter->getUriVariablesFromIri('/composites/first=1;second=2'));
     }
 
     public function testGetUriVariablesFromCollectionIri(): void
     {
-        $operationName = 'operation_name';
-        $operation = (new GetCollection())->withName($operationName);
+        $iriConverter = $this->getUriVariablesIriConverter($this->getMatchingRouter('/dummies'), (new GetCollection())->withName('operation_name'));
+
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The iri "/dummies" references a collection not an item.');
-        $routerProphecy = $this->prophesize(RouterInterface::class);
-        $routerProphecy->match('/dummies')->shouldBeCalled()->willReturn([
-            '_api_resource_class' => Dummy::class,
-            '_api_operation_name' => $operationName,
-        ]);
-        $resourceMetadataCollectionFactoryProphecy = $this->prophesize(ResourceMetadataCollectionFactoryInterface::class);
-        $resourceMetadataCollectionFactoryProphecy->create(Dummy::class)->shouldBeCalled()->willReturn(new ResourceMetadataCollection(Dummy::class, [
-            (new ApiResource())->withOperations(new Operations([$operationName => $operation])),
-        ]));
-
-        $iriConverter = $this->getIriConverter(null, $routerProphecy, null, $resourceMetadataCollectionFactoryProphecy);
         $iriConverter->getUriVariablesFromIri('/dummies');
     }
 
     public function testGetUriVariablesFromIriWithNoMatchingRoute(): void
     {
+        $router = $this->createMock(RouterInterface::class);
+        $router->expects($this->once())->method('match')->with('/unknown/1')->willThrowException(new ResourceNotFoundException());
+
+        $iriConverter = $this->getUriVariablesIriConverter($router);
+
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('No route matches "/unknown/1".');
-        $routerProphecy = $this->prophesize(RouterInterface::class);
-        $routerProphecy->match('/unknown/1')->shouldBeCalled()->willThrow(new ResourceNotFoundException());
-
-        $iriConverter = $this->getIriConverter(null, $routerProphecy);
         $iriConverter->getUriVariablesFromIri('/unknown/1');
     }
 
     public function testGetUriVariablesFromIriWithAnotherResourceOperation(): void
     {
-        $operationName = 'operation_name';
+        $iriConverter = $this->getUriVariablesIriConverter($this->getMatchingRouter('/dummies/1', ['id' => '1']));
+
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The iri "/dummies/1" does not reference the correct resource.');
-        $routerProphecy = $this->prophesize(RouterInterface::class);
-        $routerProphecy->match('/dummies/1')->shouldBeCalled()->willReturn([
-            '_api_resource_class' => Dummy::class,
-            '_api_operation_name' => $operationName,
-            'id' => '1',
-        ]);
-
-        $iriConverter = $this->getIriConverter(null, $routerProphecy);
         $iriConverter->getUriVariablesFromIri('/dummies/1', [], (new Get())->withClass(RelatedDummy::class));
     }
 
     public function testGetUriVariablesFromIriWithMismatchingContextUriVariables(): void
     {
-        $operationName = 'operation_name';
+        $iriConverter = $this->getUriVariablesIriConverter($this->getMatchingRouter('/dummies/1', ['id' => '1']));
+
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The iri "/dummies/1" does not reference the correct resource.');
-        $routerProphecy = $this->prophesize(RouterInterface::class);
-        $routerProphecy->match('/dummies/1')->shouldBeCalled()->willReturn([
-            '_api_resource_class' => Dummy::class,
-            '_api_operation_name' => $operationName,
-            'id' => '1',
-        ]);
-
-        $iriConverter = $this->getIriConverter(null, $routerProphecy);
         $iriConverter->getUriVariablesFromIri('/dummies/1', ['uri_variables' => ['id' => '2']]);
+    }
+
+    /**
+     * @param array<string, string> $parameters
+     */
+    private function getMatchingRouter(string $iri, array $parameters = []): RouterInterface
+    {
+        $router = $this->createMock(RouterInterface::class);
+        $router->expects($this->once())->method('match')->with($iri)->willReturn([
+            '_api_resource_class' => Dummy::class,
+            '_api_operation_name' => 'operation_name',
+        ] + $parameters);
+
+        return $router;
+    }
+
+    private function getUriVariablesIriConverter(RouterInterface $router, ?HttpOperation $operation = null, ?UriVariablesConverterInterface $uriVariablesConverter = null): IriConverter
+    {
+        $provider = $this->createMock(ProviderInterface::class);
+        $provider->expects($this->never())->method('provide');
+
+        $resourceMetadataCollectionFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
+        if ($operation) {
+            $resourceMetadataCollectionFactory->method('create')->willReturn(new ResourceMetadataCollection(Dummy::class, [
+                (new ApiResource())->withOperations(new Operations(['operation_name' => $operation])),
+            ]));
+        }
+
+        return new IriConverter(
+            $provider,
+            $router,
+            $this->createStub(IdentifiersExtractorInterface::class),
+            $this->createStub(ResourceClassResolverInterface::class),
+            $resourceMetadataCollectionFactory,
+            $uriVariablesConverter,
+        );
     }
 
     private function getMockedIriConverter(RouterInterface $router, ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory, ?IdentifiersExtractorInterface $identifiersExtractor = null, ?ResourceClassResolverInterface $resourceClassResolver = null, ?OperationMetadataFactoryInterface $operationMetadataFactory = null): IriConverter

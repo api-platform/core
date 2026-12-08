@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Mcp\Routing;
 
-use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\McpResource;
 use ApiPlatform\Metadata\McpTool;
@@ -38,7 +37,7 @@ final class IriConverter implements IriConverterInterface, UriVariablesFromIriIn
     public function getUriVariablesFromIri(string $iri, array $context = [], ?Operation $operation = null): array
     {
         if (!$this->inner instanceof UriVariablesFromIriInterface) {
-            throw new InvalidArgumentException(\sprintf('The decorated IRI converter "%s" does not implement "%s".', $this->inner::class, UriVariablesFromIriInterface::class));
+            throw new \LogicException(\sprintf('The decorated IRI converter "%s" does not implement "%s".', $this->inner::class, UriVariablesFromIriInterface::class));
         }
 
         return $this->inner->getUriVariablesFromIri($iri, $context, $operation);

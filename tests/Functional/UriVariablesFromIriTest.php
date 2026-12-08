@@ -35,7 +35,6 @@ final class UriVariablesFromIriTest extends ApiTestCase
 
     public function testGetUriVariablesFromIriWithoutCallingTheProvider(): void
     {
-        // The resource's provider throws, so getting a result proves the item is not loaded.
         $this->assertSame(['id' => 1], $this->getIriConverter()->getUriVariablesFromIri('/uri_variables_from_iri_resources/1'));
     }
 

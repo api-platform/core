@@ -93,16 +93,6 @@ final class IriConverter implements IriConverterInterface, UriVariablesFromIriIn
         return $this->resolveIri($iri, $context, $operation)[1];
     }
 
-    /**
-     * Matches the IRI against the router and resolves the item operation and its URI variables,
-     * without calling the state provider.
-     *
-     * @param array<string, mixed> $context
-     *
-     * @throws InvalidArgumentException
-     *
-     * @return array{0: HttpOperation, 1: array<string, mixed>}
-     */
     private function resolveIri(string $iri, array $context, ?Operation $operation): array
     {
         try {
