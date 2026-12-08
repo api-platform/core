@@ -53,6 +53,7 @@ final class SchemaFactory implements SchemaFactoryInterface, SchemaFactoryAwareI
     public const OPENAPI_DEFINITION_NAME = 'openapi_definition_name';
     public const PARTIAL_UPDATE = 'partial_update';
     private const DISCRIMINATOR_UPDATE = 'discriminator_update';
+    private const OPERATION_GEN_ID = 'operation_gen_id';
 
     public function __construct(ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory, private readonly PropertyNameCollectionFactoryInterface $propertyNameCollectionFactory, private readonly PropertyMetadataFactoryInterface $propertyMetadataFactory, private readonly ?NameConverterInterface $nameConverter = null, ?ResourceClassResolverInterface $resourceClassResolver = null, private ?DefinitionNameFactoryInterface $definitionNameFactory = null, private readonly ?ClassDiscriminatorResolverInterface $classDiscriminatorResolver = null, private readonly bool $resourcePolymorphism = false)
     {
@@ -494,7 +495,8 @@ final class SchemaFactory implements SchemaFactoryInterface, SchemaFactoryAwareI
                     continue;
                 }
 
-                $childSerializerContext = [self::FORCE_SUBSCHEMA => true, 'gen_id' => $propertyMetadata->getGenId() ?? ($serializerContext['gen_id'] ?? true)] + $serializerContext;
+                $operationGenId = $serializerContext[self::OPERATION_GEN_ID] ?? $serializerContext['gen_id'] ?? true;
+                $childSerializerContext = [self::FORCE_SUBSCHEMA => true, 'gen_id' => $propertyMetadata->getGenId() ?? $operationGenId, self::OPERATION_GEN_ID => $operationGenId] + $serializerContext;
                 if (isset($serializerContext[AbstractNormalizer::ATTRIBUTES])) {
                     $attributes = $serializerContext[AbstractNormalizer::ATTRIBUTES];
                     if (\is_array($attributes) && \array_key_exists($normalizedPropertyName, $attributes) && \is_array($attributes[$normalizedPropertyName])) {

@@ -70,12 +70,15 @@ class JsonSchemaGenIdChainTest extends ApiTestCase
         $this->assertSame('#/definitions/HydraItemBaseSchemaWithoutId', $definition['allOf'][0]['$ref']);
     }
 
-    public function testNullGenIdInheritsFromParent(): void
+    public function testNullGenIdBelowFalseRelationKeepsIdLikeTheResponse(): void
     {
+        $response = self::createClient()->request('GET', '/json_schema_gen_id_chain/null_roots/1', ['headers' => ['Accept' => 'application/ld+json']])->toArray();
         [$name, $definition] = $this->findLeafDefinition(GenIdChainNullRoot::class);
 
-        $this->assertStringEndsWith('_noid', $name);
-        $this->assertSame('#/definitions/HydraItemBaseSchemaWithoutId', $definition['allOf'][0]['$ref']);
+        $this->assertArrayNotHasKey('@id', $response['first']);
+        $this->assertSame('/json_schema_gen_id_chain/leaves/3', $response['first']['second']['@id']);
+        $this->assertStringEndsNotWith('_noid', $name);
+        $this->assertSame('#/definitions/HydraItemBaseSchema', $definition['allOf'][0]['$ref']);
     }
 
     /**

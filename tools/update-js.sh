@@ -1,4 +1,6 @@
 #!/bin/bash
+set -euo pipefail
+
 rm -f package.lock
 rm -f package-lock.json
 echo "{}" > package.json
@@ -6,7 +8,7 @@ echo "{}" > package.json
 # (see src/Symfony/Bundle/Resources/views/Graphiql/index.html.twig and
 # src/Laravel/resources/views/graphiql.blade.php). React 19 removed UMD
 # builds, so no React/GraphiQL assets are bundled here.
-npm i @fontsource/open-sans swagger-ui redoc
+npm i @fontsource/open-sans@^5 swagger-ui@^5 redoc@^2
 
 for public in src/Symfony/Bundle/Resources/public/ src/Laravel/public/; do
 

@@ -115,14 +115,16 @@ class ValidationException extends RuntimeException implements ConstraintViolatio
     public function getId(): string
     {
         $ids = [];
+        $parts = [];
         foreach ($this->getConstraintViolationList() as $violation) {
             $ids[] = $violation->getCode();
+            $parts[] = [$violation->getPropertyPath(), (string) $violation->getMessage()];
         }
 
         $id = 1 < \count($ids) ? CompositeIdentifierParser::stringify(identifiers: $ids) : ($ids[0] ?? null);
 
         if (!$id) {
-            return spl_object_hash($this);
+            return hash('xxh128', serialize($parts));
         }
 
         return $id;

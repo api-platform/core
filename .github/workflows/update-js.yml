@@ -2,14 +2,14 @@ name: Update JS assets
 
 on:
   schedule:
-    - cron: '0 6 1 * *'
+    - cron: '0 6 * * 1'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 env:
-  BASE_BRANCH: '5.0'
+  BASE_BRANCH: '4.4'
   UPDATE_BRANCH: chore/update-js-assets
 
 jobs:
