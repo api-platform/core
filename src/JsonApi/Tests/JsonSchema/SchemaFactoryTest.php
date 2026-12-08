@@ -108,6 +108,70 @@ class SchemaFactoryTest extends TestCase
         $this->assertSame('Dummy.jsonapi', $resultSchema->getRootDefinitionKey());
     }
 
+    public function testBuildSchemaHonorsSerializationGroups(): void
+    {
+        // The JSON:API serializer applies the groups, so the schema must too: a property outside the
+        // normalization groups ("secret") is not serialized and must not be documented. The opt-out
+        // flag DISABLE_JSON_SCHEMA_SERIALIZER_GROUPS restores the "describe every property" behavior.
+        $operation = (new Get())->withShortName('Dummy')->withName('get')->withNormalizationContext(['groups' => ['read']]);
+        $resourceMetadataFactory = $this->prophesize(ResourceMetadataCollectionFactoryInterface::class);
+        $resourceMetadataFactory->create(Dummy::class)->willReturn(
+            new ResourceMetadataCollection(Dummy::class, [
+                (new ApiResource())->withShortName('Dummy')->withOperations(new Operations(['get' => $operation])),
+            ])
+        );
+
+        $grouped = ['enable_getter_setter_extraction' => true, 'serializer_groups' => ['read'], 'schema_type' => Schema::TYPE_OUTPUT];
+        $ungrouped = ['enable_getter_setter_extraction' => true, 'schema_type' => Schema::TYPE_OUTPUT];
+
+        $propertyNameCollectionFactory = $this->prophesize(PropertyNameCollectionFactoryInterface::class);
+        $propertyNameCollectionFactory->create(Dummy::class, $grouped)->willReturn(new PropertyNameCollection(['title']));
+        $propertyNameCollectionFactory->create(Dummy::class, $ungrouped)->willReturn(new PropertyNameCollection(['title', 'secret']));
+
+        $property = (new ApiProperty())->withReadable(true)->withNativeType(Type::string());
+        $propertyMetadataFactory = $this->prophesize(PropertyMetadataFactoryInterface::class);
+        $propertyMetadataFactory->create(Dummy::class, Argument::any(), Argument::cetera())->willReturn($property);
+
+        $resourceClassResolver = $this->prophesize(ResourceClassResolverInterface::class);
+        $resourceClassResolver->isResourceClass(Dummy::class)->willReturn(true);
+
+        $definitionNameFactory = new DefinitionNameFactory();
+        $baseSchemaFactory = new BaseSchemaFactory(
+            resourceMetadataFactory: $resourceMetadataFactory->reveal(),
+            propertyNameCollectionFactory: $propertyNameCollectionFactory->reveal(),
+            propertyMetadataFactory: $propertyMetadataFactory->reveal(),
+            definitionNameFactory: $definitionNameFactory,
+        );
+        $schemaFactory = new SchemaFactory(
+            schemaFactory: $baseSchemaFactory,
+            propertyMetadataFactory: $propertyMetadataFactory->reveal(),
+            resourceClassResolver: $resourceClassResolver->reveal(),
+            resourceMetadataFactory: $resourceMetadataFactory->reveal(),
+            definitionNameFactory: $definitionNameFactory,
+        );
+
+        // Default: the groups are honored, so "secret" is left out.
+        $attributes = $this->jsonApiAttributes($schemaFactory->buildSchema(Dummy::class));
+        $this->assertArrayHasKey('title', $attributes);
+        $this->assertArrayNotHasKey('secret', $attributes, 'a property outside the serialization groups must not be documented');
+
+        // Opt-out: every property is described again.
+        $attributes = $this->jsonApiAttributes($schemaFactory->buildSchema(Dummy::class, serializerContext: ['groups' => ['read'], SchemaFactory::DISABLE_JSON_SCHEMA_SERIALIZER_GROUPS => true]));
+        $this->assertArrayHasKey('title', $attributes);
+        $this->assertArrayHasKey('secret', $attributes);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function jsonApiAttributes(Schema $schema): array
+    {
+        $definitions = $schema->getDefinitions();
+        $key = $schema->getRootDefinitionKey();
+
+        return $definitions[$key.'.resource']['properties']['attributes']['properties'] ?? [];
+    }
+
     public function testHasRootDefinitionKeyBuildSchema(): void
     {
         $resultSchema = $this->schemaFactory->buildSchema(Dummy::class);

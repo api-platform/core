@@ -41,9 +41,9 @@ final class SchemaFactory implements SchemaFactoryInterface, SchemaFactoryAwareI
     use SchemaUriPrefixTrait;
 
     /**
-     * As JSON:API recommends using [includes](https://jsonapi.org/format/#fetching-includes) instead of groups
-     * this flag allows to force using groups to generate the JSON:API JSONSchema. Defaults to true, use it in
-     * a serializer context.
+     * Set to true in a serializer context to describe every property in the JSON:API JSON Schema,
+     * ignoring the serialization groups. Defaults to false: the schema honors the groups, matching
+     * what the JSON:API serializer actually returns.
      */
     public const DISABLE_JSON_SCHEMA_SERIALIZER_GROUPS = 'disable_json_schema_serializer_groups';
 
@@ -119,10 +119,12 @@ final class SchemaFactory implements SchemaFactoryInterface, SchemaFactoryAwareI
             return $this->schemaFactory->buildSchema($className, $format, $type, $operation, $schema, $serializerContext, $forceCollection);
         }
 
-        // We don't use the serializer context here as JSON:API doesn't leverage serializer groups for related resources.
-        // That is done by query parameter. @see https://jsonapi.org/format/#fetching-includes
+        // The JSON:API serializer applies the serialization groups, to the primary resource and to the
+        // included ones alike, so the schema honors them too: otherwise it documents properties that are
+        // never serialized (and, following every relation of every related resource, grows into a large
+        // cyclic document). Set DISABLE_JSON_SCHEMA_SERIALIZER_GROUPS to describe every property instead.
         $jsonApiSerializerContext = $serializerContext;
-        if (true === ($serializerContext[self::DISABLE_JSON_SCHEMA_SERIALIZER_GROUPS] ?? true) && $inputOrOutputClass === $className) {
+        if (true === ($serializerContext[self::DISABLE_JSON_SCHEMA_SERIALIZER_GROUPS] ?? false) && $inputOrOutputClass === $className) {
             $jsonApiSerializerContext['groups'] = null;
         }
 
