@@ -1,5 +1,23 @@
 # Changelog
 
+## v5.0.12
+
+### Dependencies
+
+* MCP: `api-platform/mcp` now requires `mcp/sdk ^0.10` (namespace split upstream, the MCP integration is still experimental) ([#8959](https://github.com/api-platform/core/pull/8959))
+
+### Bug fixes
+
+* [4d5a59208](https://github.com/api-platform/core/commit/4d5a592089cb6ef82517ffda99c50bf7215afb27) fix(jsonld): filter @context by serializer groups (#8563) (#8964)
+* [b448ac346](https://github.com/api-platform/core/commit/b448ac346e877f3fbbcf46238ce98d411b53dc39) fix(jsonschema): nested gen_id follows the serializer (#8965)
+* [d8abbd331](https://github.com/api-platform/core/commit/d8abbd331b5c684574bcc82f315b85bf93d8876c) fix(validator): hash violations for ValidationException id (#8962)
+* [8fb11de03](https://github.com/api-platform/core/commit/8fb11de030363119828479082a314d1cb7212806) fix(laravel): apply the requested OpenAPI spec version to the export (#8956)
+* [317e055c5](https://github.com/api-platform/core/commit/317e055c5acce6e08b2914992ce87de9228554a8) fix(laravel): do not merge a string filterContext into the filter context (#8952)
+
+### Features
+
+* [71ba05f3b](https://github.com/api-platform/core/commit/71ba05f3b2e09816f3a39b3ebce8f478979588ed) feat(mcp): support mcp/sdk 0.10 (#8959)
+
 ## v5.0.11
 
 ### Security
