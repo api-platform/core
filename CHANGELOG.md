@@ -1,5 +1,11 @@
 # Changelog
 
+## v5.0.13
+
+### Dependencies
+
+* MCP: revert to `mcp/sdk ^0.9`, no `symfony/mcp-bundle` release allows `^0.10` yet so 5.0.12 could not be installed with the bundle ([6ec572257](https://github.com/api-platform/core/commit/6ec572257999b7671626556d0acd94ffddef11e2), reverts [#8959](https://github.com/api-platform/core/pull/8959))
+
 ## v5.0.12
 
 ### Dependencies
