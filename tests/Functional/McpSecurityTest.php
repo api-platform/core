@@ -78,7 +78,7 @@ final class McpSecurityTest extends ApiTestCase
         $this->skipUnlessMcpIsAvailable();
 
         $client = self::createClient();
-        $sessionId = $this->initializeMcpSession($client, ['Authorization' => self::ADMIN_AUTH]);
+        $sessionId = $this->initializeMcpSession($client);
         $result = $this->callTool($client, $sessionId, $tool, $arguments, ['Authorization' => self::ADMIN_AUTH])->toArray(false);
 
         self::assertArrayNotHasKey('error', $result, 'MCP error: '.json_encode($result['error'] ?? null));
@@ -107,7 +107,7 @@ final class McpSecurityTest extends ApiTestCase
         $this->skipUnlessMcpIsAvailable();
 
         $client = self::createClient();
-        $sessionId = $this->initializeMcpSession($client, ['Authorization' => self::ADMIN_AUTH]);
+        $sessionId = $this->initializeMcpSession($client);
         $names = $this->listToolNames($client, $sessionId, ['Authorization' => self::ADMIN_AUTH]);
 
         self::assertContains('secured_tool', $names);
@@ -134,13 +134,10 @@ final class McpSecurityTest extends ApiTestCase
         }
     }
 
-    /**
-     * @param array<string, string> $headers
-     */
-    private function initializeMcpSession($client, array $headers = []): string
+    private function initializeMcpSession($client): string
     {
         $res = $client->request('POST', '/mcp', [
-            'headers' => $headers + [
+            'headers' => [
                 'Accept' => 'application/json, text/event-stream',
                 'Content-Type' => 'application/json',
             ],
@@ -178,7 +175,7 @@ final class McpSecurityTest extends ApiTestCase
                 'method' => 'tools/call',
                 'params' => [
                     'name' => $toolName,
-                    'arguments' => [] === $arguments ? new \stdClass() : $arguments,
+                    'arguments' => $arguments,
                 ],
             ],
         ]);

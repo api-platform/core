@@ -134,7 +134,7 @@ final class McpExceptionTest extends ApiTestCase
                 'method' => 'tools/call',
                 'params' => [
                     'name' => $toolName,
-                    'arguments' => [] === $arguments ? new \stdClass() : $arguments,
+                    'arguments' => $arguments,
                 ],
             ],
         ]);

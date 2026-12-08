@@ -14,17 +14,17 @@ declare(strict_types=1);
 namespace ApiPlatform\Mcp\Capability\Registry;
 
 use ApiPlatform\Mcp\Security\ElementAccessCheckerInterface;
+use Mcp\Capability\Registry\Loader\LoaderInterface;
+use Mcp\Capability\Registry\PromptReference;
+use Mcp\Capability\Registry\ResourceReference;
+use Mcp\Capability\Registry\ResourceTemplateReference;
+use Mcp\Capability\Registry\ToolReference;
+use Mcp\Capability\RegistryInterface;
 use Mcp\Schema\Page;
 use Mcp\Schema\Prompt;
 use Mcp\Schema\ResourceDefinition;
 use Mcp\Schema\ResourceTemplate;
 use Mcp\Schema\Tool;
-use Mcp\Server\Capability\Registry\Loader\LoaderInterface;
-use Mcp\Server\Capability\Registry\PromptReference;
-use Mcp\Server\Capability\Registry\ResourceReference;
-use Mcp\Server\Capability\Registry\ResourceTemplateReference;
-use Mcp\Server\Capability\Registry\ToolReference;
-use Mcp\Server\Capability\RegistryInterface;
 
 /**
  * Decorates the SDK registry, loading API Platform elements into it on first read.
