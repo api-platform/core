@@ -39,6 +39,7 @@ use ApiPlatform\Metadata\Tests\Fixtures\ApiResource\AttributeResource;
 use ApiPlatform\Metadata\Tests\Fixtures\ApiResource\AttributeResources;
 use ApiPlatform\Metadata\Tests\Fixtures\ApiResource\ExtraPropertiesResource;
 use ApiPlatform\Metadata\Tests\Fixtures\ApiResource\InvalidExceptionToStatusOperation;
+use ApiPlatform\Metadata\Tests\Fixtures\ApiResource\McpOnlyResource;
 use ApiPlatform\Metadata\Tests\Fixtures\ApiResource\MutationDescription;
 use ApiPlatform\Metadata\Tests\Fixtures\ApiResource\PasswordResource;
 use ApiPlatform\Metadata\Tests\Fixtures\ApiResource\ResourceClassPropagation;
@@ -489,5 +490,16 @@ class AttributesResourceMetadataCollectionFactoryTest extends TestCase
         $this->expectExceptionMessage(\sprintf('GraphQL operation name "item_query" is declared twice on resource "%s".', SameNameGraphQlOperationAttributes::class));
 
         $factory->create(SameNameGraphQlOperationAttributes::class);
+    }
+
+    public function testMcpOnlyClassHasNoDefaultHttpOperations(): void
+    {
+        $factory = new AttributesResourceMetadataCollectionFactory();
+
+        $resources = $factory->create(McpOnlyResource::class);
+
+        $this->assertCount(1, $resources);
+        $this->assertCount(0, $resources[0]->getOperations());
+        $this->assertSame(['mcp_only_tool', 'mcp_only_resource'], array_keys(iterator_to_array($resources[0]->getMcp())));
     }
 }
