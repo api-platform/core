@@ -55,6 +55,7 @@ return function (ContainerConfigurator $container) {
             service('serializer.mapping.class_metadata_factory'),
             service('api_platform.metadata.property.metadata_factory.serializer.inner'),
             service('api_platform.resource_class_resolver'),
+            service('api_platform.metadata.resource.name_collection_factory'),
         ]);
 
     $services->set('api_platform.metadata.property.metadata_factory.cached', CachedPropertyMetadataFactory::class)
@@ -73,6 +74,7 @@ return function (ContainerConfigurator $container) {
         ->args([
             service('api_platform.resource_class_resolver'),
             service('api_platform.metadata.property.metadata_factory.identifier.inner'),
+            service('api_platform.metadata.resource.name_collection_factory'),
         ]);
 
     $services->set('api_platform.metadata.property.metadata_factory.xml', ExtractorPropertyMetadataFactory::class)

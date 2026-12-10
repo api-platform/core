@@ -67,7 +67,12 @@ final class ContextBuilder implements AnonymousContextBuilderInterface, Operatio
     {
         $context = $this->getBaseContext($referenceType);
 
-        foreach ($this->resourceNameCollectionFactory->create() as $resourceClass) {
+        $resourceNameCollection = $this->resourceNameCollectionFactory->create();
+        foreach ($resourceNameCollection as $resourceClass) {
+            if ($resourceNameCollection->isCollected($resourceClass)) {
+                continue;
+            }
+
             foreach ($this->resourceMetadataFactory->create($resourceClass) as $resource) {
                 $resourceName = lcfirst($resource->getShortName());
 

@@ -11,17 +11,8 @@
 
 declare(strict_types=1);
 
-namespace ApiPlatform\Tests\Fixtures\TestBundle\Dto;
+namespace ApiPlatform\Metadata\Tests\Fixtures\ApiResource\InputOutputCollection\Dto;
 
-class CustomOutputDto
+final class OperationShortName
 {
-    /**
-     * @var string
-     */
-    public $foo;
-
-    /**
-     * @var int
-     */
-    public $bar;
 }

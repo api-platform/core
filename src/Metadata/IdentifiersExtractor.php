@@ -19,6 +19,7 @@ use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Util\CompositeIdentifierParser;
+use ApiPlatform\Metadata\Util\NonResourceIdentifiersTrait;
 use ApiPlatform\Metadata\Util\ResourceClassInfoTrait;
 use ApiPlatform\Metadata\Util\TypeHelper;
 use Symfony\Component\PropertyAccess\Exception\NoSuchPropertyException;
@@ -33,6 +34,7 @@ use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
  */
 final class IdentifiersExtractor implements IdentifiersExtractorInterface
 {
+    use NonResourceIdentifiersTrait;
     use ResourceClassInfoTrait;
     private readonly PropertyAccessorInterface $propertyAccessor;
 
@@ -51,11 +53,7 @@ final class IdentifiersExtractor implements IdentifiersExtractorInterface
     public function getIdentifiersFromItem(object $item, ?Operation $operation = null, array $context = []): array
     {
         if (!$this->isResourceClass($this->getObjectClass($item))) {
-            try {
-                return ['id' => $this->propertyAccessor->getValue($item, 'id')];
-            } catch (NoSuchPropertyException $e) {
-                throw new RuntimeException('Not able to retrieve identifiers.', $e->getCode(), $e);
-            }
+            return $this->getNonResourceIdentifiers($item);
         }
 
         if ($operation && $operation->getClass()) {

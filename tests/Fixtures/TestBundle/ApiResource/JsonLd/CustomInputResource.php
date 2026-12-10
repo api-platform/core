@@ -30,7 +30,7 @@ use Symfony\Component\Validator\Constraints as Assert;
         ),
         new Post(
             uriTemplate: '/jsonld_custom_inputs',
-            input: CustomInputDto::class,
+            input: JsonLdCustomInputDto::class,
             processor: [self::class, 'process'],
         ),
     ],
@@ -54,7 +54,7 @@ class CustomInputResource
         return $r;
     }
 
-    public static function process(CustomInputDto $data): self
+    public static function process(JsonLdCustomInputDto $data): self
     {
         $r = new self();
         $r->id = 1;
@@ -65,7 +65,7 @@ class CustomInputResource
     }
 }
 
-final class CustomInputDto
+final class JsonLdCustomInputDto
 {
     public ?string $foo = null;
 

@@ -16,7 +16,7 @@ namespace ApiPlatform\Tests\Fixtures\TestBundle\State;
 use ApiPlatform\Metadata\CollectionOperationInterface;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
-use ApiPlatform\Tests\Fixtures\TestBundle\Dto\CustomOutputDto;
+use ApiPlatform\Tests\Fixtures\TestBundle\Dto\DummyCustomOutputDto;
 
 final class CustomOutputDtoProvider implements ProviderInterface
 {
@@ -42,9 +42,9 @@ final class CustomOutputDtoProvider implements ProviderInterface
         return $this->toOutput($this->itemProvider->provide($operation, $uriVariables, $context));
     }
 
-    private function toOutput($object): CustomOutputDto
+    private function toOutput($object): DummyCustomOutputDto
     {
-        $output = new CustomOutputDto();
+        $output = new DummyCustomOutputDto();
         $output->foo = $object->lorem;
         $output->bar = (int) $object->ipsum;
 

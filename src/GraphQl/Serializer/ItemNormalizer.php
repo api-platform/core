@@ -24,6 +24,7 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInter
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\Util\ClassInfoTrait;
+use ApiPlatform\Metadata\Util\NonResourceIdentifiersTrait;
 use ApiPlatform\Serializer\ItemNormalizer as BaseItemNormalizer;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -40,6 +41,7 @@ use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 final class ItemNormalizer extends BaseItemNormalizer
 {
     use ClassInfoTrait;
+    use NonResourceIdentifiersTrait;
 
     public const FORMAT = 'graphql';
     public const ITEM_RESOURCE_CLASS_KEY = '#itemResourceClass';
@@ -80,7 +82,7 @@ final class ItemNormalizer extends BaseItemNormalizer
         if ($this->getOutputClass($context)) {
             $context['graphql_identifiers'] = [
                 self::ITEM_RESOURCE_CLASS_KEY => $context['operation']->getClass(),
-                self::ITEM_IDENTIFIERS_KEY => $this->identifiersExtractor->getIdentifiersFromItem($data, $context['operation'] ?? null),
+                self::ITEM_IDENTIFIERS_KEY => $this->isCollected($resourceClass) ? $this->getNonResourceIdentifiers($data) : $this->identifiersExtractor->getIdentifiersFromItem($data, $context['operation'] ?? null),
             ];
 
             return parent::normalize($data, $format, $context);

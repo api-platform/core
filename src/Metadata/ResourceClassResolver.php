@@ -69,8 +69,9 @@ final class ResourceClassResolver implements ResourceClassResolverInterface
 
         $mostSpecificResourceClass = null;
 
-        foreach ($this->resourceNameCollectionFactory->create() as $resourceClassName) {
-            if (!is_a($targetClass, $resourceClassName, true)) {
+        $resourceNameCollection = $this->resourceNameCollectionFactory->create();
+        foreach ($resourceNameCollection as $resourceClassName) {
+            if (!is_a($targetClass, $resourceClassName, true) || ($targetClass !== $resourceClassName && $resourceNameCollection->isCollected($resourceClassName))) {
                 continue;
             }
 
@@ -97,8 +98,9 @@ final class ResourceClassResolver implements ResourceClassResolverInterface
             return $this->localIsResourceClassCache[$type];
         }
 
-        foreach ($this->resourceNameCollectionFactory->create() as $resourceClass) {
-            if (is_a($type, $resourceClass, true)) {
+        $resourceNameCollection = $this->resourceNameCollectionFactory->create();
+        foreach ($resourceNameCollection as $resourceClass) {
+            if (is_a($type, $resourceClass, true) && ($type === $resourceClass || !$resourceNameCollection->isCollected($resourceClass))) {
                 return $this->localIsResourceClassCache[$type] = true;
             }
         }

@@ -31,7 +31,9 @@ use Symfony\Component\TypeInfo\Type\ObjectType;
 
 final class ApiPlatformDefinitionPolicy implements DefinitionPolicyInterface
 {
-    use ResourceMetadataTrait;
+    use ResourceMetadataTrait {
+        isNativeResourceClass as public;
+    }
 
     private const GLUE = '.';
     public const JSON_MERGE_PATCH_FORMAT = 'merge-patch+json';
