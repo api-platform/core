@@ -20,6 +20,8 @@ use ApiPlatform\Test\ApiTestCase;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\Animal;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\AnimalObservation;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\Issue6317\Issue6317;
+use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\JsonApiGroupedAuthor;
+use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\JsonApiGroupedBook;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\Species;
 use ApiPlatform\Tests\Fixtures\TestBundle\Entity\Answer;
 use ApiPlatform\Tests\Fixtures\TestBundle\Entity\Question;
@@ -52,6 +54,8 @@ class JsonApiJsonSchemaTest extends ApiTestCase
             Question::class,
             Answer::class,
             Issue6317::class,
+            JsonApiGroupedBook::class,
+            JsonApiGroupedAuthor::class,
         ];
     }
 
@@ -117,6 +121,28 @@ class JsonApiJsonSchemaTest extends ApiTestCase
         $this->assertArrayHasKey('anyOf', $included['items']);
         $this->assertCount(1, $included['items']['anyOf']);
         $this->assertSame('#/definitions/Species.jsonapi.resource', $included['items']['anyOf'][0]['$ref']);
+    }
+
+    public function testJsonApiIncludedSchemaHonorsParentGroups(): void
+    {
+        $operation = $this->operationMetadataFactory->create('_api_/json_api_grouped_books/{id}_get');
+        $schema = $this->schemaFactory->buildSchema(JsonApiGroupedBook::class, 'jsonapi', Schema::TYPE_OUTPUT, $operation);
+        $definitions = $schema->getDefinitions();
+
+        $included = null;
+        foreach ($definitions as $definition) {
+            if (isset($definition['properties']['included']['items']['anyOf'])) {
+                $included = $definition['properties']['included']['items']['anyOf'];
+                break;
+            }
+        }
+
+        $this->assertNotNull($included);
+        $this->assertCount(1, $included);
+        $attributes = $definitions[str_replace('#/definitions/', '', $included[0]['$ref'])]['properties']['attributes']['properties'];
+
+        $this->assertArrayHasKey('name', $attributes);
+        $this->assertArrayNotHasKey('secret', $attributes);
     }
 
     public function testJsonApiIncludesSchemaForSpecies(): void
