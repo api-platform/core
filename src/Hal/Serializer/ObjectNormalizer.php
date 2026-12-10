@@ -19,15 +19,17 @@ use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
- * Decorates the output with JSON HAL metadata when appropriate, but otherwise
- * just passes through to the decorated normalizer.
+ * Passes through to the decorated normalizer, and refuses denormalization as JSON HAL is read-only.
  */
 final class ObjectNormalizer implements NormalizerInterface, DenormalizerInterface
 {
     public const FORMAT = 'jsonhal';
 
-    public function __construct(private readonly NormalizerInterface $decorated, private readonly IriConverterInterface $iriConverter)
+    public function __construct(private readonly NormalizerInterface $decorated, ?IriConverterInterface $iriConverter = null)
     {
+        if (null !== $iriConverter) {
+            trigger_deprecation('api-platform/core', '5.1', 'Passing an "%s" to "%s" is deprecated and has no effect, the argument will be removed in 6.0.', IriConverterInterface::class, self::class);
+        }
     }
 
     /**
@@ -51,29 +53,7 @@ final class ObjectNormalizer implements NormalizerInterface, DenormalizerInterfa
      */
     public function normalize(mixed $data, ?string $format = null, array $context = []): array|string|int|float|bool|\ArrayObject|null
     {
-        if (isset($context['api_resource'])) {
-            $originalResource = $context['api_resource'];
-            unset($context['api_resource']);
-        }
-
-        $normalizedData = $this->decorated->normalize($data, $format, $context);
-        if (!\is_array($normalizedData)) {
-            return $normalizedData;
-        }
-
-        if (!isset($originalResource)) {
-            return $normalizedData;
-        }
-
-        $metadata = [
-            '_links' => [
-                'self' => [
-                    'href' => $this->iriConverter->getIriFromResource($originalResource),
-                ],
-            ],
-        ];
-
-        return $metadata + $normalizedData;
+        return $this->decorated->normalize($data, $format, $context);
     }
 
     /**
