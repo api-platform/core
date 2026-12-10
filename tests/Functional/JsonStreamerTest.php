@@ -236,6 +236,7 @@ class JsonStreamerTest extends ApiTestCase
         $this->assertContains($res['price'], ['0', '0.00']); // Depends on DB
         $this->assertStringStartsWith('/json_stream_resources/', $res['@id']);
         $this->assertSame('/contexts/JsonStreamResource', $res['@context']);
+        $this->assertSame($res['@id'], $r->getHeaders(false)['location'][0] ?? null);
 
         $container = static::getContainer();
         $registry = $container->get('doctrine');

@@ -36,6 +36,7 @@ return static function (ContainerConfigurator $container) {
             service('api_platform.metadata.resource.metadata_collection_factory'),
             '%api_platform.enable_head_request_optimization%',
             tagged_locator('api_platform.parameter_provider', 'key'),
+            service('api_platform.metadata.resource.view_resolver_factory'),
         ]);
 
     $services->set('api_platform.jsonld.state_provider.json_streamer', HydraJsonStreamerProvider::class)
@@ -54,6 +55,7 @@ return static function (ContainerConfigurator $container) {
             service('api_platform.metadata.resource.metadata_collection_factory'),
             '%api_platform.enable_head_request_optimization%',
             tagged_locator('api_platform.parameter_provider', 'key'),
+            service('api_platform.metadata.resource.view_resolver_factory'),
         ]);
 
     $services->set('api_platform.state_provider.json_streamer', JsonStreamerProvider::class)

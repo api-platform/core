@@ -588,6 +588,7 @@ class ApiPlatformProvider extends ServiceProvider
                 $app->make(OperationMetadataFactoryInterface::class),
                 $app->make(ResourceMetadataCollectionFactoryInterface::class),
                 new ServiceLocator($parameterProviders),
+                $app->make(ViewResolverFactoryInterface::class),
             );
 
             /** @var ConfigRepository */
