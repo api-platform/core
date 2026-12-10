@@ -18,10 +18,12 @@ use ApiPlatform\Hydra\IriTemplateMapping;
 use ApiPlatform\Metadata\FilterInterface;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Parameters;
-use ApiPlatform\Metadata\QueryParameterInterface;
+use ApiPlatform\Metadata\Util\SearchVariablesTrait;
 
 trait SearchHelperTrait
 {
+    use SearchVariablesTrait;
+
     /**
      * @param FilterInterface[] $filters
      */
@@ -46,68 +48,9 @@ trait SearchHelperTrait
         $mapping = [];
         $keys = [];
 
-        if ($filters) {
-            foreach ($filters as $filter) {
-                foreach ($filter->getDescription($resourceClass) as $variable => $data) {
-                    $keys[] = $variable;
-                    $mapping[] = new IriTemplateMapping(variable: $variable, property: $data['property'] ?? null, required: $data['required'] ?? false);
-                }
-            }
-        }
-
-        foreach ($parameters ?? $operation?->getParameters() ?? [] as $key => $parameter) {
-            if (!$parameter instanceof QueryParameterInterface || false === $parameter->getHydra()) {
-                continue;
-            }
-
-            // get possible mapping via the parameter's Filter
-            if ($getFilter && ($filterId = $parameter->getFilter()) && \is_string($filterId) && ($filter = $getFilter($filterId))) {
-                $filterDescription = $filter->getDescription($resourceClass);
-
-                foreach ($filterDescription as $variable => $description) {
-                    // This is a practice induced by PHP and is not necessary when implementing URI
-                    if (str_ends_with((string) $variable, '[]')) {
-                        continue;
-                    }
-
-                    if (!($descriptionProperty = $description['property'] ?? null)) {
-                        continue;
-                    }
-
-                    // Ensure the filter description matches the property defined in the QueryParameter
-                    if (($prop = $parameter->getProperty()) && $descriptionProperty !== $prop) {
-                        continue;
-                    }
-
-                    $variableName = $variable;
-
-                    if ($prop && str_starts_with($variable, $prop)) {
-                        $variableName = substr_replace($variable, $key, 0, \strlen($prop));
-                    }
-
-                    $keys[] = $variableName;
-                    $mapping[] = new IriTemplateMapping(
-                        variable: $variableName,
-                        property: $descriptionProperty,
-                        required: $parameter->getRequired() ?? $description['required'] ?? false
-                    );
-                }
-
-                if ($filterDescription) {
-                    continue;
-                }
-            }
-
-            if (!($property = $parameter->getProperty())) {
-                continue;
-            }
-
-            $m = new IriTemplateMapping(variable: $key, property: $property);
-            $keys[] = $key;
-            if (null !== ($required = $parameter->getRequired())) {
-                $m->required = $required;
-            }
-            $mapping[] = $m;
+        foreach ($this->getSearchVariables($operation, $resourceClass, $filters, $parameters, $getFilter) as $variable) {
+            $keys[] = $variable['variable'];
+            $mapping[] = new IriTemplateMapping(variable: $variable['variable'], property: $variable['property'], required: $variable['required']);
         }
 
         return ['mapping' => $mapping, 'keys' => $keys];

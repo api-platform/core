@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use ApiPlatform\Hal\JsonSchema\SchemaFactory;
+use ApiPlatform\Hal\Serializer\CollectionFiltersNormalizer;
 use ApiPlatform\Hal\Serializer\CollectionNormalizer;
 use ApiPlatform\Hal\Serializer\EntrypointNormalizer;
 use ApiPlatform\Hal\Serializer\ItemNormalizer;
@@ -50,6 +51,15 @@ return static function (ContainerConfigurator $container) {
             service('api_platform.metadata.resource.metadata_collection_factory'),
         ])
         ->tag('serializer.normalizer', ['priority' => -985]);
+
+    $services->set('api_platform.hal.normalizer.collection_filters', CollectionFiltersNormalizer::class)
+        ->decorate('api_platform.hal.normalizer.collection', null, 0)
+        ->args([
+            service('api_platform.hal.normalizer.collection_filters.inner'),
+            service('api_platform.metadata.resource.metadata_collection_factory'),
+            service('api_platform.resource_class_resolver'),
+            service('api_platform.filter_locator'),
+        ]);
 
     $services->set('api_platform.hal.normalizer.item', ItemNormalizer::class)
         ->args([
