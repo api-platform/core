@@ -34,7 +34,7 @@ trait ItemNormalizerTrait
     public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): mixed
     {
         // Avoid issues with proxies if we populated the object
-        if (isset($data['id']) && !isset($context[AbstractItemNormalizer::OBJECT_TO_POPULATE])) {
+        if (isset($data['id']) && !isset($context[AbstractItemNormalizer::OBJECT_TO_POPULATE]) && ($context['api_platform_input_class'] ?? null) !== $type && !$this->isBlankNode($type)) {
             if (isset($context['api_allow_update']) && true !== $context['api_allow_update']) {
                 throw new NotNormalizableValueException('Update is not allowed for this operation.');
             }

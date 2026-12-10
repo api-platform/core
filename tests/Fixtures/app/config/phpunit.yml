@@ -7,5 +7,17 @@ services:
         arguments:
             $env: '%kernel.environment%'
             $classes: '%env(require:RESOURCES)%'
+    phpunit_input_output_resource_name_collection:
+        class: ApiPlatform\Metadata\Resource\Factory\InputOutputResourceNameCollectionFactory
+        decorates: phpunit_resource_name_collection
+        decoration_on_invalid: ignore
+        arguments:
+            - '@.inner'
+            -
+                - '@api_platform.metadata.resource_extractor.xml'
+                - '@api_platform.metadata.resource_extractor.php_file'
+                - '@?api_platform.metadata.resource_extractor.yaml'
+            - '@?serializer.mapping.class_discriminator_resolver'
+            - '@?logger'
     config_cache_factory:
         class: ApiPlatform\Tests\ConfigCacheFactory

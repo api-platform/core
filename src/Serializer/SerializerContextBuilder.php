@@ -17,6 +17,7 @@ use ApiPlatform\Metadata\CollectionOperationInterface;
 use ApiPlatform\Metadata\Error as ErrorOperation;
 use ApiPlatform\Metadata\Exception\RuntimeException;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
+use ApiPlatform\Metadata\Resource\Factory\ViewResolverFactoryInterface;
 use ApiPlatform\Metadata\Util\AttributesExtractor;
 use ApiPlatform\State\SerializerContextBuilderInterface;
 use ApiPlatform\State\Util\StateOptionsTrait;
@@ -34,7 +35,7 @@ final class SerializerContextBuilder implements SerializerContextBuilderInterfac
 {
     use StateOptionsTrait;
 
-    public function __construct(private readonly ?ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory = null, private readonly bool $debug = false)
+    public function __construct(private readonly ?ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory = null, private readonly bool $debug = false, private readonly ?ViewResolverFactoryInterface $viewResolverFactory = null)
     {
     }
 
@@ -68,8 +69,9 @@ final class SerializerContextBuilder implements SerializerContextBuilderInterfac
         $context['output'] = $operation->getOutput();
 
         // Special case as this is usually handled by our OperationContextTrait, here we want to force the IRI in the response
-        if (!$operation instanceof CollectionOperationInterface && method_exists($operation, 'getItemUriTemplate') && $operation->getItemUriTemplate()) {
-            $context['item_uri_template'] = $operation->getItemUriTemplate();
+        $itemUriTemplate = $this->viewResolverFactory ? $this->viewResolverFactory->create()->getItemUriTemplate($operation) : (method_exists($operation, 'getItemUriTemplate') ? $operation->getItemUriTemplate() : null);
+        if (!$operation instanceof CollectionOperationInterface && $itemUriTemplate) {
+            $context['item_uri_template'] = $itemUriTemplate;
         }
 
         if ($types = $operation->getTypes()) {

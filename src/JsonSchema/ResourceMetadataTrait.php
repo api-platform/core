@@ -27,6 +27,11 @@ trait ResourceMetadataTrait
 {
     use ResourceClassInfoTrait;
 
+    private function isNativeResourceClass(string $class): bool
+    {
+        return $this->isResourceClass($class) && !($this->resourceMetadataFactory?->create($class)->isCollected() ?? false);
+    }
+
     private function findOutputClass(string $className, string $type, Operation $operation, ?array $serializerContext): ?string
     {
         $inputOrOutput = ['class' => $className];

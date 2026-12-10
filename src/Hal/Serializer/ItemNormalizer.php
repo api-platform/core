@@ -105,7 +105,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
 
         $context = $this->initContext($resourceClass, $context);
 
-        $iri = $context['iri'] ??= $this->iriConverter->getIriFromResource($data, UrlGeneratorInterface::ABS_PATH, $context['operation'] ?? null, $context);
+        $iri = false === ($context['output']['gen_id'] ?? true) && $this->isBlankNode($resourceClass) ? null : ($context['iri'] ??= $this->iriConverter->getIriFromResource($data, UrlGeneratorInterface::ABS_PATH, $context['operation'] ?? null, $context));
         $context['object'] = $data;
         $context['format'] = $format;
         $context['api_normalize'] = true;
@@ -122,7 +122,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
             return $normalizedData;
         }
 
-        $metadata = [
+        $metadata = null === $iri ? [] : [
             '_links' => [
                 'self' => [
                     'href' => $iri,
@@ -236,11 +236,16 @@ final class ItemNormalizer extends AbstractItemNormalizer
                     $cacheKey = null;
                 }
 
-                if ($propertyMetadata->isReadableLink()) {
+                $isBlankNode = null !== $className && $this->isBlankNode($className);
+
+                if ($propertyMetadata->isReadableLink() || ($isBlankNode && false === $propertyMetadata->getGenId())) {
                     $components['embedded'][] = $relation;
                 }
 
-                $components['links'][] = $relation;
+                if (!$isBlankNode) {
+                    $components['links'][] = $relation;
+                }
+
                 $isRelationship = true;
             }
 

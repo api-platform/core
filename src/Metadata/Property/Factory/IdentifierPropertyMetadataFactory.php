@@ -15,11 +15,12 @@ namespace ApiPlatform\Metadata\Property\Factory;
 
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\Exception\PropertyNotFoundException;
+use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 
 final class IdentifierPropertyMetadataFactory implements PropertyMetadataFactoryInterface
 {
-    public function __construct(private readonly ResourceClassResolverInterface $resourceClassResolver, private readonly ?PropertyMetadataFactoryInterface $decorated = null)
+    public function __construct(private readonly ResourceClassResolverInterface $resourceClassResolver, private readonly ?PropertyMetadataFactoryInterface $decorated = null, private readonly ?ResourceNameCollectionFactoryInterface $resourceNameCollectionFactory = null)
     {
     }
 
@@ -40,6 +41,10 @@ final class IdentifierPropertyMetadataFactory implements PropertyMetadataFactory
         }
 
         if ('id' === $property && null === $propertyMetadata->isIdentifier()) {
+            if ($this->resourceNameCollectionFactory?->create()->isCollected($resourceClass)) {
+                return $propertyMetadata;
+            }
+
             return $propertyMetadata->withIdentifier(true);
         }
 

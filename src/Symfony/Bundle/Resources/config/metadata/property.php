@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use ApiPlatform\Metadata\Property\Factory\AttributePropertyMetadataFactory;
+use ApiPlatform\Metadata\Property\Factory\BlankNodePropertyMetadataFactory;
 use ApiPlatform\Metadata\Property\Factory\CachedPropertyMetadataFactory;
 use ApiPlatform\Metadata\Property\Factory\DefaultPropertyMetadataFactory;
 use ApiPlatform\Metadata\Property\Factory\ExtractorPropertyMetadataFactory;
@@ -40,12 +41,21 @@ return function (ContainerConfigurator $container) {
         ->decorate('api_platform.metadata.property.metadata_factory', null, 35)
         ->args([service('api_platform.metadata.property.metadata_factory.attribute.inner')]);
 
+    $services->set('api_platform.metadata.property.metadata_factory.blank_node', BlankNodePropertyMetadataFactory::class)
+        ->decorate('api_platform.metadata.property.metadata_factory', null, 32)
+        ->args([
+            service('api_platform.metadata.property.metadata_factory.blank_node.inner'),
+            service('api_platform.resource_class_resolver'),
+            service_closure('api_platform.metadata.resource.metadata_collection_factory'),
+        ]);
+
     $services->set('api_platform.metadata.property.metadata_factory.serializer', SerializerPropertyMetadataFactory::class)
         ->decorate('api_platform.metadata.property.metadata_factory', null, 30)
         ->args([
             service('serializer.mapping.class_metadata_factory'),
             service('api_platform.metadata.property.metadata_factory.serializer.inner'),
             service('api_platform.resource_class_resolver'),
+            service('api_platform.metadata.resource.name_collection_factory'),
         ]);
 
     $services->set('api_platform.metadata.property.metadata_factory.cached', CachedPropertyMetadataFactory::class)
@@ -64,6 +74,7 @@ return function (ContainerConfigurator $container) {
         ->args([
             service('api_platform.resource_class_resolver'),
             service('api_platform.metadata.property.metadata_factory.identifier.inner'),
+            service('api_platform.metadata.resource.name_collection_factory'),
         ]);
 
     $services->set('api_platform.metadata.property.metadata_factory.xml', ExtractorPropertyMetadataFactory::class)

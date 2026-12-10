@@ -17,6 +17,8 @@ use ApiPlatform\Metadata\Resource\Factory\AlternateUriResourceMetadataCollection
 use ApiPlatform\Metadata\Resource\Factory\AttributesResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\BackedEnumResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\CachedResourceMetadataCollectionFactory;
+use ApiPlatform\Metadata\Resource\Factory\CachedViewResolverFactory;
+use ApiPlatform\Metadata\Resource\Factory\CollectedResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\ConcernsResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\ExtractorResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\FiltersResourceMetadataCollectionFactory;
@@ -31,6 +33,8 @@ use ApiPlatform\Metadata\Resource\Factory\ParameterResourceMetadataCollectionFac
 use ApiPlatform\Metadata\Resource\Factory\PhpFileResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\UriTemplateResourceMetadataCollectionFactory;
+use ApiPlatform\Metadata\Resource\Factory\ViewResolverFactory;
+use ApiPlatform\Metadata\Resource\Factory\ViewResolverFactoryInterface;
 use ApiPlatform\Symfony\Metadata\Resource\Factory\ContainerParameterResourceMetadataCollectionFactory;
 use ApiPlatform\Symfony\Metadata\Resource\Factory\ControllerApiOperationResourceMetadataCollectionFactory;
 
@@ -85,6 +89,15 @@ return function (ContainerConfigurator $container) {
         ->args([
             service('service_container'),
             service('api_platform.metadata.resource.metadata_collection_factory.container_parameter.inner'),
+        ]);
+
+    $services->set('api_platform.metadata.resource.metadata_collection_factory.collected', CollectedResourceMetadataCollectionFactory::class)
+        ->decorate('api_platform.metadata.resource.metadata_collection_factory', null, 750)
+        ->args([
+            service('api_platform.metadata.resource.name_collection_factory'),
+            service('api_platform.metadata.resource.metadata_collection_factory.collected.inner'),
+            '%api_platform.defaults%',
+            service('serializer.mapping.class_discriminator_resolver')->ignoreOnInvalid(),
         ]);
 
     $services->set('api_platform.metadata.resource.metadata_collection_factory.not_exposed_operation', NotExposedOperationResourceMetadataCollectionFactory::class)
@@ -181,6 +194,21 @@ return function (ContainerConfigurator $container) {
         ->args([
             service('api_platform.cache.metadata.resource_collection'),
             service('api_platform.metadata.resource.metadata_collection_factory.cached.inner'),
+        ]);
+
+    $services->set('api_platform.metadata.resource.view_resolver_factory', ViewResolverFactory::class)
+        ->args([
+            service('api_platform.metadata.resource.name_collection_factory'),
+            service('api_platform.metadata.resource.metadata_collection_factory'),
+        ]);
+
+    $services->alias(ViewResolverFactoryInterface::class, 'api_platform.metadata.resource.view_resolver_factory');
+
+    $services->set('api_platform.metadata.resource.view_resolver_factory.cached', CachedViewResolverFactory::class)
+        ->decorate('api_platform.metadata.resource.view_resolver_factory', null, -10)
+        ->args([
+            service('api_platform.cache.metadata.resource_collection'),
+            service('api_platform.metadata.resource.view_resolver_factory.cached.inner'),
         ]);
 
     $services->set('api_platform.cache.metadata.resource_collection')

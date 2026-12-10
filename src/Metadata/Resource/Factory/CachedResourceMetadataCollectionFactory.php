@@ -24,7 +24,7 @@ use Psr\Cache\CacheItemPoolInterface;
  */
 final class CachedResourceMetadataCollectionFactory implements ResourceMetadataCollectionFactoryInterface
 {
-    public const CACHE_KEY_PREFIX = 'resource_metadata_collection_';
+    public const CACHE_KEY_PREFIX = 'resource_metadata_collection_v2_';
 
     /** @var array<string, ResourceMetadataCollection> */
     private array $localCache = [];
@@ -50,11 +50,13 @@ final class CachedResourceMetadataCollectionFactory implements ResourceMetadataC
         }
 
         if ($cacheItem->isHit()) {
-            return $this->localCache[$cacheKey] = new ResourceMetadataCollection($resourceClass, $cacheItem->get());
+            [$resources, $collected] = $cacheItem->get();
+
+            return $this->localCache[$cacheKey] = new ResourceMetadataCollection($resourceClass, $resources, $collected);
         }
 
         $resourceMetadataCollection = $this->decorated->create($resourceClass);
-        $cacheItem->set((array) $resourceMetadataCollection);
+        $cacheItem->set([(array) $resourceMetadataCollection, $resourceMetadataCollection->isCollected()]);
         $this->cacheItemPool->save($cacheItem);
 
         return $this->localCache[$cacheKey] = $resourceMetadataCollection;

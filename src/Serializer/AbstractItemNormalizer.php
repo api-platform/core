@@ -175,6 +175,10 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
             $context['api_platform_output_class'] = $outputClass;
             $context[self::ALLOW_EXTRA_ATTRIBUTES] = false;
 
+            if ($this->isCollected($outputClass)) {
+                return $this->normalize($data, $format, $context);
+            }
+
             return $this->serializer->normalize($data, $format, $context);
         }
 
@@ -724,7 +728,7 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
      */
     protected function getAllowedAttributes(string|object $classOrObject, array $context, bool $attributesAsString = false): array|bool
     {
-        if (!$this->resourceClassResolver->isResourceClass($context['resource_class'])) {
+        if (!$this->resourceClassResolver->isResourceClass($context['resource_class']) || (isset($context['api_denormalize']) && $this->isCollected($context['resource_class']))) {
             return parent::getAllowedAttributes($classOrObject, $context, $attributesAsString);
         }
 
@@ -1200,6 +1204,7 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
         foreach ($types as $type) {
             if ($type instanceof CollectionType && $type->getCollectionValueType()->isSatisfiedBy($typeIsResourceClass)) {
                 $childContext = $this->createChildContext($this->createOperationContext($context, $className, $propertyMetadata), $attribute, $format);
+                unset($childContext['item_uri_template']);
 
                 // @see ApiPlatform\Hal\Serializer\ItemNormalizer:getComponents logic for intentional duplicate content
                 // @see ApiPlatform\JsonApi\Serializer\ItemNormalizer:getComponents logic for intentional duplicate content
@@ -1338,6 +1343,16 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
         }
 
         return $value;
+    }
+
+    protected function isCollected(string $class): bool
+    {
+        return $this->resourceClassResolver->isResourceClass($class) && ($this->resourceMetadataCollectionFactory?->create($class)->isCollected() ?? false);
+    }
+
+    protected function isBlankNode(string $resourceClass): bool
+    {
+        return null !== $this->resourceMetadataCollectionFactory && $this->resourceClassResolver->isResourceClass($resourceClass) && $this->resourceMetadataCollectionFactory->create($this->resourceClassResolver->getResourceClass(null, $resourceClass))->isBlankNode();
     }
 
     /**

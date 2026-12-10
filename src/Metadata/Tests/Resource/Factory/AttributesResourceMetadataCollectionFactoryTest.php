@@ -41,6 +41,7 @@ use ApiPlatform\Metadata\Tests\Fixtures\ApiResource\AttributeResources;
 use ApiPlatform\Metadata\Tests\Fixtures\ApiResource\ConcreteTraitPropertyChild;
 use ApiPlatform\Metadata\Tests\Fixtures\ApiResource\ExtraPropertiesResource;
 use ApiPlatform\Metadata\Tests\Fixtures\ApiResource\InvalidExceptionToStatusOperation;
+use ApiPlatform\Metadata\Tests\Fixtures\ApiResource\McpOnlyResource;
 use ApiPlatform\Metadata\Tests\Fixtures\ApiResource\MutationDescription;
 use ApiPlatform\Metadata\Tests\Fixtures\ApiResource\PasswordResource;
 use ApiPlatform\Metadata\Tests\Fixtures\ApiResource\ResourceClassPropagation;
@@ -550,5 +551,16 @@ class AttributesResourceMetadataCollectionFactoryTest extends TestCase
         $resolver->method('getMappingForClass')->willReturnCallback(static fn (string $class): ?ClassDiscriminatorMapping => $parentClass === $class ? new ClassDiscriminatorMapping('kind', $typesMapping) : null);
 
         return $resolver;
+    }
+
+    public function testMcpOnlyClassHasNoDefaultHttpOperations(): void
+    {
+        $factory = new AttributesResourceMetadataCollectionFactory();
+
+        $resources = $factory->create(McpOnlyResource::class);
+
+        $this->assertCount(1, $resources);
+        $this->assertCount(0, $resources[0]->getOperations());
+        $this->assertSame(['mcp_only_tool', 'mcp_only_resource'], array_keys(iterator_to_array($resources[0]->getMcp())));
     }
 }

@@ -16,12 +16,15 @@ namespace ApiPlatform\Laravel\Tests\Metadata;
 use ApiPlatform\Laravel\Metadata\CachePropertyMetadataFactory;
 use ApiPlatform\Laravel\Metadata\CachePropertyNameCollectionMetadataFactory;
 use ApiPlatform\Laravel\Metadata\CacheResourceCollectionMetadataFactory;
+use ApiPlatform\Laravel\Metadata\CacheResourceNameCollectionFactory;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Property\PropertyNameCollection;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
+use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
+use ApiPlatform\Metadata\Resource\ResourceNameCollection;
 use Illuminate\Support\Facades\Cache;
 use Orchestra\Testbench\TestCase;
 
@@ -88,6 +91,29 @@ class CacheMetadataFactoriesTest extends TestCase
         Cache::store('array')->clear();
 
         $this->assertSame($collection, $factory->create('App\Models\Book'));
+    }
+
+    public function testResourceMetadataCollectionCachedBeforeTheUpgradeIsNotRead(): void
+    {
+        Cache::store('array')->forever('App\Models\Book', 'stale');
+
+        $collection = new ResourceMetadataCollection('App\Models\Book');
+        $decorated = $this->createMock(ResourceMetadataCollectionFactoryInterface::class);
+        $decorated->expects($this->once())->method('create')->with('App\Models\Book')->willReturn($collection);
+
+        $this->assertSame($collection, (new CacheResourceCollectionMetadataFactory($decorated, 'array'))->create('App\Models\Book'));
+    }
+
+    public function testResourceNameCollectionIsCached(): void
+    {
+        $collection = new ResourceNameCollection(['App\Models\Book']);
+        $decorated = $this->createMock(ResourceNameCollectionFactoryInterface::class);
+        $decorated->expects($this->once())->method('create')->willReturn($collection);
+
+        $factory = new CacheResourceNameCollectionFactory($decorated, 'array');
+
+        $this->assertSame($collection, $factory->create());
+        $this->assertSame($collection, $factory->create());
     }
 
     public function testDifferentKeysAreCachedIndependently(): void

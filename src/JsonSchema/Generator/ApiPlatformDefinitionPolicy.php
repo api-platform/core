@@ -31,7 +31,9 @@ use Symfony\Component\TypeInfo\Type\ObjectType;
 
 final class ApiPlatformDefinitionPolicy implements DefinitionPolicyInterface
 {
-    use ResourceMetadataTrait;
+    use ResourceMetadataTrait {
+        isNativeResourceClass as public;
+    }
 
     private const GLUE = '.';
     public const JSON_MERGE_PATCH_FORMAT = 'merge-patch+json';
@@ -134,7 +136,7 @@ final class ApiPlatformDefinitionPolicy implements DefinitionPolicyInterface
             $name .= self::GLUE.'partial';
         }
 
-        if (false === $this->resolveGenId($parent)) {
+        if (false === $this->resolveGenId($parent, $config)) {
             $name .= '_noid';
         }
 
@@ -145,21 +147,19 @@ final class ApiPlatformDefinitionPolicy implements DefinitionPolicyInterface
         return preg_replace('/[^a-zA-Z0-9.\-_]/', self::GLUE, $name);
     }
 
-    public function resolveGenId(?DefinitionParent $parent): bool
+    public function resolveGenId(?DefinitionParent $parent, Configuration $config): bool
     {
-        for (; null !== $parent; $parent = $parent->parent) {
-            try {
-                $genId = $this->propertyMetadataFactory->create($parent->class, $parent->property)->getGenId();
-            } catch (PropertyNotFoundException) {
-                continue;
-            }
-
-            if (null !== $genId) {
-                return $genId;
-            }
+        if (null === $parent) {
+            return true;
         }
 
-        return true;
+        $operationGenId = $config->context[ConfigurationFactory::CONTEXT_GEN_ID] ?? true;
+
+        try {
+            return $this->propertyMetadataFactory->create($parent->class, $parent->property)->getGenId() ?? $operationGenId;
+        } catch (PropertyNotFoundException) {
+            return $operationGenId;
+        }
     }
 
     public function findNestedOperation(string $class, Configuration $config): ?Operation

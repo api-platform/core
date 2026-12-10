@@ -108,6 +108,8 @@ use ApiPlatform\Laravel\GraphQl\Controller\GraphiQlController;
 use ApiPlatform\Laravel\JsonApi\State\JsonApiProvider;
 use ApiPlatform\Laravel\Metadata\CachePropertyMetadataFactory;
 use ApiPlatform\Laravel\Metadata\CachePropertyNameCollectionMetadataFactory;
+use ApiPlatform\Laravel\Metadata\CacheResourceNameCollectionFactory;
+use ApiPlatform\Laravel\Metadata\CacheViewResolverFactory;
 use ApiPlatform\Laravel\Routing\IriConverter;
 use ApiPlatform\Laravel\Routing\Router as UrlGeneratorRouter;
 use ApiPlatform\Laravel\Routing\SkolemIriConverter;
@@ -137,6 +139,7 @@ use ApiPlatform\Metadata\Operation\Factory\OperationMetadataFactoryInterface;
 use ApiPlatform\Metadata\Operation\PathSegmentNameGeneratorInterface;
 use ApiPlatform\Metadata\Operation\UnderscorePathSegmentNameGenerator;
 use ApiPlatform\Metadata\Property\Factory\AttributePropertyMetadataFactory;
+use ApiPlatform\Metadata\Property\Factory\BlankNodePropertyMetadataFactory;
 use ApiPlatform\Metadata\Property\Factory\ClassLevelAttributePropertyNameCollectionFactory;
 use ApiPlatform\Metadata\Property\Factory\ConcernsPropertyNameCollectionMetadataFactory;
 use ApiPlatform\Metadata\Property\Factory\PropertyInfoPropertyMetadataFactory;
@@ -146,11 +149,14 @@ use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface
 use ApiPlatform\Metadata\Property\Factory\SerializerPropertyMetadataFactory;
 use ApiPlatform\Metadata\Resource\Factory\AttributesResourceNameCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\ConcernsResourceNameCollectionFactory;
+use ApiPlatform\Metadata\Resource\Factory\InputOutputResourceNameCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\LinkFactory;
 use ApiPlatform\Metadata\Resource\Factory\LinkFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ObjectMapperMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
+use ApiPlatform\Metadata\Resource\Factory\ViewResolverFactory;
+use ApiPlatform\Metadata\Resource\Factory\ViewResolverFactoryInterface;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use ApiPlatform\Metadata\ResourceClassResolver;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
@@ -200,10 +206,10 @@ use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Mcp\Capability\Registry;
+use Mcp\Capability\RegistryInterface;
+use Mcp\Server;
 use Mcp\Server\Builder;
-use Mcp\Server\Capability\Registry;
-use Mcp\Server\Capability\RegistryInterface;
-use Mcp\Server\Server;
 use Mcp\Server\Session\InMemorySessionStore;
 use Negotiation\Negotiator;
 use PHPStan\PhpDocParser\Parser\PhpDocParser;
@@ -358,7 +364,10 @@ class ApiPlatformProvider extends ServiceProvider
                 }
             }
 
-            return new ConcernsResourceNameCollectionFactory($paths, new AttributesResourceNameCollectionFactory($paths));
+            return new CacheResourceNameCollectionFactory(
+                new InputOutputResourceNameCollectionFactory(new ConcernsResourceNameCollectionFactory($paths, new AttributesResourceNameCollectionFactory($paths)), logger: $logger),
+                true === $config->get('app.debug') ? 'array' : $config->get('api-platform.cache', 'file'),
+            );
         });
 
         $this->app->bind(ResourceClassResolverInterface::class, ResourceClassResolver::class);
@@ -384,19 +393,24 @@ class ApiPlatformProvider extends ServiceProvider
                     $app->make(ResourceClassResolverInterface::class),
                     new SerializerPropertyMetadataFactory(
                         $app->make(SerializerClassMetadataFactory::class),
-                        new PropertyInfoPropertyMetadataFactory(
-                            $app->make(PropertyInfoExtractorInterface::class),
-                            new AttributePropertyMetadataFactory(
-                                new EloquentAttributePropertyMetadataFactory(
-                                    new EloquentPropertyMetadataFactory(
-                                        $app->make(ModelMetadata::class),
+                        new BlankNodePropertyMetadataFactory(
+                            new PropertyInfoPropertyMetadataFactory(
+                                $app->make(PropertyInfoExtractorInterface::class),
+                                new AttributePropertyMetadataFactory(
+                                    new EloquentAttributePropertyMetadataFactory(
+                                        new EloquentPropertyMetadataFactory(
+                                            $app->make(ModelMetadata::class),
+                                        ),
                                     ),
+                                    $nameConverter
                                 ),
-                                $nameConverter
+                                $app->make(ResourceClassResolverInterface::class)
                             ),
-                            $app->make(ResourceClassResolverInterface::class)
+                            $app->make(ResourceClassResolverInterface::class),
+                            static fn (): ResourceMetadataCollectionFactoryInterface => $app->make(ResourceMetadataCollectionFactoryInterface::class),
                         ),
-                        $app->make(ResourceClassResolverInterface::class)
+                        $app->make(ResourceClassResolverInterface::class),
+                        $app->make(ResourceNameCollectionFactoryInterface::class)
                     )
                 ),
                 true === $config->get('app.debug') ? 'array' : $config->get('api-platform.cache', 'file'),
@@ -472,6 +486,17 @@ class ApiPlatformProvider extends ServiceProvider
         });
 
         $this->app->bind(OperationMetadataFactoryInterface::class, OperationMetadataFactory::class);
+
+        $this->app->singleton(ViewResolverFactoryInterface::class, static function (Application $app) {
+            /** @var ConfigRepository $config */
+            $config = $app['config'];
+
+            return new CacheViewResolverFactory(
+                new ViewResolverFactory($app->make(ResourceNameCollectionFactoryInterface::class), $app->make(ResourceMetadataCollectionFactoryInterface::class)),
+                true === $config->get('app.debug') ? 'array' : $config->get('api-platform.cache', 'file'),
+                $app->make(ModelMetadata::class),
+            );
+        });
 
         $this->app->singleton(ReadProvider::class, static function (Application $app) {
             return new ReadProvider($app->make(CallableProvider::class));
@@ -566,6 +591,7 @@ class ApiPlatformProvider extends ServiceProvider
                 $app->make(OperationMetadataFactoryInterface::class),
                 $app->make(ResourceMetadataCollectionFactoryInterface::class),
                 new ServiceLocator($parameterProviders),
+                $app->make(ViewResolverFactoryInterface::class),
             );
 
             /** @var ConfigRepository */
@@ -615,7 +641,7 @@ class ApiPlatformProvider extends ServiceProvider
             /** @var ConfigRepository */
             $config = $app['config'];
 
-            return new SerializerContextBuilder($app->make(ResourceMetadataCollectionFactoryInterface::class), $config->get('app.debug'));
+            return new SerializerContextBuilder($app->make(ResourceMetadataCollectionFactoryInterface::class), $config->get('app.debug'), $app->make(ViewResolverFactoryInterface::class));
         });
         $this->app->bind(SerializerContextBuilderInterface::class, EloquentSerializerContextBuilder::class);
         $this->app->singleton(EloquentSerializerContextBuilder::class, static function (Application $app) {
@@ -732,6 +758,7 @@ class ApiPlatformProvider extends ServiceProvider
                 $app->make(NameConverterInterface::class),
                 $defaultContext,
                 subtypeResolver: self::getSubtypeResolver($app),
+                viewResolverFactory: $app->make(ViewResolverFactoryInterface::class),
             );
         });
 
@@ -814,7 +841,6 @@ class ApiPlatformProvider extends ServiceProvider
         $this->app->singleton(HalObjectNormalizer::class, static function (Application $app) {
             return new HalObjectNormalizer(
                 $app->make(ObjectNormalizer::class),
-                $app->make(IriConverterInterface::class)
             );
         });
 
@@ -1040,6 +1066,7 @@ class ApiPlatformProvider extends ServiceProvider
                 $defaultContext,
                 $entrypointEnabled,
                 subtypeResolver: self::getSubtypeResolver($app),
+                viewResolverFactory: $app->make(ViewResolverFactoryInterface::class),
             );
         });
 
@@ -1135,6 +1162,7 @@ class ApiPlatformProvider extends ServiceProvider
                 identifiersExtractor: $app->make(IdentifiersExtractorInterface::class),
                 useIriAsId: $useIriAsId,
                 subtypeResolver: self::getSubtypeResolver($app),
+                viewResolverFactory: $app->make(ViewResolverFactoryInterface::class),
             );
         });
 
@@ -1168,8 +1196,6 @@ class ApiPlatformProvider extends ServiceProvider
             return new JsonApiObjectNormalizer(
                 $app->make(ObjectNormalizer::class),
                 $app->make(IriConverterInterface::class),
-                $app->make(ResourceClassResolverInterface::class),
-                $app->make(ResourceMetadataCollectionFactoryInterface::class),
             );
         });
 
@@ -1291,6 +1317,7 @@ class ApiPlatformProvider extends ServiceProvider
                 null,
                 $app->make(OperationResourceClassResolverInterface::class),
                 subtypeResolver: self::getSubtypeResolver($app),
+                viewResolverFactory: $app->make(ViewResolverFactoryInterface::class),
             );
         });
 
@@ -1523,8 +1550,6 @@ class ApiPlatformProvider extends ServiceProvider
         $this->app->singleton(GraphQlObjectNormalizer::class, static function (Application $app) {
             return new GraphQlObjectNormalizer(
                 $app->make(ObjectNormalizer::class),
-                $app->make(IriConverterInterface::class),
-                $app->make(IdentifiersExtractorInterface::class),
             );
         });
 

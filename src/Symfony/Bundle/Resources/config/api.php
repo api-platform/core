@@ -128,7 +128,8 @@ return function (ContainerConfigurator $container) {
 
     $services->set('api_platform.serializer.context_builder', SerializerContextBuilder::class)
         ->arg(0, service('api_platform.metadata.resource.metadata_collection_factory'))
-        ->arg('$debug', '%kernel.debug%');
+        ->arg('$debug', '%kernel.debug%')
+        ->arg('$viewResolverFactory', service('api_platform.metadata.resource.view_resolver_factory'));
 
     $services->set('api_platform.serializer.filter_parameter_provider', SerializerFilterParameterProvider::class)
         ->args([service('api_platform.filter_locator')])

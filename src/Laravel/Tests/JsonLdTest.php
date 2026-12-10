@@ -298,6 +298,23 @@ class JsonLdTest extends TestCase
         $this->assertMatchesRegularExpression('~^/api/.well-known/genid/~', $response->json('@id'));
     }
 
+    public function testOutputHasItsOwnContext(): void
+    {
+        $response = $this->get('/api/outputs', ['accept' => 'application/ld+json']);
+        $response->assertStatus(200);
+        $this->assertSame('/api/contexts/NotAResource', $response->json('@context'));
+
+        $this->get('/api/contexts/NotAResource', ['accept' => 'application/ld+json'])->assertStatus(200);
+    }
+
+    public function testViewHasTheIdAndTypeOfItsResource(): void
+    {
+        $response = $this->get('/api/view_books/1/summary', ['accept' => 'application/ld+json']);
+        $response->assertStatus(200);
+        $this->assertSame('/api/view_books/1', $response->json('@id'));
+        $this->assertSame('ViewBook', $response->json('@type'));
+    }
+
     public function testSubresourceCollection(): void
     {
         PostFactory::new()->has(CommentFactory::new()->count(10))->count(10)->create();

@@ -78,6 +78,12 @@ API Platform 5.1 contains every change shipped in the v5.0.x releases, plus the 
 * [5cb08494e](https://github.com/api-platform/core/commit/5cb08494ed36b52c11646e4d4d61fa7b8b7421c1) fix(httpcache): purge once per request (#8869)
 * [9438ec1fd](https://github.com/api-platform/core/commit/9438ec1fd3fd90752f71efa8a2de54c95edb882f) fix(jsonld): use json-streamer PropertyValueTransformerInterface on symfony 8.1 (#8784)
 
+## v5.0.13
+
+### Dependencies
+
+* MCP: revert to `mcp/sdk ^0.9`, no `symfony/mcp-bundle` release allows `^0.10` yet so 5.0.12 could not be installed with the bundle ([6ec572257](https://github.com/api-platform/core/commit/6ec572257999b7671626556d0acd94ffddef11e2), reverts [#8959](https://github.com/api-platform/core/pull/8959))
+
 ## v5.0.12
 
 ### Dependencies

@@ -443,16 +443,16 @@ class ItemNormalizerTest extends TestCase
             [RelatedDummy::class, true],
             [ArrayCollection::class, false],
         ]);
+        $resourceClassResolver->method('getResourceClass')->willReturnArgument(1);
 
-        $resourceMetadataCollectionFactory = $this->createMock(ResourceMetadataCollectionFactoryInterface::class);
-        $resourceMetadataCollectionFactory->expects($this->once())
+        $resourceMetadataCollectionFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
+        $resourceMetadataCollectionFactory
             ->method('create')
-            ->with(RelatedDummy::class)
-            ->willReturn(new ResourceMetadataCollection(RelatedDummy::class, [
+            ->willReturnMap([[RelatedDummy::class, new ResourceMetadataCollection(RelatedDummy::class, [
                 (new ApiResource())->withOperations(new Operations([
                     new Get(name: 'get', uriTemplate: '/related_dummies/{id}', uriVariables: ['id' => new Link(fromClass: RelatedDummy::class, identifiers: ['id'])]),
                 ])),
-            ]));
+            ])]]);
 
         $normalizer = new ItemNormalizer(
             $this->createStub(PropertyNameCollectionFactoryInterface::class),
@@ -859,6 +859,7 @@ class ItemNormalizerTest extends TestCase
         $resourceClassResolverProphecy->getResourceClass(null, Dummy::class)->willReturn(Dummy::class);
         $resourceClassResolverProphecy->getResourceClass($dummy, Dummy::class)->willReturn(Dummy::class);
         $resourceClassResolverProphecy->getResourceClass($relatedDummy, RelatedDummy::class)->willReturn(RelatedDummy::class);
+        $resourceClassResolverProphecy->getResourceClass(null, RelatedDummy::class)->willReturn(RelatedDummy::class);
         $resourceClassResolverProphecy->isResourceClass(Dummy::class)->willReturn(true);
         $resourceClassResolverProphecy->isResourceClass(RelatedDummy::class)->willReturn(true);
 

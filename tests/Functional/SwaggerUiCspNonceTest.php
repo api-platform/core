@@ -90,7 +90,7 @@ class SwaggerUiCspNonceAppKernel extends \AppKernel
         $loader->load(static function (ContainerBuilder $container): void {
             $container->loadFromExtension('api_platform', [
                 'enable_swagger_ui' => true,
-                'enable_re_doc' => false,
+                'enable_re_doc' => true,
                 'enable_scalar' => false,
             ]);
 
@@ -151,6 +151,21 @@ final class SwaggerUiCspNonceTest extends ApiTestCase
         $this->assertStringContainsString('swagger-ui-bundle.js" nonce="request-nonce-123"', $content);
         $this->assertStringContainsString('init-common-ui.js', $content);
         $this->assertStringContainsString('defer nonce="request-nonce-123"', $content);
+    }
+
+    public function testRequestAttributeNonceIsEmittedOnReDocModuleScripts(): void
+    {
+        SwaggerUiCspNonceAppKernel::$requestNonceEnabled = true;
+        SwaggerUiCspNonceAppKernel::$cspNonceMode = 'none';
+
+        $client = self::createClient();
+        $client->request('GET', '/docs?ui=re_doc', ['headers' => ['Accept' => 'text/html']]);
+
+        $this->assertResponseIsSuccessful();
+        $content = $client->getResponse()->getContent();
+
+        $this->assertStringContainsString('<script type="module" id="redoc-standalone" src="/bundles/apiplatform/redoc/redoc.standalone.js" nonce="request-nonce-123"></script>', $content);
+        $this->assertStringContainsString('<script type="module" src="/bundles/apiplatform/init-redoc-ui.js" nonce="request-nonce-123"></script>', $content);
     }
 
     public function testCspNonceFunctionIsEmittedOnScripts(): void

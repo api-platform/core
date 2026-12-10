@@ -13,8 +13,10 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Doctrine\Orm\Extension;
 
+use ApiPlatform\Doctrine\Orm\State\Options;
 use ApiPlatform\Doctrine\Orm\Util\QueryBuilderHelper;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\Exception\PropertyNotFoundException;
 use ApiPlatform\Metadata\Exception\ResourceClassNotFoundException;
@@ -22,6 +24,8 @@ use ApiPlatform\Metadata\Exception\RuntimeException;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
+use ApiPlatform\Metadata\ResourceClassResolverInterface;
+use ApiPlatform\Metadata\Util\TypeHelper;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\Query\Expr\Select;
@@ -41,8 +45,11 @@ use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
  */
 final class EagerLoadingExtension implements QueryCollectionExtensionInterface, QueryItemExtensionInterface
 {
-    public function __construct(private readonly PropertyNameCollectionFactoryInterface $propertyNameCollectionFactory, private readonly PropertyMetadataFactoryInterface $propertyMetadataFactory, private readonly int $maxJoins = 30, private readonly bool $forceEager = true, private readonly bool $fetchPartial = false, private readonly ?ClassMetadataFactoryInterface $classMetadataFactory = null)
+    private readonly MappedAssociationResolver $mappedAssociationResolver;
+
+    public function __construct(private readonly PropertyNameCollectionFactoryInterface $propertyNameCollectionFactory, private readonly PropertyMetadataFactoryInterface $propertyMetadataFactory, private readonly int $maxJoins = 30, private readonly bool $forceEager = true, private readonly bool $fetchPartial = false, private readonly ?ClassMetadataFactoryInterface $classMetadataFactory = null, private readonly ?ResourceClassResolverInterface $resourceClassResolver = null)
     {
+        $this->mappedAssociationResolver = new MappedAssociationResolver();
     }
 
     /**
@@ -79,7 +86,9 @@ final class EagerLoadingExtension implements QueryCollectionExtensionInterface, 
             }
         }
 
-        if (empty($context[AbstractNormalizer::GROUPS]) && !isset($context[AbstractNormalizer::ATTRIBUTES])) {
+        $shapeClass = isset($context['api_denormalize']) ? null : $this->getShapeClass($resourceClass, $operation);
+
+        if (null === $shapeClass && empty($context[AbstractNormalizer::GROUPS]) && !isset($context[AbstractNormalizer::ATTRIBUTES])) {
             return;
         }
 
@@ -95,7 +104,7 @@ final class EagerLoadingExtension implements QueryCollectionExtensionInterface, 
             $options['denormalization_groups'] = $denormalizationGroups;
         }
 
-        $selects = $this->joinRelations($queryBuilder, $queryNameGenerator, $resourceClass, $forceEager, $fetchPartial, $queryBuilder->getRootAliases()[0], $options, $context);
+        $selects = $this->joinRelations($queryBuilder, $queryNameGenerator, $resourceClass, $forceEager, $fetchPartial, $queryBuilder->getRootAliases()[0], $options, $context, shapeClass: $shapeClass);
         $selectsByClass = [];
         foreach ($selects as [$entity, $alias, $fields]) {
             if ($entity === $resourceClass) {
@@ -155,13 +164,14 @@ final class EagerLoadingExtension implements QueryCollectionExtensionInterface, 
     /**
      * Joins relations to eager load.
      *
-     * @param bool $wasLeftJoin  if the relation containing the new one had a left join, we have to force the new one to left join too
-     * @param int  $joinCount    the number of joins
-     * @param int  $currentDepth the current max depth
+     * @param bool                $wasLeftJoin  if the relation containing the new one had a left join, we have to force the new one to left join too
+     * @param int                 $joinCount    the number of joins
+     * @param int                 $currentDepth the current max depth
+     * @param array<string, true> $visited
      *
      * @throws RuntimeException when the max number of joins has been reached
      */
-    private function joinRelations(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, bool $forceEager, bool $fetchPartial, string $parentAlias, array $options = [], array $normalizationContext = [], bool $wasLeftJoin = false, int &$joinCount = 0, ?int $currentDepth = null, ?string $parentAssociation = null): iterable
+    private function joinRelations(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, bool $forceEager, bool $fetchPartial, string $parentAlias, array $options = [], array $normalizationContext = [], bool $wasLeftJoin = false, int &$joinCount = 0, ?int $currentDepth = null, ?string $parentAssociation = null, ?string $shapeClass = null, array $visited = []): iterable
     {
         if ($joinCount > $this->maxJoins) {
             throw new RuntimeException('The total number of joined relations has exceeded the specified maximum. Raise the limit if necessary with the "api_platform.eager_loading.max_joins" configuration key (https://api-platform.com/docs/core/performance/#eager-loading), or limit the maximum serialization depth using the "enable_max_depth" option of the Symfony serializer (https://symfony.com/doc/current/components/serializer.html#handling-serialization-depth).');
@@ -170,24 +180,18 @@ final class EagerLoadingExtension implements QueryCollectionExtensionInterface, 
         $currentDepth = $currentDepth > 0 ? $currentDepth - 1 : $currentDepth;
         $entityManager = $queryBuilder->getEntityManager();
         $classMetadata = $entityManager->getClassMetadata($resourceClass);
-        $attributesMetadata = $this->classMetadataFactory?->getMetadataFor($resourceClass)->getAttributesMetadata();
+        $attributesMetadata = $this->classMetadataFactory?->getMetadataFor($shapeClass ?? $resourceClass)->getAttributesMetadata();
+        if (null !== $shapeClass) {
+            $visited[$resourceClass."\0".$shapeClass] = true;
+        }
 
-        foreach ($classMetadata->associationMappings as $association => $mapping) {
+        foreach ($this->getRelations($classMetadata, $resourceClass, $shapeClass, $options) as $property => [$association, $propertyMetadata, $childShapeClass, $recurse]) {
             // Don't join if max depth is enabled and the current depth limit is reached
             if (0 === $currentDepth && ($normalizationContext[AbstractObjectNormalizer::ENABLE_MAX_DEPTH] ?? false)) {
                 continue;
             }
 
-            try {
-                $propertyMetadata = $this->propertyMetadataFactory->create($resourceClass, $association, $options);
-            } catch (PropertyNotFoundException) {
-                // skip properties not found
-                continue;
-                // @phpstan-ignore-next-line indeed this can be thrown by the SerializerPropertyMetadataFactory
-            } catch (ResourceClassNotFoundException) {
-                // skip associations that are not resource classes
-                continue;
-            }
+            $mapping = $classMetadata->associationMappings[$association];
 
             if (
                 // Always skip extra lazy associations
@@ -201,8 +205,8 @@ final class EagerLoadingExtension implements QueryCollectionExtensionInterface, 
             // prepare the child context
             $childNormalizationContext = $normalizationContext;
             if (isset($normalizationContext[AbstractNormalizer::ATTRIBUTES])) {
-                if ($inAttributes = isset($normalizationContext[AbstractNormalizer::ATTRIBUTES][$association])) {
-                    $childNormalizationContext[AbstractNormalizer::ATTRIBUTES] = $normalizationContext[AbstractNormalizer::ATTRIBUTES][$association];
+                if ($inAttributes = isset($normalizationContext[AbstractNormalizer::ATTRIBUTES][$property])) {
+                    $childNormalizationContext[AbstractNormalizer::ATTRIBUTES] = $normalizationContext[AbstractNormalizer::ATTRIBUTES][$property];
                 }
             } else {
                 $inAttributes = null;
@@ -251,9 +255,9 @@ final class EagerLoadingExtension implements QueryCollectionExtensionInterface, 
                 ++$joinCount;
             }
 
-            if (true === $fetchPartial) {
+            if (true === $fetchPartial && null === $shapeClass) {
                 try {
-                    $propertyOptions = $this->getPropertyContext($attributesMetadata[$association] ?? null, $options);
+                    $propertyOptions = $this->getPropertyContext($attributesMetadata[$property] ?? null, $options);
                     yield from $this->addSelect($queryBuilder, $mapping['targetEntity'], $associationAlias, $propertyOptions);
                 } catch (ResourceClassNotFoundException) {
                     continue;
@@ -268,13 +272,16 @@ final class EagerLoadingExtension implements QueryCollectionExtensionInterface, 
                 continue;
             }
 
-            // Only join the relation's relations recursively if it's a readableLink
-            if (true !== $fetchEager && (true !== $propertyMetadata->isReadableLink())) {
+            if (null !== $childShapeClass && isset($visited[$mapping['targetEntity']."\0".$childShapeClass])) {
                 continue;
             }
 
-            if (isset($attributesMetadata[$association])) {
-                $maxDepth = $attributesMetadata[$association]->getMaxDepth();
+            if (!$recurse) {
+                continue;
+            }
+
+            if (isset($attributesMetadata[$property])) {
+                $maxDepth = $attributesMetadata[$property]->getMaxDepth();
 
                 // The current depth is the lowest max depth available in the ancestor tree.
                 if (null !== $maxDepth && (null === $currentDepth || $maxDepth < $currentDepth)) {
@@ -282,9 +289,92 @@ final class EagerLoadingExtension implements QueryCollectionExtensionInterface, 
                 }
             }
 
-            $propertyOptions ??= $this->getPropertyContext($attributesMetadata[$association] ?? null, $options);
-            yield from $this->joinRelations($queryBuilder, $queryNameGenerator, $mapping['targetEntity'], $forceEager, $fetchPartial, $associationAlias, $propertyOptions, $childNormalizationContext, $isLeftJoin, $joinCount, $currentDepth, $association);
+            $propertyOptions ??= $this->getPropertyContext($attributesMetadata[$property] ?? null, $options);
+            yield from $this->joinRelations($queryBuilder, $queryNameGenerator, $mapping['targetEntity'], $forceEager, $fetchPartial, $associationAlias, $propertyOptions, $childNormalizationContext, $isLeftJoin, $joinCount, $currentDepth, $association, $childShapeClass, $visited);
         }
+    }
+
+    /**
+     * @param ClassMetadata<object> $classMetadata
+     *
+     * @return iterable<string, array{0: string, 1: ApiProperty, 2: class-string|null, 3: bool}> the entity association, its property metadata, the shape class of the relation and whether to join its own relations
+     */
+    private function getRelations(ClassMetadata $classMetadata, string $entityClass, ?string $shapeClass, array $options): iterable
+    {
+        if (null === $shapeClass) {
+            foreach ($classMetadata->associationMappings as $association => $mapping) {
+                try {
+                    $propertyMetadata = $this->propertyMetadataFactory->create($entityClass, $association, $options);
+                } catch (PropertyNotFoundException) {
+                    // skip properties not found
+                    continue;
+                    // @phpstan-ignore-next-line indeed this can be thrown by the SerializerPropertyMetadataFactory
+                } catch (ResourceClassNotFoundException) {
+                    // skip associations that are not resource classes
+                    continue;
+                }
+
+                // Only join the relation's relations recursively if it's a readableLink
+                yield $association => [$association, $propertyMetadata, null, true === $propertyMetadata->getFetchEager() || true === $propertyMetadata->isReadableLink()];
+            }
+
+            return;
+        }
+
+        foreach ($this->propertyNameCollectionFactory->create($shapeClass, $options) as $property) {
+            try {
+                $propertyMetadata = $this->propertyMetadataFactory->create($shapeClass, $property, $options);
+            } catch (PropertyNotFoundException) {
+                continue;
+            }
+
+            $type = $propertyMetadata->getNativeType();
+            $shapeTargetClass = null === $type ? null : TypeHelper::getClassName(TypeHelper::getCollectionValueType($type) ?? $type);
+            if (null === $shapeTargetClass) {
+                continue;
+            }
+
+            $association = $this->mappedAssociationResolver->resolve($entityClass, $shapeClass, $property);
+            if (null === $association || !isset($classMetadata->associationMappings[$association])) {
+                continue;
+            }
+
+            if (true !== $propertyMetadata->getFetchEager() && true !== $propertyMetadata->isReadableLink() && $this->resourceClassResolver?->isResourceClass($shapeTargetClass)) {
+                // a collection of IRIs is still initialized to render each IRI
+                if ($classMetadata->associationMappings[$association]['type'] & ClassMetadata::TO_MANY) {
+                    yield $property => [$association, $propertyMetadata, null, false];
+                }
+
+                continue;
+            }
+
+            yield $property => [$association, $propertyMetadata, $shapeTargetClass, true];
+        }
+    }
+
+    private function getShapeClass(string $entityClass, ?Operation $operation): ?string
+    {
+        if (null === $operation) {
+            return null;
+        }
+
+        $output = $operation->getOutput();
+        $outputClass = \is_array($output) ? ($output['class'] ?? null) : null;
+        $shapeClass = $outputClass ?? $operation->getClass();
+        if (null === $shapeClass || $shapeClass === $entityClass) {
+            return null;
+        }
+
+        if ($operation->canMap()) {
+            return $shapeClass;
+        }
+
+        $stateOptions = $operation->getStateOptions();
+        if (null === $outputClass && $stateOptions instanceof Options && $stateOptions->getEntityClass() === $entityClass) {
+            return $shapeClass;
+        }
+
+        return null;
     }
 
     private function getPropertyContext(?AttributeMetadataInterface $attributeMetadata, array $options): array

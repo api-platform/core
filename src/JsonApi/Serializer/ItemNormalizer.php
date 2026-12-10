@@ -20,6 +20,7 @@ use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
+use ApiPlatform\Metadata\Resource\Factory\ViewResolverFactoryInterface;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\SubtypeResolverInterface;
@@ -91,10 +92,11 @@ final class ItemNormalizer extends AbstractItemNormalizer
         bool $useIriAsId = true,
         ?ResourceLinkageResolver $resourceLinkageResolver = null,
         ?SubtypeResolverInterface $subtypeResolver = null,
+        private readonly ?ViewResolverFactoryInterface $viewResolverFactory = null,
     ) {
         parent::__construct($propertyNameCollectionFactory, $propertyMetadataFactory, $iriConverter, $resourceClassResolver, $propertyAccessor, $nameConverter, $classMetadataFactory, $defaultContext, $resourceMetadataCollectionFactory, $resourceAccessChecker, $tagCollector, $operationResourceResolver, $subtypeResolver);
         $this->useIriAsId = $useIriAsId;
-        $this->resourceLinkageResolver = $resourceLinkageResolver ?? new ResourceLinkageResolver($resourceClassResolver);
+        $this->resourceLinkageResolver = $resourceLinkageResolver ?? new ResourceLinkageResolver($resourceClassResolver, $resourceMetadataCollectionFactory);
     }
 
     public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
@@ -158,7 +160,8 @@ final class ItemNormalizer extends AbstractItemNormalizer
             $id = $this->getIdStringFromIdentifiers($identifiers);
         }
 
-        $resourceShortName = $this->getResourceShortName($resourceClass);
+        $itemOperation = isset($context['item_uri_template']) && ($context['api_platform_output_class'] ?? null) === $resourceClass ? $this->viewResolverFactory?->create()->getItemOperation($context['item_uri_template']) : null;
+        $resourceShortName = $itemOperation?->getShortName() ?? $this->getResourceShortName($resourceClass);
 
         // Do not include primary resources — use type:id composite key to avoid cross-type collisions
         $context['api_included_resources'] = [$resourceShortName.':'.$id => true];
@@ -213,6 +216,13 @@ final class ItemNormalizer extends AbstractItemNormalizer
      */
     protected function normalizeRelation(ApiProperty $propertyMetadata, ?object $relatedObject, string $resourceClass, ?string $format, array $context): \ArrayObject|array|string|null
     {
+        if (null !== $relatedObject && $this->isBlankNode($resourceClass)) {
+            unset($context['cache_key']);
+
+            // An attribute value cannot hold "relationships" or "links" members: the blank node is inlined in its plain JSON form, as its schema documents it
+            return parent::normalizeRelation($propertyMetadata, $relatedObject, $resourceClass, self::BLANK_NODE_FORMAT, $context);
+        }
+
         if (null !== $relatedObject) {
             $iri = $this->iriConverter->getIriFromResource($relatedObject);
             $context['iri'] = $iri;

@@ -15,24 +15,33 @@ namespace ApiPlatform\GraphQl\Serializer;
 
 use ApiPlatform\Metadata\IdentifiersExtractorInterface;
 use ApiPlatform\Metadata\IriConverterInterface;
-use ApiPlatform\Metadata\Util\ClassInfoTrait;
 use Symfony\Component\Serializer\Exception\UnexpectedValueException;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
- * Decorates the output with GraphQL metadata when appropriate, but otherwise just
- * passes through to the decorated normalizer.
+ * Passes through to the decorated normalizer, and ensures the result is an array.
  */
 final class ObjectNormalizer implements NormalizerInterface
 {
-    use ClassInfoTrait;
-
     public const FORMAT = 'graphql';
-    public const ITEM_RESOURCE_CLASS_KEY = '#itemResourceClass';
-    public const ITEM_IDENTIFIERS_KEY = '#itemIdentifiers';
+    /**
+     * @deprecated since API Platform 5.1, use ItemNormalizer::ITEM_RESOURCE_CLASS_KEY instead
+     */
+    public const ITEM_RESOURCE_CLASS_KEY = ItemNormalizer::ITEM_RESOURCE_CLASS_KEY;
+    /**
+     * @deprecated since API Platform 5.1, use ItemNormalizer::ITEM_IDENTIFIERS_KEY instead
+     */
+    public const ITEM_IDENTIFIERS_KEY = ItemNormalizer::ITEM_IDENTIFIERS_KEY;
 
-    public function __construct(private readonly NormalizerInterface $decorated, private readonly IriConverterInterface $iriConverter, private readonly IdentifiersExtractorInterface $identifiersExtractor)
+    public function __construct(private readonly NormalizerInterface $decorated, ?IriConverterInterface $iriConverter = null, ?IdentifiersExtractorInterface $identifiersExtractor = null)
     {
+        if (null !== $iriConverter) {
+            trigger_deprecation('api-platform/core', '5.1', 'Passing an "%s" to "%s" is deprecated and has no effect, the argument will be removed in 6.0.', IriConverterInterface::class, self::class);
+        }
+
+        if (null !== $identifiersExtractor) {
+            trigger_deprecation('api-platform/core', '5.1', 'Passing an "%s" to "%s" is deprecated and has no effect, the argument will be removed in 6.0.', IdentifiersExtractorInterface::class, self::class);
+        }
     }
 
     /**
@@ -58,39 +67,10 @@ final class ObjectNormalizer implements NormalizerInterface
      */
     public function normalize(mixed $data, ?string $format = null, array $context = []): array
     {
-        if (isset($context['api_resource'])) {
-            $originalResource = $context['api_resource'];
-            unset($context['api_resource']);
-        }
-
         $normalizedData = $this->decorated->normalize($data, $format, $context);
-
-        // The default circular_reference_handler returns the visited object's IRI
-        // as a string; return an identifier-only node so the GraphQL field shape
-        // is preserved instead of crashing.
-        if (\is_string($normalizedData) && isset($originalResource)) {
-            return [
-                self::ITEM_RESOURCE_CLASS_KEY => $this->getObjectClass($originalResource),
-                self::ITEM_IDENTIFIERS_KEY => $this->identifiersExtractor->getIdentifiersFromItem($originalResource),
-            ];
-        }
 
         if (!\is_array($normalizedData)) {
             throw new UnexpectedValueException('Expected data to be an array.');
-        }
-
-        if (!isset($originalResource)) {
-            return $normalizedData;
-        }
-
-        if (isset($normalizedData['id'])) {
-            $normalizedData['_id'] = $normalizedData['id'];
-            $normalizedData['id'] = $this->iriConverter->getIriFromResource($originalResource);
-        }
-
-        if (!($context['no_resolver_data'] ?? false)) {
-            $normalizedData[self::ITEM_RESOURCE_CLASS_KEY] = $this->getObjectClass($originalResource);
-            $normalizedData[self::ITEM_IDENTIFIERS_KEY] = $this->identifiersExtractor->getIdentifiersFromItem($originalResource);
         }
 
         return $normalizedData;

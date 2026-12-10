@@ -74,7 +74,7 @@ final class SchemaFactory implements SchemaFactoryInterface, SchemaFactoryAwareI
 
         $operationWasProvided = null !== $operation;
 
-        if (!$this->isResourceClass($className)) {
+        if (!$this->isNativeResourceClass($className)) {
             $serializerContext ??= $operation ? $this->getSerializerContext($operation, $type) : [];
             $operation = null;
             $inputOrOutputClass = $className;
@@ -136,7 +136,7 @@ final class SchemaFactory implements SchemaFactoryInterface, SchemaFactoryAwareI
             return $schema;
         }
 
-        $mapping = Schema::VERSION_SWAGGER !== $version && ($this->resourcePolymorphism || !$this->resourceClassResolver?->isResourceClass($inputOrOutputClass)) ? $this->classDiscriminatorResolver?->getMappingForClass($inputOrOutputClass) : null;
+        $mapping = Schema::VERSION_SWAGGER !== $version && ($this->resourcePolymorphism || !$this->isNativeResourceClass($inputOrOutputClass)) ? $this->classDiscriminatorResolver?->getMappingForClass($inputOrOutputClass) : null;
         [$subtypes, $ownTypeValues] = $mapping ? $this->getDirectSubtypes($mapping, $inputOrOutputClass) : [[], []];
         $hasOwnBranch = $subtypes && $ownTypeValues;
         $subtypeContext = $serializerContext + [self::FORCE_SUBSCHEMA => true, self::DISCRIMINATOR_UPDATE => match (true) {
@@ -194,7 +194,7 @@ final class SchemaFactory implements SchemaFactoryInterface, SchemaFactoryAwareI
             $this->buildPropertySchema($schema, $definitionName, $normalizedPropertyName, $propertyMetadata, $serializerContext, $format, $type);
         }
 
-        if ($this->resourcePolymorphism || !$this->resourceClassResolver?->isResourceClass($inputOrOutputClass)) {
+        if ($this->resourcePolymorphism || !$this->isNativeResourceClass($inputOrOutputClass)) {
             $this->addDiscriminatorProperties($definition, $inputOrOutputClass, $format, $serializerContext, $isPartialUpdate);
         }
 

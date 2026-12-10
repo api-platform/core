@@ -31,6 +31,8 @@ use Symfony\Component\Serializer\Exception\UnexpectedValueException;
  */
 trait ItemNormalizerTrait
 {
+    private const BLANK_NODE_FORMAT = 'json';
+
     public function getSupportedTypes(?string $format): array
     {
         return self::FORMAT === $format ? parent::getSupportedTypes($format) : [];
@@ -184,6 +186,10 @@ trait ItemNormalizerTrait
      */
     protected function denormalizeRelation(string $attributeName, ApiProperty $propertyMetadata, string $className, mixed $value, ?string $format, array $context): ?object
     {
+        if ($this->isBlankNode($className)) {
+            return parent::denormalizeRelation($attributeName, $propertyMetadata, $className, $value, self::BLANK_NODE_FORMAT, $context);
+        }
+
         if (!\is_array($value) || !isset($value['id'], $value['type'])) {
             throw new UnexpectedValueException('Only resource linkage supported currently, see: http://jsonapi.org/format/#document-resource-object-linkage.');
         }

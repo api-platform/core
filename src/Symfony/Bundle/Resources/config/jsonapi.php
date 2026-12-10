@@ -31,6 +31,7 @@ return static function (ContainerConfigurator $container) {
     $services->set('api_platform.jsonapi.resource_linkage_resolver', ResourceLinkageResolver::class)
         ->args([
             service('api_platform.resource_class_resolver'),
+            service('api_platform.metadata.resource.metadata_collection_factory'),
         ]);
 
     $services->set('api_platform.jsonapi.json_schema.schema_factory', SchemaFactory::class)
@@ -86,6 +87,7 @@ return static function (ContainerConfigurator $container) {
             service('api_platform.api.identifiers_extractor'),
         ])
         ->arg('$subtypeResolver', service('api_platform.serializer.subtype_resolver')->ignoreOnInvalid())
+        ->arg('$viewResolverFactory', service('api_platform.metadata.resource.view_resolver_factory'))
         ->tag('serializer.normalizer', ['priority' => -890])
         ->tag('kernel.reset', ['method' => '?reset']);
 
@@ -112,8 +114,6 @@ return static function (ContainerConfigurator $container) {
         ->args([
             service('api_platform.normalizer.object'),
             service('api_platform.iri_converter'),
-            service('api_platform.resource_class_resolver'),
-            service('api_platform.metadata.resource.metadata_collection_factory'),
         ])
         ->tag('serializer.normalizer', ['priority' => -995]);
 
