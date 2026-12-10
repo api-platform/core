@@ -61,7 +61,7 @@ class LinkedDataPlatformTest extends ApiTestCase
             ],
         ]);
 
-        $this->assertResponseHeaderSame('accept-post', 'application/ld+json, application/hal+json, application/vnd.api+json, application/xml, text/xml, application/json, text/html, application/graphql, multipart/form-data');
+        $this->assertResponseHeaderSame('accept-post', 'application/ld+json, application/hal+json, application/prs.hal-forms+json, application/vnd.api+json, application/xml, text/xml, application/json, text/html, application/graphql, multipart/form-data');
     }
 
     public function testAcceptPostHeaderDoesNotExistForResourceWithoutPost(): void

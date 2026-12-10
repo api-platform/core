@@ -28,10 +28,28 @@ use Symfony\Component\Serializer\Exception\UnexpectedValueException;
 final class CollectionNormalizer extends AbstractCollectionNormalizer
 {
     public const FORMAT = 'jsonhal';
+    public const HALFORMS_FORMAT = 'halforms';
 
     public function __construct(ResourceClassResolverInterface $resourceClassResolver, string $pageParameterName, ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory)
     {
         parent::__construct($resourceClassResolver, $pageParameterName, $resourceMetadataFactory);
+    }
+
+    public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
+    {
+        return \in_array($format, [self::FORMAT, self::HALFORMS_FORMAT], true) && is_iterable($data);
+    }
+
+    public function getSupportedTypes(?string $format): array
+    {
+        if (\in_array($format, [self::FORMAT, self::HALFORMS_FORMAT], true)) {
+            return [
+                'native-array' => true,
+                '\Traversable' => true,
+            ];
+        }
+
+        return [];
     }
 
     /**

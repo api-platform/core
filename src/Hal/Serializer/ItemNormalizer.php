@@ -51,6 +51,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
     use ContextTrait;
 
     public const FORMAT = 'jsonhal';
+    public const HALFORMS_FORMAT = 'halforms';
 
     protected const HAL_CIRCULAR_REFERENCE_LIMIT_COUNTERS = 'hal_circular_reference_limit_counters';
 
@@ -76,7 +77,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
      */
     public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
     {
-        return self::FORMAT === $format && parent::supportsNormalization($data, $format, $context);
+        return \in_array($format, [self::FORMAT, self::HALFORMS_FORMAT], true) && parent::supportsNormalization($data, $format, $context);
     }
 
     /**
@@ -84,7 +85,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
      */
     public function getSupportedTypes(?string $format): array
     {
-        return self::FORMAT === $format ? parent::getSupportedTypes($format) : [];
+        return \in_array($format, [self::FORMAT, self::HALFORMS_FORMAT], true) ? parent::getSupportedTypes($format) : [];
     }
 
     /**
@@ -141,7 +142,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
     public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool
     {
         // prevent the use of lower priority normalizers (e.g. serializer.normalizer.object) for this format
-        return self::FORMAT === $format;
+        return \in_array($format, [self::FORMAT, self::HALFORMS_FORMAT], true);
     }
 
     /**

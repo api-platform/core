@@ -24,6 +24,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 final class ObjectNormalizer implements NormalizerInterface, DenormalizerInterface
 {
     public const FORMAT = 'jsonhal';
+    public const HALFORMS_FORMAT = 'halforms';
 
     public function __construct(private readonly NormalizerInterface $decorated, ?IriConverterInterface $iriConverter = null)
     {
@@ -37,7 +38,7 @@ final class ObjectNormalizer implements NormalizerInterface, DenormalizerInterfa
      */
     public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
     {
-        return self::FORMAT === $format && $this->decorated->supportsNormalization($data, $format, $context);
+        return \in_array($format, [self::FORMAT, self::HALFORMS_FORMAT], true) && $this->decorated->supportsNormalization($data, $format, $context);
     }
 
     /**
@@ -45,7 +46,7 @@ final class ObjectNormalizer implements NormalizerInterface, DenormalizerInterfa
      */
     public function getSupportedTypes(?string $format): array
     {
-        return self::FORMAT === $format ? $this->decorated->getSupportedTypes($format) : [];
+        return \in_array($format, [self::FORMAT, self::HALFORMS_FORMAT], true) ? $this->decorated->getSupportedTypes($format) : [];
     }
 
     /**
@@ -62,7 +63,7 @@ final class ObjectNormalizer implements NormalizerInterface, DenormalizerInterfa
     public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool
     {
         // prevent the use of lower priority normalizers (e.g. serializer.normalizer.object) for this format
-        return self::FORMAT === $format;
+        return \in_array($format, [self::FORMAT, self::HALFORMS_FORMAT], true);
     }
 
     /**

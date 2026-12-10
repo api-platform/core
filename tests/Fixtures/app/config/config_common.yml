@@ -49,6 +49,7 @@ api_platform:
     formats:
         jsonld:                        ['application/ld+json']
         jsonhal:                       ['application/hal+json']
+        halforms:                      ['application/prs.hal-forms+json']
         jsonapi:                       ['application/vnd.api+json']
         xml:                           ['application/xml', 'text/xml']
         json:                          ['application/json']
@@ -62,6 +63,7 @@ api_platform:
         yamlopenapi:                   ['application/vnd.openapi+yaml']
         jsonld:                        ['application/ld+json']
         jsonhal:                       ['application/hal+json']
+        halforms:                      ['application/prs.hal-forms+json']
         jsonapi:                       ['application/vnd.api+json']
     error_formats:
         jsonproblem:                   ['application/problem+json']
