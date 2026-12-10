@@ -17,9 +17,11 @@ use ApiPlatform\Hal\JsonSchema\SchemaFactory;
 use ApiPlatform\Hal\Serializer\CollectionFiltersNormalizer;
 use ApiPlatform\Hal\Serializer\CollectionNormalizer;
 use ApiPlatform\Hal\Serializer\EntrypointNormalizer;
+use ApiPlatform\Hal\Serializer\HalFormsTemplatesNormalizer;
 use ApiPlatform\Hal\Serializer\ItemNormalizer;
 use ApiPlatform\Hal\Serializer\ObjectNormalizer;
 use ApiPlatform\Serializer\JsonEncoder;
+use ApiPlatform\Serializer\PotentialActionResolver;
 
 return static function (ContainerConfigurator $container) {
     $services = $container->services();
@@ -34,6 +36,10 @@ return static function (ContainerConfigurator $container) {
 
     $services->set('api_platform.hal.encoder', JsonEncoder::class)
         ->args(['jsonhal'])
+        ->tag('serializer.encoder');
+
+    $services->set('api_platform.hal.forms.encoder', JsonEncoder::class)
+        ->args(['halforms'])
         ->tag('serializer.encoder');
 
     $services->set('api_platform.hal.normalizer.entrypoint', EntrypointNormalizer::class)
@@ -86,4 +92,30 @@ return static function (ContainerConfigurator $container) {
             service('api_platform.iri_converter'),
         ])
         ->tag('serializer.normalizer', ['priority' => -995]);
+
+    $services->set('api_platform.hal.potential_action_resolver', PotentialActionResolver::class)
+        ->args([
+            service('api_platform.metadata.resource.metadata_collection_factory'),
+            service('api_platform.metadata.property.name_collection_factory'),
+            service('api_platform.metadata.property.metadata_factory'),
+            service('api_platform.api.identifiers_extractor'),
+            service('api_platform.router'),
+            service('api_platform.security.resource_access_checker')->ignoreOnInvalid(),
+        ]);
+
+    $services->set('api_platform.hal.normalizer.collection.forms_templates', HalFormsTemplatesNormalizer::class)
+        ->decorate('api_platform.hal.normalizer.collection', null, 0)
+        ->args([
+            service('api_platform.hal.normalizer.collection.forms_templates.inner'),
+            service('api_platform.hal.potential_action_resolver'),
+            service('api_platform.name_converter')->ignoreOnInvalid(),
+        ]);
+
+    $services->set('api_platform.hal.normalizer.item.forms_templates', HalFormsTemplatesNormalizer::class)
+        ->decorate('api_platform.hal.normalizer.item', null, 0)
+        ->args([
+            service('api_platform.hal.normalizer.item.forms_templates.inner'),
+            service('api_platform.hal.potential_action_resolver'),
+            service('api_platform.name_converter')->ignoreOnInvalid(),
+        ]);
 };

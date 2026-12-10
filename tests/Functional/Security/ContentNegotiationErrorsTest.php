@@ -49,7 +49,7 @@ final class ContentNegotiationErrorsTest extends ApiTestCase
         $this->assertResponseStatusCodeSame(415);
         $this->assertResponseHeaderSame('content-type', 'application/problem+json');
         $this->assertJsonContains([
-            'detail' => 'The content-type "text/plain" is not supported. Supported MIME types are "application/ld+json", "application/hal+json", "application/vnd.api+json", "application/xml", "text/xml", "application/json", "text/html", "application/graphql", "multipart/form-data".',
+            'detail' => 'The content-type "text/plain" is not supported. Supported MIME types are "application/ld+json", "application/hal+json", "application/prs.hal-forms+json", "application/vnd.api+json", "application/xml", "text/xml", "application/json", "text/html", "application/graphql", "multipart/form-data".',
         ]);
     }
 
@@ -60,7 +60,7 @@ final class ContentNegotiationErrorsTest extends ApiTestCase
         $this->assertResponseStatusCodeSame(406);
         $this->assertResponseHeaderSame('content-type', 'application/problem+json');
         $this->assertJsonContains([
-            'detail' => 'Requested format "text/plain" is not supported. Supported MIME types are "application/ld+json", "application/hal+json", "application/vnd.api+json", "application/xml", "text/xml", "application/json", "text/html", "application/graphql", "multipart/form-data".',
+            'detail' => 'Requested format "text/plain" is not supported. Supported MIME types are "application/ld+json", "application/hal+json", "application/prs.hal-forms+json", "application/vnd.api+json", "application/xml", "text/xml", "application/json", "text/html", "application/graphql", "multipart/form-data".',
         ]);
     }
 
@@ -82,7 +82,7 @@ final class ContentNegotiationErrorsTest extends ApiTestCase
         $this->assertResponseStatusCodeSame(406);
         $this->assertResponseHeaderSame('content-type', 'application/problem+json');
         $this->assertJsonContains([
-            'detail' => 'Requested format "invalid" is not supported. Supported MIME types are "application/ld+json", "application/hal+json", "application/vnd.api+json", "application/xml", "text/xml", "application/json", "text/html", "application/graphql", "multipart/form-data".',
+            'detail' => 'Requested format "invalid" is not supported. Supported MIME types are "application/ld+json", "application/hal+json", "application/prs.hal-forms+json", "application/vnd.api+json", "application/xml", "text/xml", "application/json", "text/html", "application/graphql", "multipart/form-data".',
         ]);
     }
 
