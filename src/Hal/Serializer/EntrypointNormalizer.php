@@ -30,6 +30,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 final class EntrypointNormalizer implements NormalizerInterface
 {
     public const FORMAT = 'jsonhal';
+    public const HALFORMS_FORMAT = 'halforms';
 
     public function __construct(private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory, private readonly IriConverterInterface $iriConverter, private readonly UrlGeneratorInterface $urlGenerator)
     {
@@ -94,7 +95,7 @@ final class EntrypointNormalizer implements NormalizerInterface
      */
     public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
     {
-        return self::FORMAT === $format && $data instanceof Entrypoint;
+        return \in_array($format, [self::FORMAT, self::HALFORMS_FORMAT], true) && $data instanceof Entrypoint;
     }
 
     /**
@@ -102,6 +103,6 @@ final class EntrypointNormalizer implements NormalizerInterface
      */
     public function getSupportedTypes(?string $format): array
     {
-        return self::FORMAT === $format ? [Entrypoint::class => true] : [];
+        return \in_array($format, [self::FORMAT, self::HALFORMS_FORMAT], true) ? [Entrypoint::class => true] : [];
     }
 }

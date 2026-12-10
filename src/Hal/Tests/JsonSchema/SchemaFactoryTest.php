@@ -107,6 +107,15 @@ class SchemaFactoryTest extends TestCase
         );
     }
 
+    public function testHalFormsFormatBuildSchema(): void
+    {
+        $resultSchema = $this->schemaFactory->buildSchema(Dummy::class, 'halforms');
+        $rootDefinitionKey = $resultSchema->getRootDefinitionKey();
+
+        $this->assertSame('Dummy.halforms', $rootDefinitionKey);
+        $this->assertArrayHasKey('_links', $resultSchema['definitions'][$rootDefinitionKey]['allOf'][0]['properties']);
+    }
+
     public function testCollection(): void
     {
         $resultSchema = $this->schemaFactory->buildSchema(Dummy::class, 'jsonhal', Schema::TYPE_OUTPUT, new GetCollection());

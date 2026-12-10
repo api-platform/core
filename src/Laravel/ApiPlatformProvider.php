@@ -49,6 +49,7 @@ use ApiPlatform\GraphQl\Type\TypesFactoryInterface;
 use ApiPlatform\Hal\Serializer\CollectionFiltersNormalizer as HalCollectionFiltersNormalizer;
 use ApiPlatform\Hal\Serializer\CollectionNormalizer as HalCollectionNormalizer;
 use ApiPlatform\Hal\Serializer\EntrypointNormalizer as HalEntrypointNormalizer;
+use ApiPlatform\Hal\Serializer\HalFormsTemplatesNormalizer;
 use ApiPlatform\Hal\Serializer\ItemNormalizer as HalItemNormalizer;
 use ApiPlatform\Hal\Serializer\ObjectNormalizer as HalObjectNormalizer;
 use ApiPlatform\HttpCache\PurgerInterface;
@@ -175,6 +176,7 @@ use ApiPlatform\Serializer\JsonEncoder;
 use ApiPlatform\Serializer\Mapping\Factory\ClassMetadataFactory as SerializerClassMetadataFactory;
 use ApiPlatform\Serializer\Mapping\Loader\PropertyMetadataLoader;
 use ApiPlatform\Serializer\OperationResourceClassResolverInterface;
+use ApiPlatform\Serializer\PotentialActionResolver;
 use ApiPlatform\Serializer\SerializerContextBuilder;
 use ApiPlatform\State\CallableProcessor;
 use ApiPlatform\State\CallableProvider;
@@ -1210,18 +1212,32 @@ class ApiPlatformProvider extends ServiceProvider
                 $app->make(ResourceAccessCheckerInterface::class),
             );
 
+            $halPotentialActionResolver = new PotentialActionResolver(
+                $app->make(ResourceMetadataCollectionFactoryInterface::class),
+                $app->make(PropertyNameCollectionFactoryInterface::class),
+                $app->make(PropertyMetadataFactoryInterface::class),
+                $app->make(IdentifiersExtractorInterface::class),
+                $app->make(UrlGeneratorInterface::class),
+                $app->make(ResourceAccessCheckerInterface::class),
+            );
+            $withHalFormsTemplates = static fn (NormalizerInterface $normalizer): HalFormsTemplatesNormalizer => new HalFormsTemplatesNormalizer(
+                $normalizer,
+                $halPotentialActionResolver,
+                $app->make(NameConverterInterface::class),
+            );
+
             $list = new \SplPriorityQueue();
             $list->insert($app->make(HydraEntrypointNormalizer::class), -800);
             $list->insert($withPotentialActions($app->make(HydraPartialCollectionViewNormalizer::class)), -800);
             $list->insert($app->make(HydraCollectionObjectNormalizer::class), -984);
-            $list->insert(new HalCollectionFiltersNormalizer(
+            $list->insert($withHalFormsTemplates(new HalCollectionFiltersNormalizer(
                 $app->make(HalCollectionNormalizer::class),
                 $app->make(ResourceMetadataCollectionFactoryInterface::class),
                 $app->make(ResourceClassResolverInterface::class),
-            ), -800);
+            )), -800);
             $list->insert($app->make(HalEntrypointNormalizer::class), -985);
             $list->insert($app->make(HalObjectNormalizer::class), -995);
-            $list->insert($app->make(HalItemNormalizer::class), -890);
+            $list->insert($withHalFormsTemplates($app->make(HalItemNormalizer::class)), -890);
             $list->insert($withPotentialActions($app->make(JsonLdItemNormalizer::class)), -890);
             $list->insert($app->make(JsonLdItemDenormalizer::class), -889);
             $list->insert($app->make(JsonLdObjectNormalizer::class), -995);
@@ -1274,6 +1290,7 @@ class ApiPlatformProvider extends ServiceProvider
                     new JsonEncoder('jsonopenapi'),
                     new JsonEncoder('jsonapi'),
                     new JsonEncoder('jsonhal'),
+                    new JsonEncoder('halforms'),
                     new CsvEncoder(),
                 ]
             );
