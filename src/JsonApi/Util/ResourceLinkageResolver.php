@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace ApiPlatform\JsonApi\Util;
 
 use ApiPlatform\Metadata\ApiProperty;
+use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\Util\TypeHelper;
 use Symfony\Component\TypeInfo\Type;
@@ -34,7 +35,7 @@ use Symfony\Component\TypeInfo\Type\ObjectType;
  */
 final class ResourceLinkageResolver
 {
-    public function __construct(private readonly ResourceClassResolverInterface $resourceClassResolver)
+    public function __construct(private readonly ResourceClassResolverInterface $resourceClassResolver, private readonly ?ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory = null)
     {
     }
 
@@ -54,7 +55,7 @@ final class ResourceLinkageResolver
         /** @var class-string|null $className */
         $className = null;
         $typeIsResourceClass = function (Type $type) use (&$className): bool {
-            return $type instanceof ObjectType && $this->resourceClassResolver->isResourceClass($className = $type->getClassName());
+            return $type instanceof ObjectType && $this->resourceClassResolver->isResourceClass($className = $type->getClassName()) && !$this->resourceMetadataCollectionFactory?->create($this->resourceClassResolver->getResourceClass(null, $className))->isBlankNode();
         };
 
         foreach ($type instanceof CompositeTypeInterface ? $type->getTypes() : [$type] as $t) {

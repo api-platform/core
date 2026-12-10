@@ -135,6 +135,7 @@ use ApiPlatform\Metadata\Operation\Factory\OperationMetadataFactoryInterface;
 use ApiPlatform\Metadata\Operation\PathSegmentNameGeneratorInterface;
 use ApiPlatform\Metadata\Operation\UnderscorePathSegmentNameGenerator;
 use ApiPlatform\Metadata\Property\Factory\AttributePropertyMetadataFactory;
+use ApiPlatform\Metadata\Property\Factory\BlankNodePropertyMetadataFactory;
 use ApiPlatform\Metadata\Property\Factory\ClassLevelAttributePropertyNameCollectionFactory;
 use ApiPlatform\Metadata\Property\Factory\ConcernsPropertyNameCollectionMetadataFactory;
 use ApiPlatform\Metadata\Property\Factory\PropertyInfoPropertyMetadataFactory;
@@ -381,17 +382,21 @@ class ApiPlatformProvider extends ServiceProvider
                     $app->make(ResourceClassResolverInterface::class),
                     new SerializerPropertyMetadataFactory(
                         $app->make(SerializerClassMetadataFactory::class),
-                        new PropertyInfoPropertyMetadataFactory(
-                            $app->make(PropertyInfoExtractorInterface::class),
-                            new AttributePropertyMetadataFactory(
-                                new EloquentAttributePropertyMetadataFactory(
-                                    new EloquentPropertyMetadataFactory(
-                                        $app->make(ModelMetadata::class),
+                        new BlankNodePropertyMetadataFactory(
+                            new PropertyInfoPropertyMetadataFactory(
+                                $app->make(PropertyInfoExtractorInterface::class),
+                                new AttributePropertyMetadataFactory(
+                                    new EloquentAttributePropertyMetadataFactory(
+                                        new EloquentPropertyMetadataFactory(
+                                            $app->make(ModelMetadata::class),
+                                        ),
                                     ),
+                                    $nameConverter
                                 ),
-                                $nameConverter
+                                $app->make(ResourceClassResolverInterface::class)
                             ),
-                            $app->make(ResourceClassResolverInterface::class)
+                            $app->make(ResourceClassResolverInterface::class),
+                            static fn (): ResourceMetadataCollectionFactoryInterface => $app->make(ResourceMetadataCollectionFactoryInterface::class),
                         ),
                         $app->make(ResourceClassResolverInterface::class)
                     )

@@ -42,7 +42,7 @@ final class ItemDefinitionProcessor implements DefinitionProcessorInterface
             return $definition;
         }
 
-        $baseName = $this->definitionPolicy->resolveGenId($parent) ? SchemaFactory::ITEM_BASE_SCHEMA_NAME : SchemaFactory::ITEM_WITHOUT_ID_BASE_SCHEMA_NAME;
+        $baseName = $this->definitionPolicy->resolveGenId($parent, $config) ? SchemaFactory::ITEM_BASE_SCHEMA_NAME : SchemaFactory::ITEM_WITHOUT_ID_BASE_SCHEMA_NAME;
         $item = ['allOf' => [['$ref' => $config->dialect->refPath.$baseName], $definition]];
 
         if (isset($definition['description'])) {

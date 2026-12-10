@@ -43,6 +43,7 @@ final class ConfigurationFactory
     public const CONTEXT_DEPRECATED = 'api_platform.deprecated';
     public const CONTEXT_EXTERNAL_DOCS = 'api_platform.external_docs';
     public const CONTEXT_CLASS = 'api_platform.class';
+    public const CONTEXT_GEN_ID = 'api_platform.gen_id';
 
     public const CONTEXT_KEYS = [
         self::CONTEXT_SCHEMA_TYPE => true,
@@ -55,6 +56,7 @@ final class ConfigurationFactory
         self::CONTEXT_DEPRECATED => true,
         self::CONTEXT_EXTERNAL_DOCS => true,
         self::CONTEXT_CLASS => true,
+        self::CONTEXT_GEN_ID => true,
     ];
 
     public function __construct(
@@ -136,6 +138,7 @@ final class ConfigurationFactory
                 self::CONTEXT_DEPRECATED => Schema::VERSION_SWAGGER !== $version && $operation && $operation->getDeprecationReason() && ($operationWasProvided || !($serializerContext[SchemaFactoryInterface::FORCE_SUBSCHEMA] ?? false)),
                 self::CONTEXT_EXTERNAL_DOCS => $operation instanceof HttpOperation ? ($operation->getTypes()[0] ?? null) : null,
                 self::CONTEXT_CLASS => $inputOrOutputClass,
+                self::CONTEXT_GEN_ID => $serializerContext['gen_id'] ?? true,
             ],
         );
 
