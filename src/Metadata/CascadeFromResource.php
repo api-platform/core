@@ -24,6 +24,13 @@ trait CascadeFromResource
 
     public function cascadeFromResource(ApiResource $apiResource, array $ignoredOptions = []): static
     {
+        $output = $this->getOutput() ?? $apiResource->getOutput();
+        $outputClass = \is_array($output) ? $output['class'] ?? null : (\is_string($output) ? $output : null);
+        // The canonical template of the resource would turn an output of another class into a view of the resource
+        if (null !== $outputClass && $outputClass !== ($this->getClass() ?? $apiResource->getClass())) {
+            $ignoredOptions[] = 'canonicalUriTemplate';
+        }
+
         return $this->copyFrom($apiResource, $ignoredOptions);
     }
 }

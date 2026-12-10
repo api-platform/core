@@ -87,6 +87,7 @@ return static function (ContainerConfigurator $container) {
             service('api_platform.api.identifiers_extractor'),
         ])
         ->arg('$subtypeResolver', service('api_platform.serializer.subtype_resolver')->ignoreOnInvalid())
+        ->arg('$viewResolverFactory', service('api_platform.metadata.resource.view_resolver_factory'))
         ->tag('serializer.normalizer', ['priority' => -890])
         ->tag('kernel.reset', ['method' => '?reset']);
 

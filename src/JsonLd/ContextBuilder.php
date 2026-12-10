@@ -24,6 +24,7 @@ use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
+use ApiPlatform\Metadata\Resource\Factory\ViewResolverFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\SubtypeResolverInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
@@ -45,7 +46,7 @@ final class ContextBuilder implements AnonymousContextBuilderInterface, Operatio
     public const HYDRA_PREFIX = 'hydra:';
     public const HYDRA_CONTEXT_HAS_PREFIX = 'hydra_prefix';
 
-    public function __construct(private readonly ResourceNameCollectionFactoryInterface $resourceNameCollectionFactory, private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory, private readonly PropertyNameCollectionFactoryInterface $propertyNameCollectionFactory, private readonly PropertyMetadataFactoryInterface $propertyMetadataFactory, private readonly UrlGeneratorInterface $urlGenerator, private readonly ?IriConverterInterface $iriConverter = null, private readonly ?NameConverterInterface $nameConverter = null, private array $defaultContext = [], private readonly ?SubtypeResolverInterface $subtypeResolver = null)
+    public function __construct(private readonly ResourceNameCollectionFactoryInterface $resourceNameCollectionFactory, private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory, private readonly PropertyNameCollectionFactoryInterface $propertyNameCollectionFactory, private readonly PropertyMetadataFactoryInterface $propertyMetadataFactory, private readonly UrlGeneratorInterface $urlGenerator, private readonly ?IriConverterInterface $iriConverter = null, private readonly ?NameConverterInterface $nameConverter = null, private array $defaultContext = [], private readonly ?SubtypeResolverInterface $subtypeResolver = null, private readonly ?ViewResolverFactoryInterface $viewResolverFactory = null)
     {
     }
 
@@ -97,8 +98,14 @@ final class ContextBuilder implements AnonymousContextBuilderInterface, Operatio
 
         // Every operation resolves to this same /contexts/{shortName} URI, so union their groups.
         $sharedGroups = $this->getOperationsGroups($resourceMetadataCollection, $operation->getShortName());
+        $context = $this->buildOperationContext($operation, $resourceClass, $referenceType, $sharedGroups);
 
-        return $this->addPotentialAction($this->buildOperationContext($operation, $resourceClass, $referenceType, $sharedGroups), $resourceMetadataCollection);
+        // A view is typed as the resource of its item operation and points to this context, which must define the terms of the view too
+        foreach ($this->viewResolverFactory?->create()->getViews($operation->getShortName()) ?? [] as $view) {
+            $context += $this->buildOperationContext($view, $view->getOutput()['class'], $referenceType);
+        }
+
+        return $this->addPotentialAction($context, $resourceMetadataCollection);
     }
 
     /**

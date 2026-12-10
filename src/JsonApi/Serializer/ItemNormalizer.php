@@ -20,6 +20,7 @@ use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
+use ApiPlatform\Metadata\Resource\Factory\ViewResolverFactoryInterface;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\SubtypeResolverInterface;
@@ -91,6 +92,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
         bool $useIriAsId = true,
         ?ResourceLinkageResolver $resourceLinkageResolver = null,
         ?SubtypeResolverInterface $subtypeResolver = null,
+        private readonly ?ViewResolverFactoryInterface $viewResolverFactory = null,
     ) {
         parent::__construct($propertyNameCollectionFactory, $propertyMetadataFactory, $iriConverter, $resourceClassResolver, $propertyAccessor, $nameConverter, $classMetadataFactory, $defaultContext, $resourceMetadataCollectionFactory, $resourceAccessChecker, $tagCollector, $operationResourceResolver, $subtypeResolver);
         $this->useIriAsId = $useIriAsId;
@@ -158,7 +160,8 @@ final class ItemNormalizer extends AbstractItemNormalizer
             $id = $this->getIdStringFromIdentifiers($identifiers);
         }
 
-        $resourceShortName = $this->getResourceShortName($resourceClass);
+        $itemOperation = isset($context['item_uri_template']) && ($context['api_platform_output_class'] ?? null) === $resourceClass ? $this->viewResolverFactory?->create()->getItemOperation($context['item_uri_template']) : null;
+        $resourceShortName = $itemOperation?->getShortName() ?? $this->getResourceShortName($resourceClass);
 
         // Do not include primary resources — use type:id composite key to avoid cross-type collisions
         $context['api_included_resources'] = [$resourceShortName.':'.$id => true];
