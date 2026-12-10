@@ -114,7 +114,8 @@ class DocsTest extends TestCase
         $res->assertOk();
         $content = (string) $res->getContent();
 
-        $this->assertStringContainsString('init-redoc-ui.js', $content);
+        $this->assertStringContainsString('<script type="module" id="redoc-standalone" src="/vendor/api-platform/redoc/redoc.standalone.js"></script>', $content);
+        $this->assertStringContainsString('<script type="module" src="/vendor/api-platform/init-redoc-ui.js"></script>', $content);
         $this->assertStringContainsString('id="formats"', $content);
         $this->assertStringContainsString('>Swagger UI</a>', $content);
         $this->assertStringContainsString('>Scalar</a>', $content);
