@@ -125,7 +125,7 @@ trait MetadataCollectionFactoryTrait
 
             if ($metadata instanceof McpTool || $metadata instanceof McpResource) {
                 if (-1 === $index) {
-                    $resources[++$index] = $this->getResourceWithDefaults($resourceClass, $metadata->getShortName() ?? $shortName, new ApiResource());
+                    $resources[++$index] = $this->getResourceWithDefaults($resourceClass, $metadata->getShortName() ?? $shortName, new ApiResource())->withOperations(new Operations());
                 }
                 [$key, $operation] = $this->getOperationWithDefaults($resources[$index], $metadata);
                 $mcp = $resources[$index]->getMcp() ?? [];
