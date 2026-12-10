@@ -37,7 +37,6 @@ use ApiPlatform\Tests\Fixtures\TestBundle\Entity\EagerLoadingStateOptions\EagerR
 use ApiPlatform\Tests\RecreateSchemaTrait;
 use ApiPlatform\Tests\SetupClassResourcesTrait;
 use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
-use PHPUnit\Framework\Attributes\RequiresPhp;
 use Symfony\Component\ObjectMapper\Transform\MapCollection;
 
 final class StateOptionsEagerLoadingTest extends ApiTestCase
@@ -119,8 +118,6 @@ final class StateOptionsEagerLoadingTest extends ApiTestCase
         $this->assertSame(1, substr_count(end($queries), 'JOIN EagerAuthor '));
     }
 
-    // The unjoined country is a Doctrine proxy class before PHP 8.4, symfony/object-mapper does not read the #[Map] of its parent
-    #[RequiresPhp('>=8.4.0')]
     public function testMaxDepthOfTheShapeLimitsTheJoins(): void
     {
         [, $queries] = $this->requestCollection('/eager_max_depth_books');
