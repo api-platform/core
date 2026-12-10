@@ -6,4 +6,4 @@ const data = JSON.parse(document.getElementById('swagger-data').innerText);
 // Redoc offers a download only for a URL, so the inline description gets a blob URL.
 const download = URL.createObjectURL(new Blob([JSON.stringify(data.spec, null, 2)], { type: 'application/json' }));
 
-init(data.spec, { downloadUrls: [{ title: 'openapi.json', url: download }] }, document.getElementById('swagger-ui'));
+init(data.spec, { disableTelemetry: true, downloadUrls: [{ title: 'openapi.json', url: download }] }, document.getElementById('swagger-ui'));
