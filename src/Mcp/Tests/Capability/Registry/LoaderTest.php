@@ -24,8 +24,8 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInter
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\Resource\ResourceNameCollection;
+use Mcp\Capability\RegistryInterface;
 use Mcp\Schema\Tool;
-use Mcp\Server\Capability\RegistryInterface;
 use PHPUnit\Framework\TestCase;
 
 class LoaderTest extends TestCase

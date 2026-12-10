@@ -53,7 +53,7 @@ class McpTest extends TestCase
             'method' => 'tools/call',
             'params' => [
                 'name' => $toolName,
-                'arguments' => [] === $arguments ? new \stdClass() : $arguments,
+                'arguments' => $arguments,
             ],
         ], [
             'Accept' => 'application/json, text/event-stream',

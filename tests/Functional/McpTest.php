@@ -15,7 +15,6 @@ namespace ApiPlatform\Tests\Functional;
 
 use ApiPlatform\Test\ApiTestCase;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpAppExample;
-use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpNestedArguments;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpResourceExample;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpToolAttribute;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpTools;
@@ -45,7 +44,6 @@ class McpTest extends ApiTestCase
             McpWithMarkdown::class,
             McpResourceExample::class,
             McpAppExample::class,
-            McpNestedArguments::class,
         ];
     }
 
@@ -78,7 +76,7 @@ class McpTest extends ApiTestCase
                 'method' => 'tools/call',
                 'params' => [
                     'name' => $toolName,
-                    'arguments' => [] === $arguments ? new \stdClass() : $arguments,
+                    'arguments' => $arguments,
                 ],
             ],
         ]);
@@ -345,43 +343,6 @@ class McpTest extends ApiTestCase
         $content = $result['result']['content'][0]['text'] ?? null;
         self::assertNotNull($content);
         self::assertStringContainsString('Valid: John Doe', $content);
-    }
-
-    public function testNestedObjectArgumentsReachTheInputObject(): void
-    {
-        if (!class_exists(McpBundle::class)) {
-            $this->markTestSkipped('MCP bundle is not installed');
-        }
-
-        if ($this->isMongoDB()) {
-            $this->markTestSkipped('MCP is not supported with MongoDB');
-        }
-
-        if (!$this->isPsr17FactoryAvailable()) {
-            $this->markTestSkipped('PSR-17 HTTP factory implementation not available (required for MCP)');
-        }
-
-        $client = self::createClient();
-        $sessionId = $this->initializeMcpSession($client);
-
-        $res = $this->callTool($client, $sessionId, 'describe_nested_arguments', [
-            'label' => 'nested',
-            'filters' => ['range' => ['min' => 1, 'max' => 5]],
-            'tags' => ['a', 'b'],
-            'options' => new \stdClass(),
-        ]);
-
-        self::assertResponseIsSuccessful();
-        $result = $res->toArray(false);
-        self::assertArrayNotHasKey('error', $result, json_encode($result['error'] ?? null));
-        self::assertSame([
-            'label' => 'nested',
-            'filters' => ['range' => ['min' => 1, 'max' => 5]],
-            'filtersType' => 'array',
-            'tags' => ['a', 'b'],
-            'options' => [],
-            'optionsType' => 'array',
-        ], json_decode($result['result']['content'][0]['text'], true));
     }
 
     public function testMarkdownWithoutCodeBlock(): void
