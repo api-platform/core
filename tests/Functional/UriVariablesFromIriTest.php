@@ -1,0 +1,47 @@
+<?php
+
+/*
+ * This file is part of the API Platform project.
+ *
+ * (c) Kévin Dunglas <dunglas@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+declare(strict_types=1);
+
+namespace ApiPlatform\Tests\Functional;
+
+use ApiPlatform\Metadata\UriVariablesFromIriInterface;
+use ApiPlatform\Test\ApiTestCase;
+use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\UriVariablesFromIriResource;
+use ApiPlatform\Tests\SetupClassResourcesTrait;
+
+final class UriVariablesFromIriTest extends ApiTestCase
+{
+    use SetupClassResourcesTrait;
+
+    protected static ?bool $alwaysBootKernel = false;
+
+    /**
+     * @return class-string[]
+     */
+    public static function getResources(): array
+    {
+        return [UriVariablesFromIriResource::class];
+    }
+
+    public function testGetUriVariablesFromIriWithoutCallingTheProvider(): void
+    {
+        $this->assertSame(['id' => 1], $this->getIriConverter()->getUriVariablesFromIri('/uri_variables_from_iri_resources/1'));
+    }
+
+    private function getIriConverter(): UriVariablesFromIriInterface
+    {
+        $iriConverter = static::getContainer()->get(UriVariablesFromIriInterface::class);
+        $this->assertInstanceOf(UriVariablesFromIriInterface::class, $iriConverter);
+
+        return $iriConverter;
+    }
+}

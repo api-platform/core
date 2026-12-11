@@ -17,6 +17,7 @@ use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\CollectionOperationInterface;
 use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\Link;
+use ApiPlatform\Metadata\McpTool;
 use ApiPlatform\Metadata\Operation\PathSegmentNameGeneratorInterface;
 use ApiPlatform\Metadata\Operations;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
@@ -85,6 +86,16 @@ final class UriTemplateResourceMetadataCollectionFactory implements ResourceMeta
                 }
 
                 $operations->add($operation->getName(), $operation);
+            }
+
+            if ($mcp = $resource->getMcp()) {
+                foreach ($mcp as $key => $mcpOperation) {
+                    if ($mcpOperation instanceof McpTool && $mcpOperation->getUriVariables()) {
+                        $mcp[$key] = $this->normalizeUriVariables($mcpOperation);
+                    }
+                }
+
+                $resource = $resource->withMcp($mcp);
             }
 
             $resource = $resource->withOperations($operations);
@@ -204,6 +215,13 @@ final class UriTemplateResourceMetadataCollectionFactory implements ResourceMeta
         return $operation;
     }
 
+    /**
+     * @template T of ApiResource|HttpOperation
+     *
+     * @param T $operation
+     *
+     * @return T
+     */
     private function normalizeUriVariables(ApiResource|HttpOperation $operation): ApiResource|HttpOperation
     {
         $uriVariables = (array) ($operation->getUriVariables() ?? []);

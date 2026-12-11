@@ -1,6 +1,6 @@
 # Changelog
 
-## v5.1.0-alpha.1
+## v5.1.0-beta.1
 
 API Platform 5.1 contains every change shipped in the v5.0.x releases, plus the changes below.
 
@@ -19,20 +19,42 @@ API Platform 5.1 contains every change shipped in the v5.0.x releases, plus the 
 * Laravel: `api-platform.swagger_ui.extra_configuration` merges options into the Swagger UI configuration object. It is commented out in the published configuration ([#8890](https://github.com/api-platform/core/pull/8890)).
 * Swagger UI: scripts running before the `load` event can push plugins to `window.apiPlatformSwaggerUiPlugins`, and Laravel includes the optional `api-platform::swagger-ui-stylesheet` and `api-platform::swagger-ui-javascript` views when they exist ([#8891](https://github.com/api-platform/core/pull/8891)).
 * HTTP cache: when `http_cache.invalidation` and `doctrine_mongodb_odm` are enabled, a purge listener for Doctrine MongoDB ODM is registered, as the ORM one already was ([#8733](https://github.com/api-platform/core/pull/8733)).
+* Output DTOs ([RFC #8849](https://github.com/api-platform/core/issues/8849)): the `input` and `output` classes of a resource are now resources themselves. They are blank nodes with their own short name and `/contexts/{ShortName}` unless an item template (`itemUriTemplate` or `canonicalUriTemplate`) on the operation resolves to an item operation, in which case the output is a view of that resource and gets its `@id` and `@type`. See the breaking changes below and the [DTO documentation](https://api-platform.com/docs/core/dto/) ([#8939](https://github.com/api-platform/core/pull/8939) to [#8944](https://github.com/api-platform/core/pull/8944)).
+* HAL: HAL-FORMS templates (`application/prs.hal-forms+json`) and a templated `search` link on collections ([#8957](https://github.com/api-platform/core/pull/8957), [#8958](https://github.com/api-platform/core/pull/8958)).
+* Metadata: `UriVariablesFromIriInterface::getUriVariablesFromIri()` returns the URI variables of an IRI without loading the item. The item is neither loaded nor checked, use it for IRIs you trust ([#8841](https://github.com/api-platform/core/pull/8841)).
+* ReDoc: the documentation page uses Redoc 3, loaded as an ES module (telemetry disabled). Laravel apps must republish the assets (`php artisan vendor:publish --tag=api-platform-assets --force`), assets served from another origin need CORS headers, and copied templates or scripts using the `Redoc` global must be updated ([#8966](https://github.com/api-platform/core/pull/8966)).
 
 ### Breaking changes
 
 * [eb915e2a1](https://github.com/api-platform/core/commit/eb915e2a19a7a53b4d508ebae7cd9e4eea30b57b) fix(jsonapi)!: drop non-spec type member from error objects (#8732)
 * JSON:API error objects no longer carry a top-level `type` member; read `links.type` instead ([#8732](https://github.com/api-platform/core/pull/8732)).
+* Blank node relations (a resource with no item operation and no identifier) are embedded in every format instead of a changing genid IRI; opt out per property with `genId: true`, `readableLink: false` or `writableLink: false`. Their JSON Schema definitions get a `_noid` suffix and a `$ref`, and JSON:API no longer lists them in `included` ([#8939](https://github.com/api-platform/core/pull/8939)).
+* `input`/`output` classes are collected as resources: `isResourceClass()` is true for them, the output `@context` is `/contexts/{ShortName}` instead of inline, `/docs.jsonld` lists them as `hydra:supportedClass`. A short name already taken becomes `<ShortName>2` with a warning. Metadata cache keys changed ([#8940](https://github.com/api-platform/core/pull/8940)).
+* A resource-level `canonicalUriTemplate` no longer cascades onto operations whose output differs from the resource: a view needs its own item template on the operation ([#8941](https://github.com/api-platform/core/pull/8941)).
+* ObjectMapper: write operations with an `output` respond with the output class; `Location`/`Content-Location` are the IRI of the resource acted on and are no longer the collection IRI when nothing identifies it ([#8942](https://github.com/api-platform/core/pull/8942)).
+* Collected outputs are normalized in a single pass: a normalizer reached through the second serializer pass (`api_platform_output` context) is no longer called for them, decorate the format item normalizer instead ([#8943](https://github.com/api-platform/core/pull/8943)).
+* Doctrine ORM: with ObjectMapper or `stateOptions`, eager loading follows the serialized shape, so such resources get joins they did not get before (`max_joins` may be reached sooner) and `fetch_partial` does not narrow joined relations ([#8944](https://github.com/api-platform/core/pull/8944)).
 
 ### Deprecations
 
 * Parameters are now immutable: `Parameter::setValue()` and `Parameters::add()`, `remove()` and `sort()` are deprecated and will be removed in 6.0. Use `Parameter::withValue()` and `Parameters::with()`, `without()` and `sorted()`, which return a new instance. A parameter provider returns the resolved `Parameter` (or an operation holding it) instead of mutating the one it receives; `ParameterProviderInterface::provide()` may now return `Operation|Parameter|null`.
 * The `compositeIdentifier` argument of `ApiResource` has no effect and is deprecated, it will be removed in 6.0. Set `compositeIdentifier` on a `Link` instead ([#8695](https://github.com/api-platform/core/pull/8695)).
 * The `queryParameterValidate` resource and operation option has no effect and is deprecated, it will be removed in 6.0. Use `queryParameterValidationEnabled` instead ([#8763](https://github.com/api-platform/core/pull/8763)).
+* An abstract `input`/`output` class without a `#[DiscriminatorMap]` is not collected and triggers a deprecation, it will throw in 6.0 ([#8940](https://github.com/api-platform/core/pull/8940)).
+* The extra constructor arguments of the HAL, JSON:API and GraphQL `ObjectNormalizer` and `GraphQl\Serializer\ObjectNormalizer::ITEM_*` are deprecated ([#8943](https://github.com/api-platform/core/pull/8943)).
 
 ### Features
 
+* [5490396fe](https://github.com/api-platform/core/commit/5490396fe15c77546585b12c1afb35d4db7b4a77) feat(serializer)!: embed blank node relations (#8939)
+* [e3d1ace23](https://github.com/api-platform/core/commit/e3d1ace23128c0be6e6059235f36b3d6f91deb59) feat(metadata)!: collect input and output classes as resources (#8940)
+* [89524ad6c](https://github.com/api-platform/core/commit/89524ad6c696f3ed95b7290fc72fde0b108031aa) feat(jsonld)!: a view has the type of its resource (#8941)
+* [c7b1775cd](https://github.com/api-platform/core/commit/c7b1775cd1932da89e41fd7824410839e461ae5d) feat(state)!: map to the output class on mapped writes (#8942)
+* [b43c7a751](https://github.com/api-platform/core/commit/b43c7a7517d42da4aa4ec368128486ea07a2515f) feat(serializer)!: normalize collected outputs in a single pass (#8943)
+* [9d49f40f7](https://github.com/api-platform/core/commit/9d49f40f7159a61034abf559554c8b92d61e65f7) feat(doctrine)!: eager load from the serialized shape (#8944)
+* [eeb816fd3](https://github.com/api-platform/core/commit/eeb816fd3a190daa3b50032ba30be7124fb8e94b) feat(hal): HAL-FORMS templates (#8957)
+* [63ec9ac23](https://github.com/api-platform/core/commit/63ec9ac239bed92994a0e9d8847368a44759782f) feat(hal): templated search link on collections (#8958)
+* [f487bfc64](https://github.com/api-platform/core/commit/f487bfc64aaecc4d7e3eea703c61f222aef939fc) feat(metadata): get URI variables from an IRI without loading the item (#8841)
+* [156b8f333](https://github.com/api-platform/core/commit/156b8f3334c82ea4d7b44add7fba05390c05de81) feat(symfony,laravel): move the ReDoc page to Redoc 3 (#8966)
 * [60468f194](https://github.com/api-platform/core/commit/60468f1947989ad2a62873f70f040d00d9ef5dd3) feat(jsonschema): generate schemas with symfony/json-schema (#8683)
 * [a78f351f6](https://github.com/api-platform/core/commit/a78f351f6bf51d8da2b167a2744b4595ad1c707a) feat(serializer): resource polymorphism (#8884)
 * [2ef1b418e](https://github.com/api-platform/core/commit/2ef1b418e7bc66e38079a2ead64dcf0bcab47d68) feat(metadata): add SubtypeResolver (#8883)
@@ -71,12 +93,29 @@ API Platform 5.1 contains every change shipped in the v5.0.x releases, plus the 
 
 ### Bug fixes
 
+* [36fe5aef9](https://github.com/api-platform/core/commit/36fe5aef9736cc9e9f240486b7197952fd86c319) fix(jsonschema): normalize defaults and Ramsey uuid in the generator (#8988)
 * [45dad9480](https://github.com/api-platform/core/commit/45dad94802963c8039a8a10e0b47d9ed0f82501a) fix(metadata): match parameter subclasses in Parameters lookups (#8710)
 * [2bba68f6c](https://github.com/api-platform/core/commit/2bba68f6c9dc83609759c48abdad9bc7c2880c4f) fix(openapi): document array query params once (#8638)
 * [e3fe5cd57](https://github.com/api-platform/core/commit/e3fe5cd5743ac56f3ba36daa3fc91afe2e24d734) fix(jsonld): filter @context by serializer groups (#8563)
 * [e289136ad](https://github.com/api-platform/core/commit/e289136adbfe4a1488d41fdedfeb3917ed7e54d5) fix(hydra): document sub-resource operations on parent link (#8876)
 * [5cb08494e](https://github.com/api-platform/core/commit/5cb08494ed36b52c11646e4d4d61fa7b8b7421c1) fix(httpcache): purge once per request (#8869)
 * [9438ec1fd](https://github.com/api-platform/core/commit/9438ec1fd3fd90752f71efa8a2de54c95edb882f) fix(jsonld): use json-streamer PropertyValueTransformerInterface on symfony 8.1 (#8784)
+
+## v5.0.14
+
+### Notes
+
+* Symfony: `api_platform.mcp.servers` lists the symfony/mcp-bundle servers API Platform registers its MCP tools and resources on; empty (default) keeps every server ([#8985](https://github.com/api-platform/core/pull/8985)).
+
+### Bug fixes
+
+* [db0075b41](https://github.com/api-platform/core/commit/db0075b4141bfc69be52375fb7471cc80ae5a137) fix(doctrine): keep the resource metadata factory inside the metadata cache (#8770)
+* [59876aba5](https://github.com/api-platform/core/commit/59876aba53ac0834a4f52414dbab8e0083a1d224) fix(jsonapi): pass serializer context to included schema (#8976)
+* [87e14ee72](https://github.com/api-platform/core/commit/87e14ee723dd901cc5ce890e4e4c9d414a78b5b3) fix(mcp): expose and normalize McpTool uriVariables (#8987)
+* [31f93a223](https://github.com/api-platform/core/commit/31f93a22340b11eb066a268cd889ba1cfe403dbe) fix(symfony): register MCP elements on the configured servers only (#8985)
+* [dbf0a975b](https://github.com/api-platform/core/commit/dbf0a975bd9fae64ac007fbbdea08fb80b0a3922) fix(metadata): no default HTTP operations on MCP-only classes (#8974)
+* [980ea3060](https://github.com/api-platform/core/commit/980ea30602a1a7689bc0eed5493b0ada5e428c82) fix(jsonschema): normalize enum defaults, DateTimeZone as string (#8986)
+* [921b1d4b7](https://github.com/api-platform/core/commit/921b1d4b7c988cc740d83bfa5234fb19ae135ffc) fix(metadata): cast stringable security in Link::getSecurity (#8977)
 
 ## v5.0.13
 

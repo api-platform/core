@@ -122,10 +122,7 @@ final class SchemaPropertyMetadataFactory implements PropertyMetadataFactoryInte
         }
 
         if (!\array_key_exists('default', $propertySchema) && null !== ($default = $propertyMetadata->getDefault()) && false === (\is_array($default) && empty($default)) && !$isResourceClass) {
-            if ($default instanceof \BackedEnum) {
-                $default = $default->value;
-            }
-            $propertySchema['default'] = $default;
+            $propertySchema['default'] = $this->normalizeDefault($default);
         }
 
         if (!\array_key_exists('example', $propertySchema) && null !== ($example = $propertyMetadata->getExample()) && false === (\is_array($example) && empty($example))) {
@@ -364,6 +361,10 @@ final class SchemaPropertyMetadataFactory implements PropertyMetadataFactoryInte
             return ['type' => 'string', 'format' => 'duration'];
         }
 
+        if (is_a($className, \DateTimeZone::class, true)) {
+            return ['type' => 'string'];
+        }
+
         if (is_a($className, UuidInterface::class, true) || is_a($className, Uuid::class, true)) {
             return ['type' => 'string', 'format' => 'uuid'];
         }
@@ -397,6 +398,21 @@ final class SchemaPropertyMetadataFactory implements PropertyMetadataFactoryInte
         }
 
         return ['type' => Schema::UNKNOWN_TYPE];
+    }
+
+    private function normalizeDefault(mixed $default): mixed
+    {
+        if ($default instanceof \BackedEnum) {
+            return $default->value;
+        }
+
+        if (\is_array($default)) {
+            foreach ($default as $key => $value) {
+                $default[$key] = $this->normalizeDefault($value);
+            }
+        }
+
+        return $default;
     }
 
     private function getSchemaValue(array $schema, string $key): array|string|null

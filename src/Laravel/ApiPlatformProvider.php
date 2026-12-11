@@ -162,6 +162,12 @@ use ApiPlatform\Metadata\ResourceClassResolver;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\SubtypeResolver;
 use ApiPlatform\Metadata\SubtypeResolverInterface;
+use ApiPlatform\Metadata\UriVariablesConverter;
+use ApiPlatform\Metadata\UriVariablesConverterInterface;
+use ApiPlatform\Metadata\UriVariablesFromIriInterface;
+use ApiPlatform\Metadata\UriVariableTransformer\ApiResourceUriVariableTransformer;
+use ApiPlatform\Metadata\UriVariableTransformer\DateTimeUriVariableTransformer;
+use ApiPlatform\Metadata\UriVariableTransformer\IntegerUriVariableTransformer;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
 use ApiPlatform\Metadata\Util\Inflector;
 use ApiPlatform\OpenApi\Command\OpenApiCommand;
@@ -705,8 +711,17 @@ class ApiPlatformProvider extends ServiceProvider
         });
 
         $this->app->bind(IriConverterInterface::class, IriConverter::class);
+        $this->app->bind(UriVariablesFromIriInterface::class, IriConverter::class);
         $this->app->singleton(IriConverter::class, static function (Application $app) {
-            return new IriConverter($app->make(CallableProvider::class), $app->make(OperationMetadataFactoryInterface::class), $app->make(UrlGeneratorRouter::class), $app->make(IdentifiersExtractorInterface::class), $app->make(ResourceClassResolverInterface::class), $app->make(ResourceMetadataCollectionFactoryInterface::class), $app->make(SkolemIriConverter::class), null, $app->make(OperationResourceClassResolverInterface::class));
+            return new IriConverter($app->make(CallableProvider::class), $app->make(OperationMetadataFactoryInterface::class), $app->make(UrlGeneratorRouter::class), $app->make(IdentifiersExtractorInterface::class), $app->make(ResourceClassResolverInterface::class), $app->make(ResourceMetadataCollectionFactoryInterface::class), $app->make(SkolemIriConverter::class), uriVariablesConverter: $app->make(UriVariablesConverterInterface::class));
+        });
+
+        $this->app->singleton(UriVariablesConverterInterface::class, static function (Application $app) {
+            return new UriVariablesConverter($app->make(PropertyMetadataFactoryInterface::class), $app->make(ResourceMetadataCollectionFactoryInterface::class), [
+                new IntegerUriVariableTransformer(),
+                new DateTimeUriVariableTransformer(),
+                new ApiResourceUriVariableTransformer($app->make(IdentifiersExtractorInterface::class), $app->make(ResourceClassResolverInterface::class)),
+            ]);
         });
 
         $this->app->singleton(SkolemIriConverter::class, static function (Application $app) {
