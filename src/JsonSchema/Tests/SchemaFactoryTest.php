@@ -597,6 +597,33 @@ class SchemaFactoryTest extends TestCase
         $this->assertArrayNotHasKey('discriminator', $definitions['DiscriminatedAnimal']);
     }
 
+    public function testBuildSchemaIgnoresDiscriminatorMapForResourceNotBeingAClass(): void
+    {
+        /** @var class-string $resourceClass */
+        $resourceClass = 'DynamicFaq'; // @phpstan-ignore varTag.nativeType
+
+        $propertyNameCollectionFactory = $this->createStub(PropertyNameCollectionFactoryInterface::class);
+        $propertyNameCollectionFactory->method('create')->willReturn(new PropertyNameCollection(['name']));
+        $propertyMetadataFactory = $this->createStub(PropertyMetadataFactoryInterface::class);
+        $propertyMetadataFactory->method('create')->willReturn((new ApiProperty())->withNativeType(Type::string())->withReadable(true)->withWritable(true)->withSchema(['type' => 'string']));
+        $resourceClassResolver = $this->createStub(ResourceClassResolverInterface::class);
+        $resourceClassResolver->method('isResourceClass')->willReturn(false);
+
+        $schemaFactory = new SchemaFactory(
+            resourceMetadataFactory: $this->createStub(ResourceMetadataCollectionFactoryInterface::class),
+            propertyNameCollectionFactory: $propertyNameCollectionFactory,
+            propertyMetadataFactory: $propertyMetadataFactory,
+            resourceClassResolver: $resourceClassResolver,
+            definitionNameFactory: new DefinitionNameFactory(),
+            classDiscriminatorResolver: new ClassDiscriminatorFromClassMetadata(new ClassMetadataFactory(new AttributeLoader())),
+        );
+
+        $definitions = $schemaFactory->buildSchema($resourceClass)->getDefinitions();
+
+        $this->assertArrayHasKey('name', $definitions['DynamicFaq']['properties']);
+        $this->assertArrayNotHasKey('discriminator', $definitions['DynamicFaq']);
+    }
+
     private function createDiscriminatorSchemaFactory(bool $withClassDiscriminatorResolver = true, ?NameConverterInterface $nameConverter = null): SchemaFactory
     {
         $propertyNames = [
