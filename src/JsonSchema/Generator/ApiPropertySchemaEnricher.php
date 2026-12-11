@@ -124,7 +124,7 @@ final class ApiPropertySchemaEnricher implements PropertySchemaEnricherInterface
 
         $isResourceClass = $metadata->getNativeType()?->isSatisfiedBy($this->isResourceType(...));
         if (null !== ($default = $metadata->getDefault()) && [] !== $default && !$isResourceClass) {
-            $documentation['default'] = $default instanceof \BackedEnum ? $default->value : $default;
+            $documentation['default'] = $this->normalizeEnums($default);
         }
 
         if (null !== ($example = $metadata->getExample()) && [] !== $example) {
@@ -132,6 +132,16 @@ final class ApiPropertySchemaEnricher implements PropertySchemaEnricherInterface
         }
 
         return $documentation;
+    }
+
+    private function normalizeEnums(mixed $value): mixed
+    {
+        return match (true) {
+            $value instanceof \BackedEnum => $value->value,
+            $value instanceof \UnitEnum => $value->name,
+            \is_array($value) => array_map($this->normalizeEnums(...), $value),
+            default => $value,
+        };
     }
 
     private function isResourceType(Type $type): bool
