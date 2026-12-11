@@ -1,5 +1,21 @@
 # Changelog
 
+## v5.0.14
+
+### Notes
+
+* Symfony: `api_platform.mcp.servers` lists the symfony/mcp-bundle servers API Platform registers its MCP tools and resources on; empty (default) keeps every server ([#8985](https://github.com/api-platform/core/pull/8985)).
+
+### Bug fixes
+
+* [db0075b41](https://github.com/api-platform/core/commit/db0075b4141bfc69be52375fb7471cc80ae5a137) fix(doctrine): keep the resource metadata factory inside the metadata cache (#8770)
+* [59876aba5](https://github.com/api-platform/core/commit/59876aba53ac0834a4f52414dbab8e0083a1d224) fix(jsonapi): pass serializer context to included schema (#8976)
+* [87e14ee72](https://github.com/api-platform/core/commit/87e14ee723dd901cc5ce890e4e4c9d414a78b5b3) fix(mcp): expose and normalize McpTool uriVariables (#8987)
+* [31f93a223](https://github.com/api-platform/core/commit/31f93a22340b11eb066a268cd889ba1cfe403dbe) fix(symfony): register MCP elements on the configured servers only (#8985)
+* [dbf0a975b](https://github.com/api-platform/core/commit/dbf0a975bd9fae64ac007fbbdea08fb80b0a3922) fix(metadata): no default HTTP operations on MCP-only classes (#8974)
+* [980ea3060](https://github.com/api-platform/core/commit/980ea30602a1a7689bc0eed5493b0ada5e428c82) fix(jsonschema): normalize enum defaults, DateTimeZone as string (#8986)
+* [921b1d4b7](https://github.com/api-platform/core/commit/921b1d4b7c988cc740d83bfa5234fb19ae135ffc) fix(metadata): cast stringable security in Link::getSecurity (#8977)
+
 ## v5.0.13
 
 ### Dependencies
