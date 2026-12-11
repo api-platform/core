@@ -24,9 +24,9 @@
     ],
     "require": {
         "php": ">=8.2",
-        "api-platform/state": "^5.1@alpha",
-        "api-platform/metadata": "^5.1@alpha",
-        "api-platform/serializer": "^5.1@alpha"
+        "api-platform/state": "^5.1.0-beta.1",
+        "api-platform/metadata": "^5.1.0-beta.1",
+        "api-platform/serializer": "^5.1.0-beta.1"
     },
     "autoload": {
         "psr-4": {
