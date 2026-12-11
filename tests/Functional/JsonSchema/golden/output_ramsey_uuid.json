@@ -1,0 +1,26 @@
+{
+    "definitions": {
+        "GoldenRamseyUuid": {
+            "properties": {
+                "id": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                },
+                "uuid": {
+                    "format": "uuid",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                }
+            },
+            "type": "object"
+        }
+    },
+    "schema": {
+        "$ref": "#/definitions/GoldenRamseyUuid",
+        "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+}

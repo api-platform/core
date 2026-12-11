@@ -48,6 +48,7 @@ use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\JsonSchemaGolden\GoldenPar
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\JsonSchemaGolden\GoldenPatchOnlyChild;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\JsonSchemaGolden\GoldenPlainObject;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\JsonSchemaGolden\GoldenQueryResource;
+use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\JsonSchemaGolden\GoldenRamseyUuid;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\JsonSchemaGolden\GoldenRelated;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\JsonSchemaGolden\GoldenRelationResource;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\JsonSchemaGolden\GoldenStrictInputResource;
@@ -102,6 +103,7 @@ class GoldenSchemaTest extends ApiTestCase
             GoldenPartialChildrenOwner::class,
             GoldenPatchOnlyChild::class,
             GoldenQueryResource::class,
+            GoldenRamseyUuid::class,
             GoldenRelated::class,
             GoldenRelationResource::class,
             GoldenStrictInputResource::class,
@@ -483,6 +485,12 @@ class GoldenSchemaTest extends ApiTestCase
             'dialect' => 'jsonSchema202012',
             'format' => 'json',
             'namePrefix' => 'BuiltinTypeQuirks',
+        ]];
+
+        yield 'output_ramsey_uuid' => ['output_ramsey_uuid', GoldenRamseyUuid::class, 'json', Schema::TYPE_OUTPUT, 'golden_ramsey_uuid_get', null, Schema::VERSION_JSON_SCHEMA, [
+            'dialect' => 'jsonSchema202012',
+            'format' => 'json',
+            'namePrefix' => 'GoldenRamseyUuid',
         ]];
 
         yield 'output_array_shape' => ['output_array_shape', GoldenArrayShapeResource::class, 'json', Schema::TYPE_OUTPUT, 'golden_array_shape_get', null, Schema::VERSION_JSON_SCHEMA, [
