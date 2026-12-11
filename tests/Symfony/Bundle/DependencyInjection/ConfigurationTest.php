@@ -243,6 +243,7 @@ class ConfigurationTest extends TestCase
             'mcp' => [
                 'enabled' => true,
                 'format' => 'jsonld',
+                'servers' => [],
             ],
             'jsonapi' => [
                 'use_iri_as_id' => false,
