@@ -35,6 +35,23 @@ final class ToolInputSchemaFactory
         $inputClass = $tool->getInput()['class'] ?? $tool->getClass();
         $inputFormat = array_key_first($tool->getInputFormats() ?? ['json' => ['application/json']]);
 
-        return $this->schemaFactory->buildSchema($inputClass, $inputFormat, Schema::TYPE_INPUT, $tool, null, [SchemaFactory::FORCE_SUBSCHEMA => true])->getArrayCopy();
+        $schema = $this->schemaFactory->buildSchema($inputClass, $inputFormat, Schema::TYPE_INPUT, $tool, null, [SchemaFactory::FORCE_SUBSCHEMA => true])->getArrayCopy();
+
+        $required = [];
+        foreach ($schema['required'] ?? [] as $name) {
+            $required[$name] = $name;
+        }
+
+        foreach ($tool->getUriVariables() ?? [] as $name => $link) {
+            $name = (string) $name;
+            $schema['properties'][$name] ??= ['type' => 'string'];
+            $required[$name] = $name;
+        }
+
+        if ([] !== $required) {
+            $schema['required'] = array_values($required);
+        }
+
+        return $schema;
     }
 }
