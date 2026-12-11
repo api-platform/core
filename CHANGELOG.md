@@ -1,5 +1,24 @@
 # Changelog
 
+## v4.3.22
+
+### Security
+
+Backport of the security fixes released in v4.4.7 to v4.4.11 for Symfony 6.4 users ([#8992](https://github.com/api-platform/core/pull/8992)):
+
+* [GHSA-8v47-3hr7-pqm3](https://github.com/api-platform/core/security/advisories/GHSA-8v47-3hr7-pqm3): `securityPostDenormalize` skipped with `#[SerializedName]`/`#[SerializedPath]`
+* [GHSA-cwhh-732q-p35c](https://github.com/api-platform/core/security/advisories/GHSA-cwhh-732q-p35c): policy-protected properties leak through the attribute cache
+* [GHSA-35f3-vw58-447m](https://github.com/api-platform/core/security/advisories/GHSA-35f3-vw58-447m): GraphQL mutation denied by `securityPostDenormalize` persisted by a later mutation
+* [GHSA-xmq6-3c6q-fr8m](https://github.com/api-platform/core/security/advisories/GHSA-xmq6-3c6q-fr8m): worker mode, request values written into cached operation metadata
+* [GHSA-w5jw-x8fm-533g](https://github.com/api-platform/core/security/advisories/GHSA-w5jw-x8fm-533g): embedded resources reuse the parent's attribute cache key
+* [GHSA-74mw-9v8j-74g2](https://github.com/api-platform/core/security/advisories/GHSA-74mw-9v8j-74g2): dotted keys in input DTOs followed as property paths
+
+`api-platform/state`, `api-platform/symfony` and `api-platform/laravel` now require `api-platform/metadata ^4.3.22`, `api-platform/hal` and `api-platform/json-api` require `api-platform/serializer ^4.3.22`.
+
+### Bug fixes
+
+* [db0075b41](https://github.com/api-platform/core/commit/db0075b4141bfc69be52375fb7471cc80ae5a137) fix(doctrine): keep the resource metadata factory inside the metadata cache (#8770)
+
 ## v4.3.21
 
 ### Bug fixes
