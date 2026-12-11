@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
+use ApiPlatform\Symfony\Validator\Constraints\ResourceConstraintValidator;
+use ApiPlatform\Symfony\Validator\Mapping\Loader\ResourceAwareLoader;
 use ApiPlatform\Symfony\Validator\State\ErrorProvider;
 use ApiPlatform\Symfony\Validator\Validator;
 use ApiPlatform\Validator\Metadata\Resource\Factory\ParameterValidationResourceMetadataCollectionFactory;
@@ -26,6 +28,16 @@ return static function (ContainerConfigurator $container) {
             service('validator'),
             tagged_locator('api_platform.validation_groups_generator'),
         ]);
+
+    $services->set('api_platform.validator.constraint_validator.resource', ResourceConstraintValidator::class)
+        ->args([
+            service('api_platform.metadata.property.name_collection_factory'),
+            service('api_platform.metadata.property.metadata_factory'),
+            service('api_platform.property_accessor'),
+        ])
+        ->tag('validator.constraint_validator');
+
+    $services->set('api_platform.validator.mapping.loader.resource_aware', ResourceAwareLoader::class);
 
     $services->alias(ValidatorInterface::class, 'api_platform.validator');
 
