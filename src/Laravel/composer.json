@@ -34,7 +34,7 @@
         "api-platform/json-api": "^4.4",
         "api-platform/json-schema": "^4.4",
         "api-platform/jsonld": "^4.4",
-        "api-platform/metadata": "^4.4",
+        "api-platform/metadata": "^4.4.9",
         "api-platform/openapi": "^4.4",
         "api-platform/serializer": "^4.4",
         "api-platform/state": "^4.4",
