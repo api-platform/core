@@ -13,11 +13,11 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Tests\Functional;
 
+use ApiPlatform\Metadata\DynamicResource;
 use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Test\ApiTestCase;
-use ApiPlatform\Tests\Fixtures\TestBundle\DynamicResource\DynamicRecord;
 use ApiPlatform\Tests\Fixtures\TestBundle\DynamicResource\DynamicResourceHost;
 use ApiPlatform\Tests\SetupClassResourcesTrait;
 
@@ -56,9 +56,57 @@ final class DynamicResourceTest extends ApiTestCase
         $iriConverter = static::getContainer()->get(IriConverterInterface::class);
 
         $resource = $iriConverter->getResourceFromIri('/dynamic/faq/1');
-        $this->assertInstanceOf(DynamicRecord::class, $resource);
+        $this->assertInstanceOf(DynamicResource::class, $resource);
         $this->assertSame('DynamicFaq', $resource->getResource());
         $this->assertSame('What is API Platform?', $resource->__get('question'));
+    }
+
+    public function testGetItem(): void
+    {
+        self::createClient()->request('GET', '/dynamic/faq/1', ['headers' => ['Accept' => 'application/ld+json']]);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertJsonContains([
+            '@id' => '/dynamic/faq/1',
+            '@type' => 'DynamicFaq',
+            'id' => 1,
+            'question' => 'What is API Platform?',
+            'answer' => 'A framework.',
+        ]);
+    }
+
+    public function testGetCollection(): void
+    {
+        self::createClient()->request('GET', '/dynamic/faq', ['headers' => ['Accept' => 'application/ld+json']]);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertJsonContains([
+            '@id' => '/dynamic/faq',
+            'hydra:totalItems' => 2,
+            'hydra:member' => [
+                ['@id' => '/dynamic/faq/1', '@type' => 'DynamicFaq'],
+                ['@id' => '/dynamic/faq/2', '@type' => 'DynamicFaq'],
+            ],
+        ]);
+    }
+
+    public function testGetRelation(): void
+    {
+        self::createClient()->request('GET', '/dynamic/faq_links/1', ['headers' => ['Accept' => 'application/ld+json']]);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertJsonContains([
+            '@id' => '/dynamic/faq_links/1',
+            'faq' => '/dynamic/faq/1',
+        ]);
+    }
+
+    public function testIriFromResourceAwareObject(): void
+    {
+        self::bootKernel();
+        $iriConverter = static::getContainer()->get(IriConverterInterface::class);
+
+        $this->assertSame('/dynamic/faq/1', $iriConverter->getIriFromResource(new DynamicResource('DynamicFaq', ['id' => 1])));
     }
 
     public function testOpenApi(): void

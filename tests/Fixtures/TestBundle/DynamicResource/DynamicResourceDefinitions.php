@@ -15,6 +15,7 @@ namespace ApiPlatform\Tests\Fixtures\TestBundle\DynamicResource;
 
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\DynamicResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Link;
@@ -27,12 +28,16 @@ use Symfony\Component\TypeInfo\Type;
 final class DynamicResourceDefinitions
 {
     public const FAQ = 'DynamicFaq';
+    public const FAQ_LINK = 'DynamicFaqLink';
 
     /**
      * @return array<string, array{uriTemplate: string, properties: array<string, ApiProperty>}>
      */
     public static function all(): array
     {
+        /** @var class-string $faq resource identified by a name which is not a class */
+        $faq = self::FAQ; // @phpstan-ignore varTag.nativeType
+
         return [
             self::FAQ => [
                 'uriTemplate' => '/dynamic/faq',
@@ -40,6 +45,13 @@ final class DynamicResourceDefinitions
                     'id' => new ApiProperty(identifier: true, readable: true, writable: false, nativeType: Type::int()),
                     'question' => new ApiProperty(readable: true, writable: true, required: true, nativeType: Type::string()),
                     'answer' => new ApiProperty(readable: true, writable: true, nativeType: Type::string()),
+                ],
+            ],
+            self::FAQ_LINK => [
+                'uriTemplate' => '/dynamic/faq_links',
+                'properties' => [
+                    'id' => new ApiProperty(identifier: true, readable: true, writable: false, nativeType: Type::int()),
+                    'faq' => new ApiProperty(readable: true, writable: false, readableLink: false, nativeType: Type::object($faq)),
                 ],
             ],
         ];
@@ -57,28 +69,34 @@ final class DynamicResourceDefinitions
         $definition = self::all()[$resource];
         $link = new Link(fromClass: $resource, identifiers: ['id'], parameterName: 'id');
 
+        $operations = [
+            new Get(class: $resource, shortName: $resource, name: $resource.'_get', uriTemplate: $definition['uriTemplate'].'/{id}', uriVariables: ['id' => $link], provider: [self::class, 'provide']),
+            new GetCollection(class: $resource, shortName: $resource, name: $resource.'_get_collection', uriTemplate: $definition['uriTemplate'], provider: [self::class, 'provide']),
+        ];
+
         return new ApiResource(
             class: $resource,
             shortName: $resource,
-            operations: [
-                new Get(class: $resource, shortName: $resource, uriTemplate: $definition['uriTemplate'].'/{id}', uriVariables: ['id' => $link], provider: [self::class, 'provide']),
-                new GetCollection(class: $resource, shortName: $resource, uriTemplate: $definition['uriTemplate'], provider: [self::class, 'provide']),
-            ],
+            operations: $operations,
         );
     }
 
     /**
      * @param array<string, mixed> $uriVariables
      *
-     * @return DynamicRecord|list<DynamicRecord>|null
+     * @return DynamicResource|list<DynamicResource>|null
      */
-    public static function provide(Operation $operation, array $uriVariables = []): DynamicRecord|array|null
+    public static function provide(Operation $operation, array $uriVariables = []): DynamicResource|array|null
     {
         $resource = $operation->getClass();
         $items = [
-            1 => new DynamicRecord($resource, ['id' => 1, 'question' => 'What is API Platform?', 'answer' => 'A framework.']),
-            2 => new DynamicRecord($resource, ['id' => 2, 'question' => 'Is it free?', 'answer' => 'Yes.']),
+            1 => new DynamicResource(self::FAQ, ['id' => 1, 'question' => 'What is API Platform?', 'answer' => 'A framework.']),
+            2 => new DynamicResource(self::FAQ, ['id' => 2, 'question' => 'Is it free?', 'answer' => 'Yes.']),
         ];
+
+        if (self::FAQ_LINK === $resource) {
+            return new DynamicResource($resource, ['id' => 1, 'faq' => $items[1]]);
+        }
 
         if ($operation instanceof GetCollection) {
             return array_values($items);

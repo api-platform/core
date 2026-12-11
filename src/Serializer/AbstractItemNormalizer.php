@@ -102,7 +102,8 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
             $defaultContext['circular_reference_handler'] = fn ($object): ?string => $this->iriConverter->getIriFromResource($object);
         }
 
-        parent::__construct($classMetadataFactory, $nameConverter, null, null, \Closure::fromCallable($this->getObjectClass(...)), $defaultContext);
+        // Symfony's class metadata and reflection need a real PHP class: the resource name is in context['resource_class']
+        parent::__construct($classMetadataFactory, $nameConverter, null, null, fn (object $object): string => $this->getRealClassName($object::class), $defaultContext);
         $this->propertyAccessor = $propertyAccessor ?: PropertyAccess::createPropertyAccessor();
         $this->resourceAccessChecker = $resourceAccessChecker;
         $this->resourceMetadataCollectionFactory = $resourceMetadataCollectionFactory;
