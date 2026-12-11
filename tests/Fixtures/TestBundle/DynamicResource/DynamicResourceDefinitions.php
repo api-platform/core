@@ -24,6 +24,7 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
 use Symfony\Component\TypeInfo\Type;
+use Symfony\Component\Validator\Constraints\Length;
 
 /**
  * Simulates resources defined at runtime (e.g. stored in a database): no PHP class per resource.
@@ -47,7 +48,7 @@ final class DynamicResourceDefinitions
                 'properties' => [
                     'id' => new ApiProperty(identifier: true, readable: true, writable: false, nativeType: Type::int()),
                     'question' => new ApiProperty(readable: true, writable: true, required: true, nativeType: Type::string()),
-                    'answer' => new ApiProperty(readable: true, writable: true, nativeType: Type::string()),
+                    'answer' => new ApiProperty(readable: true, writable: true, nativeType: Type::string(), constraints: [new Length(max: 20)]),
                 ],
             ],
             self::FAQ_LINK => [

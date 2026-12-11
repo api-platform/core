@@ -151,4 +151,20 @@ final class DynamicResourceTest extends ApiTestCase
         $this->assertResponseStatusCodeSame(201);
         $this->assertJsonContains(['question' => 'Q?']);
     }
+
+    public function testPostMissingRequiredProperty(): void
+    {
+        self::createClient()->request('POST', '/dynamic/faq', ['headers' => ['Accept' => 'application/ld+json'], 'json' => ['answer' => 'Yes.']]);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertJsonContains(['violations' => [['propertyPath' => 'question']]]);
+    }
+
+    public function testPostInvalidDeclaredConstraint(): void
+    {
+        self::createClient()->request('POST', '/dynamic/faq', ['headers' => ['Accept' => 'application/ld+json'], 'json' => ['question' => 'Q?', 'answer' => str_repeat('a', 21)]]);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertJsonContains(['violations' => [['propertyPath' => 'answer']]]);
+    }
 }
