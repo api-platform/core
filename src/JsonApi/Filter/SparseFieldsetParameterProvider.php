@@ -52,17 +52,23 @@ final readonly class SparseFieldsetParameterProvider implements ParameterProvide
         $properties = [];
         $shortName = strtolower($operation->getShortName());
         $relationPropertiesByKey = null;
+        $hasValidEntry = false;
 
         foreach ($value as $resource => $fields) {
+            if (!\is_string($resource) || !\is_string($fields)) {
+                continue;
+            }
+
+            $hasValidEntry = true;
             if (strtolower($resource) === $shortName) {
                 $p = &$properties;
                 $resourceAllowedProperties = $this->getReadableProperties((string) $operation->getClass());
             } else {
-                $resourceAllowedProperties = $this->getAllowedProperties((string) $resource);
+                $resourceAllowedProperties = $this->getAllowedProperties($resource);
 
                 // fields[TYPE] sends the JSON:API resource type; resolve it to the host property name the serializer whitelists.
                 $relationPropertiesByKey ??= $this->resolveRelationPropertiesByKey((string) $operation->getClass());
-                $propertyName = $relationPropertiesByKey[strtolower((string) $resource)] ?? $resource;
+                $propertyName = $relationPropertiesByKey[strtolower($resource)] ?? $resource;
 
                 $properties[$propertyName] = [];
                 $p = &$properties[$propertyName];
@@ -74,6 +80,10 @@ final readonly class SparseFieldsetParameterProvider implements ParameterProvide
                     $p[] = $f;
                 }
             }
+        }
+
+        if (!$hasValidEntry) {
+            return null;
         }
 
         if (isset($normalizationContext[AbstractNormalizer::ATTRIBUTES])) {

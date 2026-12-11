@@ -27,6 +27,7 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\Resource\ResourceNameCollection;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Serializer\NameConverter\CamelCaseToSnakeCaseNameConverter;
 use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
@@ -106,6 +107,24 @@ final class SparseFieldsetParameterProviderTest extends TestCase
             ['title', 'artistCredit'],
             $result->getNormalizationContext()[AbstractNormalizer::ATTRIBUTES] ?? null,
         );
+    }
+
+    #[DataProvider('malformedFieldsProvider')]
+    public function testMalformedFieldsValuesReturnNull(mixed $value): void
+    {
+        $operation = new Get(class: SparseFieldsetIncludeArticleFixture::class, shortName: 'SparseFieldsetIncludeArticle');
+        $provider = $this->createProvider(authorShortName: 'SparseFieldsetIncludeAuthor');
+
+        $parameter = (new QueryParameter(key: 'fields'))->setValue($value);
+
+        $this->assertNull($provider->provide($parameter, [], ['operation' => $operation]));
+    }
+
+    public static function malformedFieldsProvider(): \Generator
+    {
+        yield 'scalar' => ['title'];
+        yield 'list' => [['title']];
+        yield 'nested array' => [['SparseFieldsetIncludeArticle' => ['title']]];
     }
 
     private function createProvider(string $authorShortName, ?NameConverterInterface $nameConverter = null): SparseFieldsetParameterProvider
