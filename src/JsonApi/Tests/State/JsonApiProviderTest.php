@@ -22,6 +22,7 @@ use ApiPlatform\Metadata\Property\PropertyNameCollection;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\State\ProviderInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -54,6 +55,30 @@ class JsonApiProviderTest extends TestCase
 
         $this->assertSame(['id', 'name', 'dummyFloat', 'relatedDummy' => ['id', 'name']], $request->attributes->get('_api_filter_property'));
         $this->assertSame(['relatedDummy'], $request->attributes->get('_api_included'));
+    }
+
+    #[DataProvider('malformedFieldsProvider')]
+    public function testProvideIgnoresMalformedFieldsParameter(mixed $fields): void
+    {
+        $request = new Request(query: ['fields' => $fields, 'include' => 'relatedDummy']);
+        $request->setRequestFormat('jsonapi');
+        $operation = new Get(class: \stdClass::class, shortName: 'dummy');
+        $context = ['request' => $request];
+        $decorated = $this->createMock(ProviderInterface::class);
+        $decorated->expects($this->once())->method('provide')->with($operation, [], $context);
+
+        $provider = $this->createProvider($decorated);
+        $provider->provide($operation, [], $context);
+
+        $this->assertNull($request->attributes->get('_api_filter_property'));
+        $this->assertSame(['relatedDummy'], $request->attributes->get('_api_included'));
+    }
+
+    public static function malformedFieldsProvider(): \Generator
+    {
+        yield 'scalar' => ['title'];
+        yield 'list' => [['title']];
+        yield 'nested array' => [['dummy' => ['id']]];
     }
 
     public function testProvideMergesFlatPaginationWithBracketFilter(): void
