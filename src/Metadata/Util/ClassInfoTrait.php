@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Metadata\Util;
 
+use ApiPlatform\Metadata\ResourceAwareInterface;
+
 /**
  * Retrieves information about a class.
  *
@@ -27,6 +29,10 @@ trait ClassInfoTrait
      */
     private function getObjectClass(object $object): string
     {
+        if ($object instanceof ResourceAwareInterface) {
+            return $object->getResource();
+        }
+
         return $this->getRealClassName($object::class);
     }
 
