@@ -139,6 +139,18 @@ class IriConverter implements IriConverterInterface, UriVariablesFromIriInterfac
             throw new RuntimeException(\sprintf('The iri "%s" does not reference an HTTP operation.', $iri));
         }
 
+        $expectedClass = $context['resource_class'] ?? null;
+        if (\is_string($expectedClass) && $expectedClass !== $parameters['_api_resource_class'] && class_exists($expectedClass)) {
+            foreach ($this->resourceMetadataCollectionFactory->create($expectedClass) as $resourceMetadata) {
+                foreach ($resourceMetadata->getOperations() ?? [] as $candidate) {
+                    if ($candidate instanceof HttpOperation && !$candidate instanceof CollectionOperationInterface && $candidate->getName() === $parameters['_api_operation_name'] && $candidate->getUriTemplate() === $routeOperation->getUriTemplate()) {
+                        $routeOperation = $candidate;
+                        break 2;
+                    }
+                }
+            }
+        }
+
         return [$routeOperation, $parameters];
     }
 

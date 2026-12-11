@@ -354,6 +354,42 @@ class IriConverterTest extends TestCase
         $this->assertSame(['first' => '1', 'second' => '2'], $iriConverter->getUriVariablesFromIri('/api/books/first=1;second=2'));
     }
 
+    public function testGetUriVariablesFromIriSelectsTheOperationOfTheContextResourceClass(): void
+    {
+        $bookOperation = (new Get())->withName('item_op')->withClass(Book::class)->withUriTemplate('/books/{id}')->withUriVariables(['id' => new Link()]);
+        $variantOperation = (new Get())->withName('item_op')->withClass(BookVariant::class)->withUriTemplate('/books/{id}')->withUriVariables(['id' => new Link()]);
+
+        $router = $this->createStub(RouterInterface::class);
+        $router->method('match')->willReturn([
+            '_api_resource_class' => Book::class,
+            '_api_operation_name' => 'item_op',
+            'uri_variables' => ['id' => '1'],
+        ]);
+
+        $resourceMetadataFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
+        $resourceMetadataFactory->method('create')->willReturnMap([
+            [Book::class, new ResourceMetadataCollection(Book::class, [(new ApiResource())->withOperations(new Operations(['item_op' => $bookOperation]))])],
+            [BookVariant::class, new ResourceMetadataCollection(BookVariant::class, [(new ApiResource())->withOperations(new Operations(['item_op' => $variantOperation]))])],
+        ]);
+
+        $uriVariablesConverter = $this->createMock(UriVariablesConverterInterface::class);
+        $uriVariablesConverter->expects($this->once())->method('convert')
+            ->with(['id' => '1'], BookVariant::class, $this->callback(static fn (array $context): bool => $variantOperation === $context['operation']))
+            ->willReturn(['id' => 1]);
+
+        $iriConverter = new IriConverter(
+            $this->createStub(ProviderInterface::class),
+            $this->createStub(OperationMetadataFactoryInterface::class),
+            $router,
+            $this->createStub(IdentifiersExtractorInterface::class),
+            $this->createStub(ResourceClassResolverInterface::class),
+            $resourceMetadataFactory,
+            uriVariablesConverter: $uriVariablesConverter,
+        );
+
+        $this->assertSame(['id' => 1], $iriConverter->getUriVariablesFromIri('/api/books/1', ['resource_class' => BookVariant::class]));
+    }
+
     /**
      * @param array<string, string> $uriVariables
      */

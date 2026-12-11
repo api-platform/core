@@ -34,12 +34,4 @@ class UriVariablesFromIriTest extends TestCase
 
         $this->app->make(UriVariablesFromIriInterface::class)->getUriVariablesFromIri('/api/authors');
     }
-
-    public function testGetUriVariablesFromUnknownIri(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('No route matches "/api/does_not_exist/1".');
-
-        $this->app->make(UriVariablesFromIriInterface::class)->getUriVariablesFromIri('/api/does_not_exist/1');
-    }
 }

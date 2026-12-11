@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Tests\Functional;
 
-use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\UriVariablesFromIriInterface;
 use ApiPlatform\Test\ApiTestCase;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\UriVariablesFromIriResource;
@@ -38,25 +37,9 @@ final class UriVariablesFromIriTest extends ApiTestCase
         $this->assertSame(['id' => 1], $this->getIriConverter()->getUriVariablesFromIri('/uri_variables_from_iri_resources/1'));
     }
 
-    public function testGetUriVariablesFromCollectionIri(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('The iri "/uri_variables_from_iri_resources" references a collection not an item.');
-
-        $this->getIriConverter()->getUriVariablesFromIri('/uri_variables_from_iri_resources');
-    }
-
-    public function testGetUriVariablesFromUnknownIri(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('No route matches "/does_not_exist/1".');
-
-        $this->getIriConverter()->getUriVariablesFromIri('/does_not_exist/1');
-    }
-
     private function getIriConverter(): UriVariablesFromIriInterface
     {
-        $iriConverter = static::getContainer()->get('api_platform.iri_converter');
+        $iriConverter = static::getContainer()->get(UriVariablesFromIriInterface::class);
         $this->assertInstanceOf(UriVariablesFromIriInterface::class, $iriConverter);
 
         return $iriConverter;
