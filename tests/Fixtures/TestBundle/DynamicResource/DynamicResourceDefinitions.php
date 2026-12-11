@@ -21,6 +21,9 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Link;
 use ApiPlatform\Metadata\Operation;
+use ApiPlatform\Metadata\Patch;
+use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\Put;
 use ApiPlatform\Tests\Fixtures\TestBundle\Entity\NamedResourceFaqEntry;
 use Symfony\Component\TypeInfo\Type;
 
@@ -94,11 +97,29 @@ final class DynamicResourceDefinitions
             ];
         }
 
+        if (self::FAQ === $resource) {
+            $operations[] = new Post(class: $resource, shortName: $resource, name: $resource.'_post', uriTemplate: $definition['uriTemplate'], processor: [self::class, 'process']);
+            $operations[] = new Put(class: $resource, shortName: $resource, name: $resource.'_put', uriTemplate: $definition['uriTemplate'].'/{id}', uriVariables: ['id' => $link], provider: [self::class, 'provide'], processor: [self::class, 'process']);
+            $operations[] = new Patch(class: $resource, shortName: $resource, name: $resource.'_patch', uriTemplate: $definition['uriTemplate'].'/{id}', uriVariables: ['id' => $link], provider: [self::class, 'provide'], processor: [self::class, 'process']);
+        }
+
         return new ApiResource(
             class: $resource,
             shortName: $resource,
             operations: $operations,
         );
+    }
+
+    /**
+     * @param array<string, mixed> $uriVariables
+     */
+    public static function process(mixed $data, Operation $operation, array $uriVariables = []): mixed
+    {
+        if ($data instanceof DynamicResource) {
+            $data->__set('id', $operation instanceof Post ? 3 : (int) $uriVariables['id']);
+        }
+
+        return $data;
     }
 
     /**

@@ -29,15 +29,18 @@ use ApiPlatform\Metadata\UriVariableTransformer\IntegerUriVariableTransformer;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
 use ApiPlatform\Metadata\Util\Inflector;
 use ApiPlatform\Serializer\ConstraintViolationListNormalizer;
+use ApiPlatform\Serializer\DynamicResourceInstantiator;
 use ApiPlatform\Serializer\Filter\GroupFilter;
 use ApiPlatform\Serializer\Filter\PropertyFilter;
 use ApiPlatform\Serializer\ItemDenormalizer;
 use ApiPlatform\Serializer\ItemNormalizer;
 use ApiPlatform\Serializer\Mapping\Factory\ClassMetadataFactory;
 use ApiPlatform\Serializer\Mapping\Loader\PropertyMetadataLoader;
+use ApiPlatform\Serializer\NamedResourceDenormalizer;
 use ApiPlatform\Serializer\OperationResourceClassResolver;
 use ApiPlatform\Serializer\OperationResourceClassResolverInterface;
 use ApiPlatform\Serializer\Parameter\SerializerFilterParameterProvider;
+use ApiPlatform\Serializer\ResourceInstantiatorInterface;
 use ApiPlatform\Serializer\SerializerContextBuilder;
 use ApiPlatform\Serializer\SerializerFilterContextBuilder;
 use ApiPlatform\State\ErrorProvider;
@@ -209,6 +212,14 @@ return function (ContainerConfigurator $container) {
         ->arg('$subtypeResolver', service('api_platform.serializer.subtype_resolver')->ignoreOnInvalid())
         ->tag('serializer.normalizer', ['priority' => -894])
         ->tag('kernel.reset', ['method' => '?reset']);
+
+    $services->set('api_platform.serializer.resource_instantiator', DynamicResourceInstantiator::class)
+        ->args([service('api_platform.metadata.property.name_collection_factory')]);
+    $services->alias(ResourceInstantiatorInterface::class, 'api_platform.serializer.resource_instantiator');
+
+    $services->set('api_platform.serializer.denormalizer.named_resource', NamedResourceDenormalizer::class)
+        ->args([service('api_platform.resource_class_resolver'), service('api_platform.serializer.resource_instantiator')])
+        ->tag('serializer.normalizer', ['priority' => -895]);
 
     $services->set('api_platform.normalizer.object', ObjectNormalizer::class)
         ->args([
