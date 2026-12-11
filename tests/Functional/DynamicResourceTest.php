@@ -119,4 +119,36 @@ final class DynamicResourceTest extends ApiTestCase
         $this->assertArrayHasKey('/dynamic/faq', $openApi['paths']);
         $this->assertSame(['id', 'question', 'answer'], array_keys($openApi['components']['schemas']['DynamicFaq']['properties']));
     }
+
+    public function testPost(): void
+    {
+        self::createClient()->request('POST', '/dynamic/faq', ['headers' => ['Accept' => 'application/ld+json'], 'json' => ['question' => 'New?', 'answer' => 'Yes.']]);
+
+        $this->assertResponseStatusCodeSame(201);
+        $this->assertJsonContains(['@id' => '/dynamic/faq/3', '@type' => 'DynamicFaq', 'question' => 'New?', 'answer' => 'Yes.']);
+    }
+
+    public function testPatch(): void
+    {
+        self::createClient()->request('PATCH', '/dynamic/faq/1', ['headers' => ['Accept' => 'application/ld+json', 'Content-Type' => 'application/merge-patch+json'], 'json' => ['answer' => 'A PHP framework.']]);
+
+        $this->assertResponseStatusCodeSame(200);
+        $this->assertJsonContains(['@id' => '/dynamic/faq/1', 'question' => 'What is API Platform?', 'answer' => 'A PHP framework.']);
+    }
+
+    public function testPut(): void
+    {
+        self::createClient()->request('PUT', '/dynamic/faq/1', ['headers' => ['Accept' => 'application/ld+json'], 'json' => ['question' => 'Q?', 'answer' => 'A.']]);
+
+        $this->assertResponseStatusCodeSame(200);
+        $this->assertJsonContains(['@id' => '/dynamic/faq/1', 'question' => 'Q?', 'answer' => 'A.']);
+    }
+
+    public function testPostWithoutOptionalProperty(): void
+    {
+        self::createClient()->request('POST', '/dynamic/faq', ['headers' => ['Accept' => 'application/ld+json'], 'json' => ['question' => 'Q?']]);
+
+        $this->assertResponseStatusCodeSame(201);
+        $this->assertJsonContains(['question' => 'Q?']);
+    }
 }
