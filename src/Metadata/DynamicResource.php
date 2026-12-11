@@ -11,9 +11,14 @@
 
 declare(strict_types=1);
 
-namespace ApiPlatform\Tests\Fixtures\TestBundle\DynamicResource;
+namespace ApiPlatform\Metadata;
 
-final class DynamicRecord
+/**
+ * Default record for a resource identified by a name instead of a PHP class.
+ *
+ * @experimental
+ */
+final class DynamicResource implements ResourceAwareInterface
 {
     /**
      * @param array<string, mixed> $data
@@ -39,6 +44,19 @@ final class DynamicRecord
 
     public function __isset(string $name): bool
     {
-        return isset($this->data[$name]);
+        return \array_key_exists($name, $this->data);
+    }
+
+    public function __unset(string $name): void
+    {
+        unset($this->data[$name]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        return $this->data;
     }
 }

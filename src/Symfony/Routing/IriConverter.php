@@ -114,7 +114,7 @@ final class IriConverter implements IriConverterInterface, UriVariablesFromIriIn
             }
         }
 
-        if ($operation && !is_a($parameters['_api_resource_class'], $operation->getClass(), true)) {
+        if ($operation && $parameters['_api_resource_class'] !== $operation->getClass() && !is_a($parameters['_api_resource_class'], $operation->getClass(), true)) {
             throw new InvalidArgumentException(\sprintf('The iri "%s" does not reference the correct resource.', $iri));
         }
 

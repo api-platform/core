@@ -32,7 +32,7 @@ final class ClassMetadataFactory implements ClassMetadataFactoryInterface
      */
     public function getMetadataFor($value): ClassMetadataInterface
     {
-        return $this->decorated->getMetadataFor(\is_object($value) ? $this->getObjectClass($value) : $this->getRealClassName($value));
+        return $this->decorated->getMetadataFor(\is_object($value) ? $this->getRealClassName($value::class) : $this->getRealClassName($value));
     }
 
     /**
@@ -41,7 +41,7 @@ final class ClassMetadataFactory implements ClassMetadataFactoryInterface
     public function hasMetadataFor(mixed $value): bool
     {
         if (\is_object($value)) {
-            $value = $this->getObjectClass($value);
+            $value = $this->getRealClassName($value::class);
         } elseif (\is_string($value)) {
             $value = $this->getRealClassName($value);
         }
