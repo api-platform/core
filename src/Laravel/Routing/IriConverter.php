@@ -15,6 +15,8 @@ namespace ApiPlatform\Laravel\Routing;
 
 use ApiPlatform\Metadata\CollectionOperationInterface;
 use ApiPlatform\Metadata\Exception\InvalidArgumentException;
+use ApiPlatform\Metadata\Exception\InvalidIdentifierException;
+use ApiPlatform\Metadata\Exception\InvalidUriVariableException;
 use ApiPlatform\Metadata\Exception\ItemNotFoundException;
 use ApiPlatform\Metadata\Exception\OperationNotFoundException;
 use ApiPlatform\Metadata\Exception\RuntimeException;
@@ -28,21 +30,24 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Operation\Factory\OperationMetadataFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
+use ApiPlatform\Metadata\UriVariablesConverterInterface;
+use ApiPlatform\Metadata\UriVariablesFromIriInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
 use ApiPlatform\Metadata\Util\ClassInfoTrait;
 use ApiPlatform\Metadata\Util\ResourceClassInfoTrait;
 use ApiPlatform\Serializer\OperationResourceClassResolverInterface;
 use ApiPlatform\State\ProviderInterface;
+use ApiPlatform\State\UriVariablesResolverTrait;
 use Illuminate\Database\Eloquent\Relations\Relation;
 // use Illuminate\Routing\Router;
 use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingExceptionInterface;
 use Symfony\Component\Routing\RouterInterface;
 
-class IriConverter implements IriConverterInterface
+class IriConverter implements IriConverterInterface, UriVariablesFromIriInterface
 {
     use ClassInfoTrait;
     use ResourceClassInfoTrait;
-    // use UriVariablesResolverTrait;
+    use UriVariablesResolverTrait;
 
     /**
      * @var array<string, Operation>
@@ -54,19 +59,55 @@ class IriConverter implements IriConverterInterface
      */
     private array $localIdentifiersExtractorOperationCache = [];
 
-    // , UriVariablesConverterInterface $uriVariablesConverter = null TODO
     /**
      * @param ProviderInterface<object> $provider
      */
-    public function __construct(private readonly ProviderInterface $provider, private readonly OperationMetadataFactoryInterface $operationMetadataFactory, private readonly RouterInterface $router, private readonly IdentifiersExtractorInterface $identifiersExtractor, ResourceClassResolverInterface $resourceClassResolver, private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory, private readonly ?IriConverterInterface $decorated = null, private readonly ?OperationResourceClassResolverInterface $operationResourceResolver = null)
+    public function __construct(private readonly ProviderInterface $provider, private readonly OperationMetadataFactoryInterface $operationMetadataFactory, private readonly RouterInterface $router, private readonly IdentifiersExtractorInterface $identifiersExtractor, ResourceClassResolverInterface $resourceClassResolver, private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory, private readonly ?IriConverterInterface $decorated = null, private readonly ?OperationResourceClassResolverInterface $operationResourceResolver = null, ?UriVariablesConverterInterface $uriVariablesConverter = null)
     {
         $this->resourceClassResolver = $resourceClassResolver;
+        $this->uriVariablesConverter = $uriVariablesConverter;
     }
 
     /**
      * @param array<string, mixed> $context
      */
     public function getResourceFromIri(string $iri, array $context = [], ?Operation $operation = null): object
+    {
+        [$routeOperation, $parameters] = $this->resolveIri($iri);
+
+        $dispatchOperation = ($operation instanceof GraphQlOperation && null !== $operation->getProvider())
+            ? $operation
+            : $routeOperation;
+
+        if ($item = $this->provider->provide($dispatchOperation, $parameters['uri_variables'], $context)) {
+            return $item; // @phpstan-ignore-line
+        }
+
+        throw new ItemNotFoundException(\sprintf('Item not found for "%s".', $iri));
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     *
+     * @return array<string, mixed>
+     */
+    public function getUriVariablesFromIri(string $iri, array $context = [], ?Operation $operation = null): array
+    {
+        [$routeOperation, $parameters] = $this->resolveIri($iri, $context, $operation);
+
+        try {
+            return $this->getOperationUriVariables($routeOperation, $parameters['uri_variables'], $routeOperation->getClass() ?? $parameters['_api_resource_class']);
+        } catch (InvalidIdentifierException|InvalidUriVariableException $e) {
+            throw new InvalidArgumentException($e->getMessage(), $e->getCode(), $e);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     *
+     * @return array{0: HttpOperation, 1: array<string, mixed>}
+     */
+    private function resolveIri(string $iri, array $context = [], ?Operation $operation = null): array
     {
         try {
             $parameters = $this->router->match($iri);
@@ -76,6 +117,16 @@ class IriConverter implements IriConverterInterface
 
         if (!isset($parameters['_api_resource_class'], $parameters['_api_operation_name'], $parameters['uri_variables'])) {
             throw new InvalidArgumentException(\sprintf('No resource associated to "%s".', $iri));
+        }
+
+        foreach ($context['uri_variables'] ?? [] as $key => $value) {
+            if (!isset($parameters['uri_variables'][$key]) || (string) $parameters['uri_variables'][$key] !== (string) $value) {
+                throw new InvalidArgumentException(\sprintf('The iri "%s" does not reference the correct resource.', $iri));
+            }
+        }
+
+        if ($operation && !is_a($parameters['_api_resource_class'], $operation->getClass(), true)) {
+            throw new InvalidArgumentException(\sprintf('The iri "%s" does not reference the correct resource.', $iri));
         }
 
         $routeOperation = $this->resourceMetadataCollectionFactory->create($parameters['_api_resource_class'])->getOperation($parameters['_api_operation_name']);
@@ -88,15 +139,19 @@ class IriConverter implements IriConverterInterface
             throw new RuntimeException(\sprintf('The iri "%s" does not reference an HTTP operation.', $iri));
         }
 
-        $dispatchOperation = ($operation instanceof GraphQlOperation && null !== $operation->getProvider())
-            ? $operation
-            : $routeOperation;
-
-        if ($item = $this->provider->provide($dispatchOperation, $parameters['uri_variables'], $context)) {
-            return $item; // @phpstan-ignore-line
+        $expectedClass = $context['resource_class'] ?? null;
+        if (\is_string($expectedClass) && $expectedClass !== $parameters['_api_resource_class'] && class_exists($expectedClass)) {
+            foreach ($this->resourceMetadataCollectionFactory->create($expectedClass) as $resourceMetadata) {
+                foreach ($resourceMetadata->getOperations() ?? [] as $candidate) {
+                    if ($candidate instanceof HttpOperation && !$candidate instanceof CollectionOperationInterface && $candidate->getName() === $parameters['_api_operation_name'] && $candidate->getUriTemplate() === $routeOperation->getUriTemplate()) {
+                        $routeOperation = $candidate;
+                        break 2;
+                    }
+                }
+            }
         }
 
-        throw new ItemNotFoundException(\sprintf('Item not found for "%s".', $iri));
+        return [$routeOperation, $parameters];
     }
 
     /**
