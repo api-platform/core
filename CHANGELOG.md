@@ -1,5 +1,23 @@
 # Changelog
 
+## v4.3.23
+
+### Security
+
+Second backport of security fixes for Symfony 6.4 users ([#8999](https://github.com/api-platform/core/pull/8999)):
+
+* [GHSA-mwm2-5rwq-3pc8](https://github.com/api-platform/core/security/advisories/GHSA-mwm2-5rwq-3pc8): Laravel, a JSON body builds an `UploadedFile` (requires `symfony/serializer ^6.4.50 || ^7.4.23 || ^8.1.11`)
+* [GHSA-crpp-mf59-rhpq](https://github.com/api-platform/core/security/advisories/GHSA-crpp-mf59-rhpq): Laravel policies evaluated on the deserialized object
+* JSON:API relations skip the IRI type check (same as GHSA-9rjg-x2p2-h68h, through JSON:API)
+* `mcp/sdk` 0.8 is affected by [GHSA-f4rf-6ghj-mhr6](https://github.com/advisories/GHSA-f4rf-6ghj-mhr6): `api-platform/mcp` now requires `mcp/sdk ^0.9`, update `symfony/mcp-bundle` to `^0.15` in the same `composer update`
+
+### Bug fixes
+
+* Laravel: non-paginated collections are authorized against the resource class (#8579)
+* Worker mode: the skolem IRI converter, Mercure publisher and HTTP cache purger are reset between requests (#8681, #8684, #8857)
+
+`api-platform/json-api` now requires `api-platform/serializer ^4.3.23`.
+
 ## v4.3.22
 
 ### Security
