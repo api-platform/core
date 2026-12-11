@@ -221,6 +221,7 @@ final class ApiPlatformExtension extends Extension implements PrependExtensionIn
         }
 
         $container->setParameter('api_platform.mcp.format', $config['mcp']['format'] ?? null);
+        $container->setParameter('api_platform.mcp.servers', $config['mcp']['servers'] ?? []);
 
         if ($mcpEnabled) {
             $loader->load('mcp/mcp.php');

@@ -252,4 +252,30 @@ class SchemaPropertyMetadataFactoryTest extends TestCase
         $this->assertArrayNotHasKey('minItems', $schema);
         $this->assertArrayNotHasKey('maxItems', $schema);
     }
+
+    public function testArrayOfBackedEnumDefaultIsNormalizedToValues(): void
+    {
+        $resourceClassResolver = $this->createStub(ResourceClassResolverInterface::class);
+        $apiProperty = new ApiProperty(nativeType: Type::list(Type::enum(IntEnumAsIdentifier::class)), default: [IntEnumAsIdentifier::FOO, IntEnumAsIdentifier::BAR]);
+        $decorated = $this->createMock(PropertyMetadataFactoryInterface::class);
+        $decorated->expects($this->once())->method('create')->with(DummyWithEnum::class, 'intEnums')->willReturn($apiProperty);
+
+        $schemaPropertyMetadataFactory = new SchemaPropertyMetadataFactory($resourceClassResolver, $decorated);
+        $schema = $schemaPropertyMetadataFactory->create(DummyWithEnum::class, 'intEnums')->getSchema();
+
+        $this->assertSame([1, 2], $schema['default']);
+    }
+
+    public function testDateTimeZone(): void
+    {
+        $resourceClassResolver = $this->createStub(ResourceClassResolverInterface::class);
+        $apiProperty = new ApiProperty(nativeType: Type::object(\DateTimeZone::class));
+        $decorated = $this->createMock(PropertyMetadataFactoryInterface::class);
+        $decorated->expects($this->once())->method('create')->with(DummyWithEnum::class, 'timezone')->willReturn($apiProperty);
+
+        $schemaPropertyMetadataFactory = new SchemaPropertyMetadataFactory($resourceClassResolver, $decorated);
+        $schema = $schemaPropertyMetadataFactory->create(DummyWithEnum::class, 'timezone')->getSchema();
+
+        $this->assertSame(['type' => 'string'], $schema);
+    }
 }
