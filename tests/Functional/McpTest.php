@@ -18,6 +18,7 @@ use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpAppExample;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpResourceExample;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpToolAttribute;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpTools;
+use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpToolWithUriVariables;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpWithMarkdown;
 use ApiPlatform\Tests\Fixtures\TestBundle\Entity\McpBook;
 use ApiPlatform\Tests\RecreateSchemaTrait;
@@ -39,6 +40,7 @@ class McpTest extends ApiTestCase
     {
         return [
             McpToolAttribute::class,
+            McpToolWithUriVariables::class,
             McpBook::class,
             McpTools::class,
             McpWithMarkdown::class,
@@ -581,6 +583,56 @@ class McpTest extends ApiTestCase
             ],
             array: $outputSchema,
         );
+    }
+
+    public function testToolUriVariablesAreInInputSchemaAndPassedToProvider(): void
+    {
+        if (!class_exists(McpBundle::class)) {
+            $this->markTestSkipped('MCP bundle is not installed');
+        }
+
+        if ($this->isMongoDB()) {
+            $this->markTestSkipped('MCP is not supported with MongoDB');
+        }
+
+        if (!$this->isPsr17FactoryAvailable()) {
+            $this->markTestSkipped('PSR-17 HTTP factory implementation not available (required for MCP)');
+        }
+
+        $client = self::createClient();
+        $sessionId = $this->initializeMcpSession($client);
+
+        $res = $client->request('POST', '/mcp', [
+            'headers' => [
+                'Accept' => 'application/json, text/event-stream',
+                'Content-Type' => 'application/json',
+                'mcp-session-id' => $sessionId,
+            ],
+            'json' => [
+                'jsonrpc' => '2.0',
+                'id' => 2,
+                'method' => 'tools/list',
+            ],
+        ]);
+
+        $tool = null;
+        foreach ($res->toArray()['result']['tools'] as $candidate) {
+            if ('get_item_by_id' === $candidate['name']) {
+                $tool = $candidate;
+                break;
+            }
+        }
+
+        self::assertNotNull($tool);
+        self::assertArrayHasKey('id', $tool['inputSchema']['properties']);
+        self::assertContains('id', $tool['inputSchema']['required']);
+
+        $res = $this->callTool($client, $sessionId, 'get_item_by_id', ['id' => 'abc']);
+
+        self::assertResponseIsSuccessful();
+        $result = $res->toArray();
+        self::assertArrayHasKey('result', $result);
+        self::assertStringContainsString('abc', $result['result']['content'][0]['text']);
     }
 
     public function testMcpToolAttribute(): void
