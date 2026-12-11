@@ -214,6 +214,7 @@ use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 use Symfony\Component\Serializer\NameConverter\SnakeCaseToCamelCaseNameConverter;
 use Symfony\Component\Serializer\Normalizer\ArrayDenormalizer;
 use Symfony\Component\Serializer\Normalizer\BackedEnumNormalizer;
+use Symfony\Component\Serializer\Normalizer\DataUriNormalizer;
 use Symfony\Component\Serializer\Normalizer\DateIntervalNormalizer;
 use Symfony\Component\Serializer\Normalizer\DateTimeNormalizer;
 use Symfony\Component\Serializer\Normalizer\DateTimeZoneNormalizer;
@@ -459,7 +460,7 @@ class ApiPlatformProvider extends ServiceProvider
         });
 
         $this->app->singleton(DeserializeProvider::class, static function (Application $app) {
-            return new DeserializeProvider($app->make(SwaggerUiProvider::class), $app->make(SerializerInterface::class), $app->make(SerializerContextBuilderInterface::class));
+            return new DeserializeProvider($app->make(AccessCheckerProvider::class), $app->make(SerializerInterface::class), $app->make(SerializerContextBuilderInterface::class));
         });
 
         $this->app->singleton(ValidateProvider::class, static function (Application $app) {
@@ -483,7 +484,7 @@ class ApiPlatformProvider extends ServiceProvider
         });
 
         $this->app->singleton(AccessCheckerProvider::class, static function (Application $app) {
-            return new AccessCheckerProvider($app->make(ParameterProvider::class), $app->make(ResourceAccessCheckerInterface::class));
+            return new AccessCheckerProvider($app->make(SwaggerUiProvider::class), $app->make(ResourceAccessCheckerInterface::class));
         });
 
         $this->app->singleton(Negotiator::class, static function (Application $app) {
@@ -493,7 +494,7 @@ class ApiPlatformProvider extends ServiceProvider
             /** @var ConfigRepository */
             $config = $app['config'];
 
-            return new ContentNegotiationProvider($app->make(AccessCheckerProvider::class), $app->make(Negotiator::class), $config->get('api-platform.formats'), $config->get('api-platform.error_formats'));
+            return new ContentNegotiationProvider($app->make(ParameterProvider::class), $app->make(Negotiator::class), $config->get('api-platform.formats'), $config->get('api-platform.error_formats'));
         });
 
         $this->app->bind(ProviderInterface::class, ContentNegotiationProvider::class);
@@ -1066,6 +1067,7 @@ class ApiPlatformProvider extends ServiceProvider
             $list->insert($app->make(ArrayDenormalizer::class), -990);
             $list->insert($app->make(DateTimeZoneNormalizer::class), -915);
             $list->insert($app->make(DateIntervalNormalizer::class), -915);
+            $list->insert(new DataUriNormalizer(), -920);
             $list->insert($app->make(DateTimeNormalizer::class), -910);
             $list->insert($app->make(BackedEnumNormalizer::class), -910);
             $list->insert($app->make(ObjectNormalizer::class), -1000);
@@ -1411,7 +1413,7 @@ class ApiPlatformProvider extends ServiceProvider
             $taggedCollectionResolvers = iterator_to_array($app->tagged(QueryCollectionResolverInterface::class));
 
             return new ResolverProvider(
-                $app->make(GraphQlReadProvider::class),
+                $app->make('api_platform.graphql.state_provider.access_checker'),
                 new ServiceLocator([...$resolvers, ...$taggedItemResolvers, ...$taggedCollectionResolvers]),
             );
         });
@@ -1429,7 +1431,7 @@ class ApiPlatformProvider extends ServiceProvider
         $this->app->alias(GraphQlDenormalizeProvider::class, 'api_platform.graphql.state_provider.denormalize');
 
         $this->app->singleton('api_platform.graphql.state_provider.access_checker', static function (Application $app) {
-            return new AccessCheckerProvider($app->make('api_platform.graphql.state_provider.parameter'), $app->make(ResourceAccessCheckerInterface::class));
+            return new AccessCheckerProvider($app->make(GraphQlReadProvider::class), $app->make(ResourceAccessCheckerInterface::class));
         });
 
         $this->app->singleton(NormalizeProcessor::class, static function (Application $app) {
@@ -1450,7 +1452,7 @@ class ApiPlatformProvider extends ServiceProvider
 
         $this->app->singleton(ResolverFactoryInterface::class, static function (Application $app) {
             return new ResolverFactory(
-                $app->make('api_platform.graphql.state_provider.access_checker'),
+                $app->make('api_platform.graphql.state_provider.parameter'),
                 $app->make('api_platform.graphql.state_processor'),
                 $app->make('api_platform.graphql.runtime_operation_metadata_factory'),
             );
