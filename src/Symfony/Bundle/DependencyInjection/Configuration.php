@@ -735,6 +735,11 @@ final class Configuration implements ConfigurationInterface
                             ->defaultValue('jsonld')
                             ->info('The serialization format used for MCP tool input/output. Must be a format registered in api_platform.formats (e.g. "jsonld", "json", "jsonapi").')
                         ->end()
+                        ->arrayNode('servers')
+                            ->info('The symfony/mcp-bundle servers (mcp.servers.<name>) API Platform registers its MCP tools and resources on. Empty means every server.')
+                            ->scalarPrototype()->end()
+                            ->defaultValue([])
+                        ->end()
                     ->end()
                 ->end()
             ->end();

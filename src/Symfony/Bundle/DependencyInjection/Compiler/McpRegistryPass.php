@@ -17,6 +17,7 @@ use ApiPlatform\Mcp\Capability\Registry\SecureRegistry;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
+use Symfony\Component\DependencyInjection\Exception\InvalidArgumentException;
 use Symfony\Component\DependencyInjection\Reference;
 
 /**
@@ -38,6 +39,9 @@ final class McpRegistryPass implements CompilerPassInterface
             return;
         }
 
+        $configured = $container->hasParameter('api_platform.mcp.servers') ? $container->getParameter('api_platform.mcp.servers') : [];
+        $discovered = [];
+
         foreach ($container->findTaggedServiceIds('mcp.server.builder') as $tags) {
             foreach ($tags as $tag) {
                 $server = $tag['server'] ?? null;
@@ -46,24 +50,37 @@ final class McpRegistryPass implements CompilerPassInterface
                     continue;
                 }
 
-                $registryId = \sprintf('mcp.server.%s.registry', $server);
-
-                if (!$container->hasDefinition($registryId)) {
-                    continue;
-                }
-
-                $decoratorId = \sprintf('api_platform.mcp.secure_registry.%s', $server);
-
-                $definition = new Definition(SecureRegistry::class);
-                $definition->setDecoratedService($registryId);
-                $definition->setArguments([
-                    new Reference($decoratorId.'.inner'),
-                    new Reference('api_platform.mcp.loader'),
-                    new Reference('api_platform.mcp.security.expression_access_checker'),
-                ]);
-
-                $container->setDefinition($decoratorId, $definition);
+                $discovered[$server] = true;
             }
+        }
+
+        $unknown = array_diff($configured, array_keys($discovered));
+        if ($unknown) {
+            throw new InvalidArgumentException(\sprintf('Unknown MCP server(s) "%s" in "api_platform.mcp.servers". Available servers: "%s".', implode('", "', $unknown), implode('", "', array_keys($discovered))));
+        }
+
+        foreach (array_keys($discovered) as $server) {
+            if ($configured && !\in_array($server, $configured, true)) {
+                continue;
+            }
+
+            $registryId = \sprintf('mcp.server.%s.registry', $server);
+
+            if (!$container->hasDefinition($registryId)) {
+                continue;
+            }
+
+            $decoratorId = \sprintf('api_platform.mcp.secure_registry.%s', $server);
+
+            $definition = new Definition(SecureRegistry::class);
+            $definition->setDecoratedService($registryId);
+            $definition->setArguments([
+                new Reference($decoratorId.'.inner'),
+                new Reference('api_platform.mcp.loader'),
+                new Reference('api_platform.mcp.security.expression_access_checker'),
+            ]);
+
+            $container->setDefinition($decoratorId, $definition);
         }
     }
 }
