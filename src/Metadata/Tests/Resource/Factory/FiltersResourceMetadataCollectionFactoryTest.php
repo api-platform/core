@@ -33,7 +33,13 @@ class FiltersResourceMetadataCollectionFactoryTest extends TestCase
         $decorated = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
         $decorated->method('create')->willReturn($resourceMetadataCollection);
 
-        $this->assertSame($resourceMetadataCollection, (new FiltersResourceMetadataCollectionFactory($decorated))->create($resourceClass));
+        $result = (new FiltersResourceMetadataCollectionFactory($decorated))->create($resourceClass);
+
+        $this->assertSame($resourceMetadataCollection, $result);
+
+        foreach ($result[0]->getOperations() as $operation) {
+            $this->assertSame([], $operation->getFilters());
+        }
     }
 
     public function testResourceNotFound(): void
