@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Doctrine\Orm\Filter;
 
+use ApiPlatform\Doctrine\Common\Filter\FilterDecoratorTrait;
 use ApiPlatform\Doctrine\Common\Filter\LoggerAwareInterface;
 use ApiPlatform\Doctrine\Common\Filter\LoggerAwareTrait;
 use ApiPlatform\Doctrine\Common\Filter\ManagerRegistryAwareInterface;
@@ -37,6 +38,7 @@ use Doctrine\ORM\QueryBuilder;
 final class SubtypeFilter implements FilterInterface, OpenApiParameterFilterInterface, JsonSchemaFilterInterface, ManagerRegistryAwareInterface, LoggerAwareInterface
 {
     use BackwardCompatibleFilterDescriptionTrait;
+    use FilterDecoratorTrait;
     use LoggerAwareTrait;
     use ManagerRegistryAwareTrait;
 
@@ -60,13 +62,7 @@ final class SubtypeFilter implements FilterInterface, OpenApiParameterFilterInte
             throw new RuntimeException(\sprintf('The subtype "%s" does not match any mapped entity inheriting from "%s".', $this->subtype, $resourceClass));
         }
 
-        if ($this->filter instanceof ManagerRegistryAwareInterface && !$this->filter->hasManagerRegistry() && $this->hasManagerRegistry()) {
-            $this->filter->setManagerRegistry($this->getManagerRegistry());
-        }
-
-        if ($this->filter instanceof LoggerAwareInterface && !$this->filter->hasLogger() && $this->hasLogger()) {
-            $this->filter->setLogger($this->getLogger());
-        }
+        $this->passMissingDependenciesTo($this->filter);
 
         // all the conditions of the decorated filter must hold inside each subquery, whatever clause the root query uses
         $isOr = 'orWhere' === ($context['whereClause'] ?? null);

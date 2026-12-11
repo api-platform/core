@@ -15,15 +15,15 @@ namespace ApiPlatform\Doctrine\Orm\Filter;
 
 use ApiPlatform\Doctrine\Common\Filter\DateFilterInterface;
 use ApiPlatform\Doctrine\Common\Filter\DateFilterTrait;
+use ApiPlatform\Doctrine\Common\Filter\LoggerAwareTrait;
 use ApiPlatform\Doctrine\Common\Filter\ManagerRegistryAwareInterface;
 use ApiPlatform\Doctrine\Common\Filter\ManagerRegistryAwareTrait;
 use ApiPlatform\Doctrine\Common\Filter\NameConverterAwareInterface;
 use ApiPlatform\Doctrine\Common\Filter\NameConverterAwareTrait;
 use ApiPlatform\Doctrine\Common\Filter\PropertyAwareFilterInterface;
 use ApiPlatform\Doctrine\Common\Filter\PropertyAwareFilterTrait;
-use ApiPlatform\Doctrine\Orm\Util\QueryBuilderHelper;
+use ApiPlatform\Doctrine\Orm\PropertyHelperTrait as OrmPropertyHelperTrait;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
-use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\JsonSchemaFilterInterface;
 use ApiPlatform\Metadata\OpenApiParameterFilterInterface;
 use ApiPlatform\Metadata\Operation;
@@ -36,7 +36,6 @@ use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\Mapping\ClassMetadata as LegacyClassMetadata;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 
 /**
@@ -139,8 +138,10 @@ use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 final class DateFilter implements DateFilterInterface, FilterInterface, JsonSchemaFilterInterface, ManagerRegistryAwareInterface, NameConverterAwareInterface, OpenApiParameterFilterInterface, PropertyAwareFilterInterface
 {
     use DateFilterTrait;
+    use LoggerAwareTrait;
     use ManagerRegistryAwareTrait;
     use NameConverterAwareTrait;
+    use OrmPropertyHelperTrait;
     use PropertyAwareFilterTrait;
 
     // Use literal UTC type names for compatibility with Doctrine DBAL versions before 4.5.
@@ -157,8 +158,6 @@ final class DateFilter implements DateFilterInterface, FilterInterface, JsonSche
         Types::TIME_IMMUTABLE => true,
     ];
 
-    private LoggerInterface $logger;
-
     /**
      * Resolved from the QueryBuilder in apply(); metadata is read from it so the active filter path
      * never touches the injected ManagerRegistry (kept only for the deprecated getDescription() and
@@ -172,7 +171,7 @@ final class DateFilter implements DateFilterInterface, FilterInterface, JsonSche
     public function __construct(?ManagerRegistry $managerRegistry = null, ?LoggerInterface $logger = null, ?array $properties = null, ?NameConverterInterface $nameConverter = null, private readonly ?string $format = null)
     {
         $this->managerRegistry = $managerRegistry;
-        $this->logger = $logger ?? new NullLogger();
+        $this->logger = $logger;
         $this->properties = $properties;
         $this->nameConverter = $nameConverter;
     }
@@ -181,14 +180,9 @@ final class DateFilter implements DateFilterInterface, FilterInterface, JsonSche
     {
         $this->entityManager = $queryBuilder->getEntityManager();
 
-        foreach ($context['filters'] ?? [] as $property => $value) {
-            $this->filterProperty($this->denormalizePropertyName($property), $value, $queryBuilder, $queryNameGenerator, $resourceClass, $operation, $context);
+        foreach ($this->getFilterValues($context, $resourceClass) as $property => $value) {
+            $this->filterProperty($property, $value, $queryBuilder, $queryNameGenerator, $resourceClass, $operation, $context);
         }
-    }
-
-    protected function getLogger(): LoggerInterface
-    {
-        return $this->logger;
     }
 
     protected function getClassMetadata(string $resourceClass): LegacyClassMetadata
@@ -206,41 +200,10 @@ final class DateFilter implements DateFilterInterface, FilterInterface, JsonSche
     }
 
     /**
-     * @return array{0: string, 1: string, 2: string[]}
-     */
-    protected function addJoinsForNestedProperty(string $property, string $rootAlias, QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, string $joinType): array
-    {
-        $propertyParts = $this->splitPropertyParts($property, $resourceClass);
-        $parentAlias = $rootAlias;
-        $alias = null;
-
-        foreach ($propertyParts['associations'] as $association) {
-            $alias = QueryBuilderHelper::addJoinOnce($queryBuilder, $queryNameGenerator, $parentAlias, $association, $joinType);
-            $parentAlias = $alias;
-        }
-
-        if (null === $alias) {
-            throw new InvalidArgumentException(\sprintf('Cannot add joins for property "%s" - property is not nested.', $property));
-        }
-
-        return [$alias, $propertyParts['field'], $propertyParts['associations']];
-    }
-
-    /**
      * {@inheritdoc}
      */
     protected function filterProperty(string $property, mixed $value, QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void
     {
-        // Expect $value to be an array having the period as keys and the date value as values
-        if (
-            !\is_array($value)
-            || !$this->isPropertyEnabled($property, $resourceClass)
-            || !$this->isPropertyMapped($property, $resourceClass)
-            || !$this->isDateField($property, $resourceClass)
-        ) {
-            return;
-        }
-
         $alias = $queryBuilder->getRootAliases()[0];
         $field = $property;
 
@@ -255,56 +218,10 @@ final class DateFilter implements DateFilterInterface, FilterInterface, JsonSche
             $queryBuilder->andWhere($queryBuilder->expr()->isNotNull(\sprintf('%s.%s', $alias, $field)));
         }
 
-        if (isset($value[self::PARAMETER_BEFORE])) {
-            $this->addWhere(
-                $queryBuilder,
-                $queryNameGenerator,
-                $alias,
-                $field,
-                self::PARAMETER_BEFORE,
-                $value[self::PARAMETER_BEFORE],
-                $nullManagement,
-                $type
-            );
-        }
-
-        if (isset($value[self::PARAMETER_STRICTLY_BEFORE])) {
-            $this->addWhere(
-                $queryBuilder,
-                $queryNameGenerator,
-                $alias,
-                $field,
-                self::PARAMETER_STRICTLY_BEFORE,
-                $value[self::PARAMETER_STRICTLY_BEFORE],
-                $nullManagement,
-                $type
-            );
-        }
-
-        if (isset($value[self::PARAMETER_AFTER])) {
-            $this->addWhere(
-                $queryBuilder,
-                $queryNameGenerator,
-                $alias,
-                $field,
-                self::PARAMETER_AFTER,
-                $value[self::PARAMETER_AFTER],
-                $nullManagement,
-                $type
-            );
-        }
-
-        if (isset($value[self::PARAMETER_STRICTLY_AFTER])) {
-            $this->addWhere(
-                $queryBuilder,
-                $queryNameGenerator,
-                $alias,
-                $field,
-                self::PARAMETER_STRICTLY_AFTER,
-                $value[self::PARAMETER_STRICTLY_AFTER],
-                $nullManagement,
-                $type
-            );
+        foreach ([self::PARAMETER_BEFORE, self::PARAMETER_STRICTLY_BEFORE, self::PARAMETER_AFTER, self::PARAMETER_STRICTLY_AFTER] as $operator) {
+            if (isset($value[$operator])) {
+                $this->addWhere($queryBuilder, $queryNameGenerator, $alias, $field, $operator, $value[$operator], $nullManagement, $type);
+            }
         }
     }
 
@@ -314,19 +231,9 @@ final class DateFilter implements DateFilterInterface, FilterInterface, JsonSche
     protected function addWhere(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $alias, string $field, string $operator, mixed $value, ?string $nullManagement = null, DBALType|string|null $type = null): void
     {
         $type = (string) $type;
-        $value = $this->normalizeValue($value, $operator);
+        $value = $this->getFilterDate($value, $operator, $field, str_contains($type, '_immutable'));
 
         if (null === $value) {
-            return;
-        }
-
-        $value = $this->createDateFromValue($value, str_contains($type, '_immutable'), $this->format);
-
-        if (null === $value) {
-            $this->logger->notice('Invalid filter ignored', [
-                'exception' => new InvalidArgumentException($this->getInvalidDateMessage($field, $this->format)),
-            ]);
-
             return;
         }
 
@@ -341,11 +248,7 @@ final class DateFilter implements DateFilterInterface, FilterInterface, JsonSche
 
         if (null === $nullManagement || self::EXCLUDE_NULL === $nullManagement) {
             $queryBuilder->andWhere($baseWhere);
-        } elseif (
-            (self::INCLUDE_NULL_BEFORE === $nullManagement && \in_array($operator, [self::PARAMETER_BEFORE, self::PARAMETER_STRICTLY_BEFORE], true))
-            || (self::INCLUDE_NULL_AFTER === $nullManagement && \in_array($operator, [self::PARAMETER_AFTER, self::PARAMETER_STRICTLY_AFTER], true))
-            || (self::INCLUDE_NULL_BEFORE_AND_AFTER === $nullManagement && \in_array($operator, [self::PARAMETER_AFTER, self::PARAMETER_STRICTLY_AFTER, self::PARAMETER_BEFORE, self::PARAMETER_STRICTLY_BEFORE], true))
-        ) {
+        } elseif ($this->isNullIncluded($operator, $nullManagement)) {
             $queryBuilder->andWhere($queryBuilder->expr()->orX(
                 $baseWhere,
                 $queryBuilder->expr()->isNull(\sprintf('%s.%s', $alias, $field))

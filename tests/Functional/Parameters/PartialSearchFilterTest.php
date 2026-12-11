@@ -162,6 +162,11 @@ final class PartialSearchFilterTest extends ApiTestCase
         $this->testPartialSearchFilter('/chickens?namePartial%5B25%5D=alpha&namePartial%5B28%5D=beta', 2, ['alpha', 'beta']);
     }
 
+    public function testPartialSearchFilterIgnoresStringKeys(): void
+    {
+        $this->testPartialSearchFilter('/chickens?namePartial%5Bfoo%5D=ertrude', 3, ['Gertrude', 'GÀgù', 'xx_%_\\_%_xx']);
+    }
+
     public function testPartialSearchFilterMatchesEscapeCharLiterally(): void
     {
         if ($this->isMongoDB()) {

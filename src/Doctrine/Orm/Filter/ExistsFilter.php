@@ -15,6 +15,7 @@ namespace ApiPlatform\Doctrine\Orm\Filter;
 
 use ApiPlatform\Doctrine\Common\Filter\ExistsFilterInterface;
 use ApiPlatform\Doctrine\Common\Filter\ExistsFilterTrait;
+use ApiPlatform\Doctrine\Common\Filter\LoggerAwareTrait;
 use ApiPlatform\Doctrine\Common\Filter\ManagerRegistryAwareInterface;
 use ApiPlatform\Doctrine\Common\Filter\ManagerRegistryAwareTrait;
 use ApiPlatform\Doctrine\Common\Filter\NameConverterAwareInterface;
@@ -22,13 +23,12 @@ use ApiPlatform\Doctrine\Common\Filter\NameConverterAwareTrait;
 use ApiPlatform\Doctrine\Common\Filter\PropertyAwareFilterInterface;
 use ApiPlatform\Doctrine\Common\Filter\PropertyAwareFilterTrait;
 use ApiPlatform\Doctrine\Common\Filter\PropertyPlaceholderOpenApiParameterTrait;
+use ApiPlatform\Doctrine\Orm\PropertyHelperTrait as OrmPropertyHelperTrait;
 use ApiPlatform\Doctrine\Orm\Util\QueryBuilderHelper;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
-use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\JsonSchemaFilterInterface;
 use ApiPlatform\Metadata\OpenApiParameterFilterInterface;
 use ApiPlatform\Metadata\Operation;
-use ApiPlatform\Metadata\Parameter;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\AssociationMapping;
 use Doctrine\ORM\Mapping\ClassMetadata;
@@ -39,7 +39,6 @@ use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\Mapping\ClassMetadata as LegacyClassMetadata;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 
 /**
@@ -130,12 +129,12 @@ use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 final class ExistsFilter implements ExistsFilterInterface, FilterInterface, JsonSchemaFilterInterface, ManagerRegistryAwareInterface, NameConverterAwareInterface, OpenApiParameterFilterInterface, PropertyAwareFilterInterface
 {
     use ExistsFilterTrait;
+    use LoggerAwareTrait;
     use ManagerRegistryAwareTrait;
     use NameConverterAwareTrait;
+    use OrmPropertyHelperTrait;
     use PropertyAwareFilterTrait;
     use PropertyPlaceholderOpenApiParameterTrait;
-
-    private LoggerInterface $logger;
 
     /**
      * Resolved from the QueryBuilder in apply(); metadata is read from it so the active filter path
@@ -150,15 +149,10 @@ final class ExistsFilter implements ExistsFilterInterface, FilterInterface, Json
     public function __construct(?ManagerRegistry $managerRegistry = null, ?LoggerInterface $logger = null, ?array $properties = null, string $existsParameterName = self::QUERY_PARAMETER_KEY, ?NameConverterInterface $nameConverter = null)
     {
         $this->managerRegistry = $managerRegistry;
-        $this->logger = $logger ?? new NullLogger();
+        $this->logger = $logger;
         $this->existsParameterName = $existsParameterName;
         $this->properties = $properties;
         $this->nameConverter = $nameConverter;
-    }
-
-    protected function getLogger(): LoggerInterface
-    {
-        return $this->logger;
     }
 
     protected function getClassMetadata(string $resourceClass): LegacyClassMetadata
@@ -176,43 +170,14 @@ final class ExistsFilter implements ExistsFilterInterface, FilterInterface, Json
     }
 
     /**
-     * @return array{0: string, 1: string, 2: string[]}
-     */
-    protected function addJoinsForNestedProperty(string $property, string $rootAlias, QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, string $joinType): array
-    {
-        $propertyParts = $this->splitPropertyParts($property, $resourceClass);
-        $parentAlias = $rootAlias;
-        $alias = null;
-
-        foreach ($propertyParts['associations'] as $association) {
-            $alias = QueryBuilderHelper::addJoinOnce($queryBuilder, $queryNameGenerator, $parentAlias, $association, $joinType);
-            $parentAlias = $alias;
-        }
-
-        if (null === $alias) {
-            throw new InvalidArgumentException(\sprintf('Cannot add joins for property "%s" - property is not nested.', $property));
-        }
-
-        return [$alias, $propertyParts['field'], $propertyParts['associations']];
-    }
-
-    /**
      * {@inheritdoc}
      */
     public function apply(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void
     {
         $this->entityManager = $queryBuilder->getEntityManager();
-        $parameter = $context['parameter'] ?? null;
-        $propertyKey = $parameter?->getProperty();
 
-        if (null !== $propertyKey && null !== ($value = $context['filters'][$propertyKey] ?? null)) {
-            $this->filterProperty($this->denormalizePropertyName($parameter->getProperty()), $value, $queryBuilder, $queryNameGenerator, $resourceClass, $operation, $context);
-
-            return;
-        }
-
-        foreach ($context['filters'][$this->existsParameterName] ?? [] as $property => $value) {
-            $this->filterProperty($this->denormalizePropertyName($property), $value, $queryBuilder, $queryNameGenerator, $resourceClass, $operation, $context);
+        foreach ($this->getFilterValues($context, $resourceClass) as $property => $value) {
+            $this->filterProperty($property, $value, $queryBuilder, $queryNameGenerator, $resourceClass, $operation, $context);
         }
     }
 
@@ -221,19 +186,6 @@ final class ExistsFilter implements ExistsFilterInterface, FilterInterface, Json
      */
     protected function filterProperty(string $property, mixed $value, QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void
     {
-        if (
-            !$this->isPropertyEnabled($property, $resourceClass)
-            || !$this->isPropertyMapped($property, $resourceClass, true)
-            || !$this->isNullableField($property, $resourceClass)
-        ) {
-            return;
-        }
-
-        $value = $this->normalizeValue($value, $property);
-        if (null === $value) {
-            return;
-        }
-
         $alias = $queryBuilder->getRootAliases()[0];
         $field = $property;
 
@@ -344,13 +296,5 @@ final class ExistsFilter implements ExistsFilterInterface, FilterInterface, Json
         }
 
         return true;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function getSchema(Parameter $parameter): array
-    {
-        return ['type' => 'boolean'];
     }
 }

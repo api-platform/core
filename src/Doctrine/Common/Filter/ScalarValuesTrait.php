@@ -30,4 +30,22 @@ trait ScalarValuesTrait
 
         return $scalars;
     }
+
+    /**
+     * Determines whether the value is an array with a string key, like `?property[foo]=bar`.
+     */
+    private function hasStringKey(mixed $value): bool
+    {
+        if (!\is_array($value)) {
+            return false;
+        }
+
+        foreach ($value as $key => $item) {
+            if (!\is_int($key)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }
