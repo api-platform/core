@@ -23,6 +23,7 @@ use ApiPlatform\State\ProviderInterface;
 use ApiPlatform\State\Util\StateOptionsTrait;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Psr\Container\ContainerInterface;
 
 /**
@@ -93,6 +94,16 @@ final class CollectionProvider implements ProviderInterface
         }
 
         $isPartial = $operation->getPaginationPartial();
+
+        if (!$isPartial && ($context['graphql_operation_name'] ?? false) && 'page' !== $operation->getPaginationType()) {
+            $limit = max(1, $this->pagination->getLimit($operation, $context));
+            $total = $query->toBase()->getCountForPagination();
+            $offset = max(0, $this->pagination->getOffset($operation, ['count' => $total] + $context));
+            $items = $total > 0 ? $query->offset($offset)->limit($limit)->get() : $model->newCollection();
+
+            return new Paginator(new LengthAwarePaginator($items, $total, $limit, intdiv($offset, $limit) + 1));
+        }
+
         $collection = $query
             ->{$isPartial ? 'simplePaginate' : 'paginate'}(
                 perPage: $this->pagination->getLimit($operation, $context),
