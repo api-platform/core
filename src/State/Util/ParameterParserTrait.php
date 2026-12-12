@@ -16,6 +16,7 @@ namespace ApiPlatform\State\Util;
 use ApiPlatform\Metadata\HeaderParameter;
 use ApiPlatform\Metadata\HeaderParameterInterface;
 use ApiPlatform\Metadata\Parameter;
+use ApiPlatform\Metadata\SortFilterInterface;
 use ApiPlatform\State\ParameterNotFound;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\TypeInfo\Type\CollectionType;
@@ -82,6 +83,9 @@ trait ParameterParserTrait
 
                 if (!$l) {
                     $value = new ParameterNotFound();
+                } elseif (is_a($parameter->getFilter() ?? '', SortFilterInterface::class, true)) {
+                    // GraphQL sends a list to keep the order of the properties: [{name: "ASC"}, {date: "DESC"}]
+                    $value = end($l);
                 } else {
                     $value = $l;
                 }
