@@ -24,9 +24,6 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\QueryParameter;
 use Doctrine\ORM\Mapping as ORM;
 
-/**
- * Declares the built-in filters with their class names instead of instances.
- */
 #[ORM\Entity]
 #[ApiResource(
     operations: [

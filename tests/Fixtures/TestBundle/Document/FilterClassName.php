@@ -24,9 +24,6 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\QueryParameter;
 use Doctrine\ODM\MongoDB\Mapping\Annotations as ODM;
 
-/**
- * Declares the built-in filters with their class names instead of instances.
- */
 #[ODM\Document]
 #[ApiResource(
     operations: [

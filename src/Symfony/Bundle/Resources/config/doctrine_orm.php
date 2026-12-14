@@ -271,7 +271,6 @@ return function (ContainerConfigurator $container) {
         ->parent('api_platform.doctrine.orm.search_filter')
         ->args([[]]);
 
-    // Parameters reference these filters with their class names
     $services->set('api_platform.doctrine.orm.end_search_filter', EndSearchFilter::class)
         ->tag('api_platform.filter', ['id' => EndSearchFilter::class]);
     $services->alias(EndSearchFilter::class, 'api_platform.doctrine.orm.end_search_filter');
