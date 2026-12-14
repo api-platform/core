@@ -1,5 +1,15 @@
 # Changelog
 
+## v4.4.12
+
+### Bug fixes
+
+* [db0075b41](https://github.com/api-platform/core/commit/db0075b4141bfc69be52375fb7471cc80ae5a137) fix(doctrine): keep the resource metadata factory inside the metadata cache (#8770)
+
+### Dependencies
+
+* [5c92e998d](https://github.com/api-platform/core/commit/5c92e998d) chore: require the patched sibling packages (#8994)
+
 ## v4.4.11
 
 ### Security
