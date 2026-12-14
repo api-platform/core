@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Tests\Fixtures\TestBundle\DynamicResource;
 
+use ApiPlatform\Doctrine\Orm\State\Options;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\DynamicResource;
@@ -20,6 +21,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Link;
 use ApiPlatform\Metadata\Operation;
+use ApiPlatform\Tests\Fixtures\TestBundle\Entity\NamedResourceFaqEntry;
 use Symfony\Component\TypeInfo\Type;
 
 /**
@@ -29,9 +31,10 @@ final class DynamicResourceDefinitions
 {
     public const FAQ = 'DynamicFaq';
     public const FAQ_LINK = 'DynamicFaqLink';
+    public const ORM_FAQ = 'DynamicOrmFaq';
 
     /**
-     * @return array<string, array{uriTemplate: string, properties: array<string, ApiProperty>}>
+     * @return array<string, array{uriTemplate: string, properties: array<string, ApiProperty>, entityClass?: class-string}>
      */
     public static function all(): array
     {
@@ -54,6 +57,15 @@ final class DynamicResourceDefinitions
                     'faq' => new ApiProperty(readable: true, writable: false, readableLink: false, nativeType: Type::object($faq)),
                 ],
             ],
+            self::ORM_FAQ => [
+                'uriTemplate' => '/dynamic/orm_faq',
+                'entityClass' => NamedResourceFaqEntry::class,
+                'properties' => [
+                    'id' => new ApiProperty(identifier: true, readable: true, writable: false, nativeType: Type::int()),
+                    'question' => new ApiProperty(readable: true, writable: true, required: true, nativeType: Type::string()),
+                    'answer' => new ApiProperty(readable: true, writable: true, nativeType: Type::string()),
+                ],
+            ],
         ];
     }
 
@@ -69,10 +81,18 @@ final class DynamicResourceDefinitions
         $definition = self::all()[$resource];
         $link = new Link(fromClass: $resource, identifiers: ['id'], parameterName: 'id');
 
-        $operations = [
-            new Get(class: $resource, shortName: $resource, name: $resource.'_get', uriTemplate: $definition['uriTemplate'].'/{id}', uriVariables: ['id' => $link], provider: [self::class, 'provide']),
-            new GetCollection(class: $resource, shortName: $resource, name: $resource.'_get_collection', uriTemplate: $definition['uriTemplate'], provider: [self::class, 'provide']),
-        ];
+        if (isset($definition['entityClass'])) {
+            $stateOptions = new Options(entityClass: $definition['entityClass']);
+            $operations = [
+                new Get(class: $resource, shortName: $resource, name: $resource.'_get', uriTemplate: $definition['uriTemplate'].'/{id}', uriVariables: ['id' => $link], stateOptions: $stateOptions),
+                new GetCollection(class: $resource, shortName: $resource, name: $resource.'_get_collection', uriTemplate: $definition['uriTemplate'], stateOptions: $stateOptions),
+            ];
+        } else {
+            $operations = [
+                new Get(class: $resource, shortName: $resource, name: $resource.'_get', uriTemplate: $definition['uriTemplate'].'/{id}', uriVariables: ['id' => $link], provider: [self::class, 'provide']),
+                new GetCollection(class: $resource, shortName: $resource, name: $resource.'_get_collection', uriTemplate: $definition['uriTemplate'], provider: [self::class, 'provide']),
+            ];
+        }
 
         return new ApiResource(
             class: $resource,

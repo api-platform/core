@@ -421,7 +421,7 @@ final class EagerLoadingExtension implements QueryCollectionExtensionInterface, 
         $output = $operation->getOutput();
         $outputClass = \is_array($output) ? ($output['class'] ?? null) : null;
         $shapeClass = $outputClass ?? $operation->getClass();
-        if (null === $shapeClass || $shapeClass === $entityClass) {
+        if (null === $shapeClass || $shapeClass === $entityClass || !class_exists($shapeClass)) {
             return null;
         }
 

@@ -19,6 +19,8 @@ use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Test\ApiTestCase;
 use ApiPlatform\Tests\Fixtures\TestBundle\DynamicResource\DynamicResourceHost;
+use ApiPlatform\Tests\Fixtures\TestBundle\Entity\NamedResourceFaqEntry;
+use ApiPlatform\Tests\RecreateSchemaTrait;
 use ApiPlatform\Tests\SetupClassResourcesTrait;
 
 /**
@@ -26,6 +28,7 @@ use ApiPlatform\Tests\SetupClassResourcesTrait;
  */
 final class DynamicResourceTest extends ApiTestCase
 {
+    use RecreateSchemaTrait;
     use SetupClassResourcesTrait;
 
     protected static ?bool $alwaysBootKernel = false;
@@ -118,5 +121,29 @@ final class DynamicResourceTest extends ApiTestCase
         $this->assertArrayHasKey('/dynamic/faq/{id}', $openApi['paths']);
         $this->assertArrayHasKey('/dynamic/faq', $openApi['paths']);
         $this->assertSame(['id', 'question', 'answer'], array_keys($openApi['components']['schemas']['DynamicFaq']['properties']));
+    }
+
+    public function testNamedResourceBackedByDoctrineOrmEntity(): void
+    {
+        if ($this->isMongoDB()) {
+            $this->markTestSkipped();
+        }
+
+        $this->recreateSchema([NamedResourceFaqEntry::class]);
+        $manager = $this->getManager();
+        $entry = new NamedResourceFaqEntry();
+        $entry->question = 'What is API Platform?';
+        $entry->answer = 'A framework.';
+        $manager->persist($entry);
+        $manager->flush();
+
+        $client = self::createClient();
+        $client->request('GET', '/dynamic/orm_faq/1');
+        $this->assertResponseStatusCodeSame(200);
+        $this->assertJsonContains(['question' => 'What is API Platform?', 'answer' => 'A framework.']);
+
+        $client->request('GET', '/dynamic/orm_faq');
+        $this->assertResponseStatusCodeSame(200);
+        $this->assertJsonContains(['hydra:member' => [['question' => 'What is API Platform?', 'answer' => 'A framework.']]]);
     }
 }
