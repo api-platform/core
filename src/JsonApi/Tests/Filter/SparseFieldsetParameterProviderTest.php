@@ -17,6 +17,7 @@ use ApiPlatform\JsonApi\Filter\SparseFieldsetParameterProvider;
 use ApiPlatform\JsonApi\Util\ResourceLinkageResolver;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Exception\BadRequestException;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
@@ -27,6 +28,7 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\Resource\ResourceNameCollection;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Serializer\NameConverter\CamelCaseToSnakeCaseNameConverter;
 use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
@@ -106,6 +108,30 @@ final class SparseFieldsetParameterProviderTest extends TestCase
             ['title', 'artistCredit'],
             $result->getNormalizationContext()[AbstractNormalizer::ATTRIBUTES] ?? null,
         );
+    }
+
+    /**
+     * @return iterable<string, array{array<mixed>}>
+     */
+    public static function provideMalformedFields(): iterable
+    {
+        yield 'fields[]=title' => [[0 => 'title']];
+        yield 'fields[TYPE][]=title' => [['SparseFieldsetIncludeArticle' => ['title']]];
+    }
+
+    #[DataProvider('provideMalformedFields')]
+    public function testMalformedFieldsAreABadRequest(array $value): void
+    {
+        $operation = new Get(class: SparseFieldsetIncludeArticleFixture::class, shortName: 'SparseFieldsetIncludeArticle');
+
+        $provider = $this->createProvider(authorShortName: 'SparseFieldsetIncludeAuthor');
+
+        $parameter = (new QueryParameter(key: 'fields'))->setValue($value);
+
+        $this->expectException(BadRequestException::class);
+        $this->expectExceptionMessage('The "fields" query parameter must be of the form fields[TYPE]=field1,field2.');
+
+        $provider->provide($parameter, [], ['operation' => $operation]);
     }
 
     private function createProvider(string $authorShortName, ?NameConverterInterface $nameConverter = null): SparseFieldsetParameterProvider
