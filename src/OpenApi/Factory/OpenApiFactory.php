@@ -23,6 +23,7 @@ use ApiPlatform\Metadata\ErrorResource;
 use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\Exception\OperationNotFoundException;
 use ApiPlatform\Metadata\Exception\ProblemExceptionInterface;
+use ApiPlatform\Metadata\Exception\PropertyNotFoundException;
 use ApiPlatform\Metadata\Exception\ResourceClassNotFoundException;
 use ApiPlatform\Metadata\Exception\RuntimeException;
 use ApiPlatform\Metadata\FilterInterface;
@@ -1296,7 +1297,7 @@ final class OpenApiFactory implements OpenApiFactoryInterface
 
         try {
             $schema = $this->propertyMetadataFactory->create($link->getFromClass(), $identifiers[0])->getSchema();
-        } catch (\Throwable) {
+        } catch (PropertyNotFoundException) {
             return $defaultSchema;
         }
 
@@ -1304,22 +1305,23 @@ final class OpenApiFactory implements OpenApiFactoryInterface
             return $defaultSchema;
         }
 
-        if (!\is_array($schema['type'])) {
-            $schema['type'] = [$schema['type']];
+        $allowedTypes = ['string' => true, 'number' => true, 'integer' => true, 'boolean' => true];
+        $types = [];
+        foreach ((array) $schema['type'] as $type) {
+            if (isset($allowedTypes[$type])) {
+                $types[] = $type;
+            }
         }
 
-        // Remove possible null type, as this is not possible in the uriVariable context
-        $schema['type'] = array_diff($schema['type'], ['null']);
-
-        // Link types are limited to primitive types
-        $schema['type'] = array_values(array_filter($schema['type'], static fn ($type) => \in_array($type, ['string', 'number', 'integer', 'boolean'], true)));
-        if (!$schema['type']) {
+        if (!$types) {
             return $defaultSchema;
         }
 
-        $schema['type'] = 1 === \count($schema['type']) ? $schema['type'][0] : $schema['type'];
+        $identifierSchema = ['type' => 1 === \count($types) ? $types[0] : $types];
+        if (isset($schema['format'])) {
+            $identifierSchema['format'] = $schema['format'];
+        }
 
-        // only allow the type/format fields
-        return array_intersect_key($schema, array_flip(['type', 'format'])) ?: $defaultSchema;
+        return $identifierSchema;
     }
 }
