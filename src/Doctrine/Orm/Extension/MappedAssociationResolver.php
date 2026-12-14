@@ -45,6 +45,10 @@ final class MappedAssociationResolver
 
     private function find(string $entityClass, string $shapeClass, string $property): ?string
     {
+        if (!class_exists(Map::class)) {
+            return $property;
+        }
+
         $entityProperty = null;
         foreach ($this->getMaps(new \ReflectionClass($shapeClass), $property) as $map) {
             if (!$this->isFollowable($map)) {
