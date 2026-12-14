@@ -24,6 +24,7 @@ use Orchestra\Testbench\TestCase;
 use Symfony\Component\TypeInfo\Type\BackedEnumType;
 use Symfony\Component\TypeInfo\Type\CollectionType;
 use Symfony\Component\TypeInfo\Type\EnumType;
+use Workbench\App\Models\Comment;
 
 enum CastEnumIntStatus: int
 {
@@ -74,8 +75,6 @@ class CastEnumUnitStatusModel extends Model
 }
 
 /**
- * A to-many relation of the application's own: a package's or a team's subclass of a built-in one.
- *
  * @template TRelatedModel of Model
  * @template TDeclaringModel of Model
  *
@@ -90,11 +89,11 @@ class PostWithExtendedHasManyModel extends Model
     protected $table = 'posts';
 
     /**
-     * @return ExtendedHasMany<\Workbench\App\Models\Comment, $this>
+     * @return ExtendedHasMany<Comment, $this>
      */
     public function comments(): ExtendedHasMany
     {
-        $related = new \Workbench\App\Models\Comment();
+        $related = new Comment();
 
         return new ExtendedHasMany($related->newQuery(), $this, $related->qualifyColumn('post_id'), 'id');
     }
