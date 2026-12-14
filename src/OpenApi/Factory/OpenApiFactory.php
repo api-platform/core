@@ -23,11 +23,13 @@ use ApiPlatform\Metadata\ErrorResource;
 use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\Exception\OperationNotFoundException;
 use ApiPlatform\Metadata\Exception\ProblemExceptionInterface;
+use ApiPlatform\Metadata\Exception\PropertyNotFoundException;
 use ApiPlatform\Metadata\Exception\ResourceClassNotFoundException;
 use ApiPlatform\Metadata\Exception\RuntimeException;
 use ApiPlatform\Metadata\FilterInterface;
 use ApiPlatform\Metadata\HeaderParameterInterface;
 use ApiPlatform\Metadata\HttpOperation;
+use ApiPlatform\Metadata\Link as MetadataLink;
 use ApiPlatform\Metadata\Parameter as MetadataParameter;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
@@ -338,7 +340,7 @@ final class OpenApiFactory implements OpenApiFactoryInterface
                     $uriVariable->getRequired() ?? true,
                     false,
                     null,
-                    $uriVariable->getSchema() ?? ['type' => 'string'],
+                    $this->getIdentifierSchema($uriVariable),
                 );
 
                 if ($linkParameter = $uriVariable->getOpenApi()) {
@@ -1279,5 +1281,47 @@ final class OpenApiFactory implements OpenApiFactoryInterface
         }
 
         return $this->localErrorResourceCache[$error] = $errorResource;
+    }
+
+    private function getIdentifierSchema(MetadataLink $link): array
+    {
+        $defaultSchema = ['type' => 'string'];
+        if (null !== ($schema = $link->getSchema())) {
+            return $schema;
+        }
+
+        $identifiers = $link->getIdentifiers();
+        if (true === $link->getCompositeIdentifier() || (null !== $identifiers && 1 !== \count($identifiers))) {
+            return $defaultSchema;
+        }
+
+        try {
+            $schema = $this->propertyMetadataFactory->create($link->getFromClass(), $identifiers[0])->getSchema();
+        } catch (PropertyNotFoundException) {
+            return $defaultSchema;
+        }
+
+        if (null === $schema || !isset($schema['type'])) {
+            return $defaultSchema;
+        }
+
+        $allowedTypes = ['string' => true, 'number' => true, 'integer' => true, 'boolean' => true];
+        $types = [];
+        foreach ((array) $schema['type'] as $type) {
+            if (isset($allowedTypes[$type])) {
+                $types[] = $type;
+            }
+        }
+
+        if (!$types) {
+            return $defaultSchema;
+        }
+
+        $identifierSchema = ['type' => 1 === \count($types) ? $types[0] : $types];
+        if (isset($schema['format'])) {
+            $identifierSchema['format'] = $schema['format'];
+        }
+
+        return $identifierSchema;
     }
 }
