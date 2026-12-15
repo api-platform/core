@@ -142,9 +142,11 @@ trait ParameterValidationConstraints
             $assertions[] = new Unique();
         }
 
-        if ('object' === ($schema['type'] ?? null) && empty($schema['properties']) && 'string' === ($schema['additionalProperties']['type'] ?? null)) {
+        // Operator filters can share a key with a scalar parameter, so only validate object maps here.
+        $isMap = 'object' === ($schema['type'] ?? null) && \is_array($schema['additionalProperties'] ?? null);
+        if ($isMap && empty($schema['properties']) && 'string' === ($schema['additionalProperties']['type'] ?? null)) {
             $assertions[] = new Sequentially([new Type(type: 'associative_array'), new All([new Type(type: 'string')])]);
-        } elseif (\in_array($schema['type'] ?? null, ['array', 'object'], true)) {
+        } elseif ($isMap || 'array' === ($schema['type'] ?? null)) {
             $assertions[] = new Type(type: 'array');
         }
 
