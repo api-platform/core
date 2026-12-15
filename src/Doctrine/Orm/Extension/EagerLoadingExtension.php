@@ -47,7 +47,7 @@ final class EagerLoadingExtension implements QueryCollectionExtensionInterface, 
 {
     private readonly MappedAssociationResolver $mappedAssociationResolver;
 
-    public function __construct(private readonly PropertyNameCollectionFactoryInterface $propertyNameCollectionFactory, private readonly PropertyMetadataFactoryInterface $propertyMetadataFactory, private readonly int $maxJoins = 30, private readonly bool $forceEager = true, private readonly bool $fetchPartial = false, private readonly ?ClassMetadataFactoryInterface $classMetadataFactory = null, private readonly ?ResourceClassResolverInterface $resourceClassResolver = null)
+    public function __construct(private readonly PropertyNameCollectionFactoryInterface $propertyNameCollectionFactory, private readonly PropertyMetadataFactoryInterface $propertyMetadataFactory, private readonly int $maxJoins = 30, private readonly bool $forceEager = true, private readonly bool $fetchPartial = false, private readonly ?ClassMetadataFactoryInterface $classMetadataFactory = null, private readonly ?ResourceClassResolverInterface $resourceClassResolver = null, private readonly bool $honorFetchEager = false)
     {
         $this->mappedAssociationResolver = new MappedAssociationResolver();
     }
@@ -193,13 +193,22 @@ final class EagerLoadingExtension implements QueryCollectionExtensionInterface, 
 
             $mapping = $classMetadata->associationMappings[$association];
 
-            if (
-                // Always skip extra lazy associations
-                ClassMetadata::FETCH_EXTRA_LAZY === $mapping['fetch']
-                // We don't want to interfere with doctrine on this association
-                || (false === $forceEager && ClassMetadata::FETCH_EAGER !== $mapping['fetch'])
-            ) {
+            if (ClassMetadata::FETCH_EXTRA_LAZY === $mapping['fetch']) {
                 continue;
+            }
+
+            $fetchEager = $propertyMetadata->getFetchEager();
+
+            if (false === $forceEager && ClassMetadata::FETCH_EAGER !== $mapping['fetch']) {
+                if (true !== $fetchEager || !($mapping['type'] & ClassMetadata::TO_ONE)) {
+                    continue;
+                }
+
+                if (!$this->honorFetchEager) {
+                    trigger_deprecation('api-platform/core', '5.1', 'The "fetchEager: true" option on "%s::$%s" is ignored because "force_eager" is disabled. Set "api_platform.eager_loading.honor_fetch_eager" to true to join this relation, it will be the default in 6.0.', $resourceClass, $property);
+
+                    continue;
+                }
             }
 
             // prepare the child context
@@ -212,7 +221,6 @@ final class EagerLoadingExtension implements QueryCollectionExtensionInterface, 
                 $inAttributes = null;
             }
 
-            $fetchEager = $propertyMetadata->getFetchEager();
             $uriTemplate = $propertyMetadata->getUriTemplate();
 
             if (false === $fetchEager || null !== $uriTemplate) {

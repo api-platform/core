@@ -126,6 +126,7 @@ final class Configuration implements ConfigurationInterface
                         ->booleanNode('fetch_partial')->defaultFalse()->info('Fetch only partial data according to serialization groups. If enabled, Doctrine ORM entities will not work as expected if any of the other fields are used.')->end()
                         ->integerNode('max_joins')->defaultValue(30)->info('Max number of joined relations before EagerLoading throws a RuntimeException')->end()
                         ->booleanNode('force_eager')->defaultTrue()->info('Force join on every relation. If disabled, it will only join relations having the EAGER fetch mode.')->end()
+                        ->booleanNode('honor_fetch_eager')->defaultFalse()->info('Join relations marked with "fetchEager: true" even when "force_eager" is disabled. Only applies to to-one relations.')->end()
                     ->end()
                 ->end()
                 ->booleanNode('handle_symfony_errors')->defaultFalse()->info('Allows to handle symfony exceptions.')->end()
