@@ -129,7 +129,7 @@ final class JsonApiProvider implements ProviderInterface
         $fieldsParameter = $queryParameters['fields'] ?? null;
 
         $includeParameter = \is_string($includeParameter) ? explode(',', $includeParameter) : [];
-        if (!$fieldsParameter) {
+        if (!$fieldsParameter || !\is_array($fieldsParameter)) {
             return [$includeParameter, []];
         }
 
@@ -140,7 +140,11 @@ final class JsonApiProvider implements ProviderInterface
         $properties = [];
         $included = [];
         foreach ($fieldsParameter as $resourceType => $fields) {
-            $fields = explode(',', (string) $fields);
+            if (!\is_string($fields)) {
+                continue;
+            }
+
+            $fields = explode(',', $fields);
 
             if ($resourceShortName === $resourceType) {
                 $properties = array_merge($properties, $fields);

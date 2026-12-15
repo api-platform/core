@@ -54,7 +54,12 @@ final readonly class SparseFieldsetParameterProvider implements ParameterProvide
         $relationPropertiesByKey = null;
 
         foreach ($value as $resource => $fields) {
-            if (strtolower($resource) === $shortName) {
+            // Parameter validation runs after providers and will reject non-string fieldsets.
+            if (!\is_string($fields)) {
+                return null;
+            }
+
+            if (strtolower((string) $resource) === $shortName) {
                 $p = &$properties;
                 $resourceAllowedProperties = $this->getReadableProperties((string) $operation->getClass());
             } else {

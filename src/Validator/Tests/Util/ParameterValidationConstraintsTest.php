@@ -23,9 +23,28 @@ use Symfony\Component\Validator\Constraints\GreaterThanOrEqual;
 use Symfony\Component\Validator\Constraints\LessThan;
 use Symfony\Component\Validator\Constraints\LessThanOrEqual;
 use Symfony\Component\Validator\Constraints\Range;
+use Symfony\Component\Validator\Validation;
 
 final class ParameterValidationConstraintsTest extends TestCase
 {
+    public function testAdditionalPropertyTypeDoesNotApplyToDeclaredProperties(): void
+    {
+        $validation = new class {
+            use ParameterValidationConstraints;
+        };
+        $parameter = new QueryParameter(schema: [
+            'type' => 'object',
+            'properties' => ['count' => ['type' => 'integer']],
+            'additionalProperties' => ['type' => 'string'],
+        ]);
+
+        $constraints = $validation::getParameterValidationConstraints($parameter);
+        $validator = Validation::createValidator();
+
+        $this->assertCount(0, $validator->validate(['count' => 1, 'label' => 'test'], $constraints));
+        $this->assertCount(1, $validator->validate('invalid', $constraints));
+    }
+
     #[DataProvider('provideZeroBounds')]
     public function testZeroBounds(array $schema, Constraint $expected): void
     {

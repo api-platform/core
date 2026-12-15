@@ -16,6 +16,7 @@ namespace ApiPlatform\Tests\Functional\JsonApi;
 use ApiPlatform\Test\ApiTestCase;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\JsonApi\SparseFieldsetNameConverted;
 use ApiPlatform\Tests\SetupClassResourcesTrait;
+use PHPUnit\Framework\Attributes\TestWith;
 
 final class SparseFieldsetOpenApiTest extends ApiTestCase
 {
@@ -61,5 +62,18 @@ final class SparseFieldsetOpenApiTest extends ApiTestCase
         );
         $this->assertStringContainsString('fields[{resourceType}]={propertyName},{anotherPropertyName}', $fieldsParameter['description']);
         $this->assertStringNotContainsString('fields[]', $fieldsParameter['description']);
+    }
+
+    #[TestWith(['fields=foo'])]
+    #[TestWith(['fields[]=x'])]
+    #[TestWith(['fields[0]=x'])]
+    #[TestWith(['fields[Book][]=x'])]
+    public function testInvalidSparseFieldsetIsRejected(string $query): void
+    {
+        self::createClient()->request('GET', '/sparse_fieldset_name_converted/1?'.$query, [
+            'headers' => ['Accept' => 'application/vnd.api+json'],
+        ]);
+
+        $this->assertResponseStatusCodeSame(422);
     }
 }

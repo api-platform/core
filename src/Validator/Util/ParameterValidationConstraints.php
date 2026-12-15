@@ -142,7 +142,9 @@ trait ParameterValidationConstraints
             $assertions[] = new Unique();
         }
 
-        if (isset($schema['type']) && 'array' === $schema['type']) {
+        if ('object' === ($schema['type'] ?? null) && empty($schema['properties']) && 'string' === ($schema['additionalProperties']['type'] ?? null)) {
+            $assertions[] = new Sequentially([new Type(type: 'associative_array'), new All([new Type(type: 'string')])]);
+        } elseif (\in_array($schema['type'] ?? null, ['array', 'object'], true)) {
             $assertions[] = new Type(type: 'array');
         }
 
