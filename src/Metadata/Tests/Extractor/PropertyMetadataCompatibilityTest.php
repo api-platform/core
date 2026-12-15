@@ -50,6 +50,7 @@ final class PropertyMetadataCompatibilityTest extends TestCase
         'example' => 'Lorem ipsum dolor sit amet',
         'fetchable' => true,
         'fetchEager' => true,
+        'fetchMode' => 'batch',
         'jsonldContext' => [
             'bar' => [
                 'foo' => [

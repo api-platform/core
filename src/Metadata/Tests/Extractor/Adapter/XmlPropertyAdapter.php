@@ -37,6 +37,7 @@ final class XmlPropertyAdapter implements PropertyAdapterInterface
         'deprecationReason',
         'fetchable',
         'fetchEager',
+        'fetchMode',
         'push',
         'security',
         'securityPostDenormalize',

@@ -52,6 +52,7 @@ final class ApiProperty
      * @param string|null                                                                                                                                 $property                The property name
      * @param Context|Groups|Ignore|SerializedName|SerializedPath|MaxDepth|array<array-key, Context|Groups|Ignore|SerializedName|SerializedPath|MaxDepth> $serialize               Serializer attributes
      * @param Type|null                                                                                                                                   $nativeType              The internal PHP type
+     * @param string|null                                                                                                                                 $fetchMode               Relation loading strategy, only "batch" is supported by Doctrine ORM
      */
     public function __construct(
         private ?string $description = null,
@@ -219,6 +220,7 @@ final class ApiProperty
         private ?bool $hydra = null,
         ?Type $nativeType = null,
         private array $extraProperties = [],
+        private ?string $fetchMode = null,
     ) {
         $this->types = \is_string($types) ? (array) $types : $types;
         $this->serialize = (null === $serialize || \is_array($serialize)) ? $serialize : [$serialize];
@@ -399,6 +401,19 @@ final class ApiProperty
     {
         $self = clone $this;
         $self->fetchEager = $fetchEager;
+
+        return $self;
+    }
+
+    public function getFetchMode(): ?string
+    {
+        return $this->fetchMode;
+    }
+
+    public function withFetchMode(?string $fetchMode): static
+    {
+        $self = clone $this;
+        $self->fetchMode = $fetchMode;
 
         return $self;
     }
