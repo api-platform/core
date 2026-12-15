@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace ApiPlatform\JsonApi\Filter;
 
 use ApiPlatform\JsonApi\Util\ResourceLinkageResolver;
+use ApiPlatform\Metadata\Exception\BadRequestException;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Parameter;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
@@ -54,6 +55,12 @@ final readonly class SparseFieldsetParameterProvider implements ParameterProvide
         $relationPropertiesByKey = null;
 
         foreach ($value as $resource => $fields) {
+            // JSON:API sparse fieldsets are fields[TYPE]=a,b: fields[]=a gives an integer key and
+            // fields[TYPE][]=a gives an array value, which strtolower() and explode() reject.
+            if (!\is_string($resource) || !\is_string($fields)) {
+                throw new BadRequestException(\sprintf('The "%1$s" query parameter must be of the form %1$s[TYPE]=field1,field2.', $parameter->getKey()));
+            }
+
             if (strtolower($resource) === $shortName) {
                 $p = &$properties;
                 $resourceAllowedProperties = $this->getReadableProperties((string) $operation->getClass());
