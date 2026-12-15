@@ -199,9 +199,6 @@ trait ParameterValidationConstraints
         return $assertions;
     }
 
-    /**
-     * A value that the {@see ValueCaster} can not cast is left unchanged, and must not reach the database.
-     */
     private static function getNativeTypeAssertion(Parameter $parameter): ?Constraint
     {
         $nativeType = $parameter->getNativeType();
@@ -209,7 +206,6 @@ trait ParameterValidationConstraints
             $nativeType = $nativeType->getWrappedType();
         }
 
-        // a custom cast function can return any type
         if (!$parameter->getCastToNativeType() || !$nativeType instanceof BuiltinType) {
             return null;
         }
@@ -225,7 +221,6 @@ trait ParameterValidationConstraints
             return null;
         }
 
-        // filters accept a list of values and ignore an empty value
         $assertions = [new Type(type: $type), new Blank()];
 
         return new AtLeastOneOf(

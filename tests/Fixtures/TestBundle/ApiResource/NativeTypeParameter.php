@@ -20,9 +20,6 @@ use ApiPlatform\State\ParameterNotFound;
 use Symfony\Component\TypeInfo\Type\BuiltinType;
 use Symfony\Component\TypeInfo\TypeIdentifier;
 
-/**
- * The parameters are declared like the "api:upgrade-filter" command does.
- */
 #[GetCollection(
     uriTemplate: 'native_type_parameters',
     parameters: [
