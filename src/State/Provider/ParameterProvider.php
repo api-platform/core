@@ -122,9 +122,6 @@ final class ParameterProvider implements ProviderInterface, StopwatchAwareInterf
     }
 
     /**
-     * The order of the sorted properties matters: "?order[a]=asc&order[b]=asc" is not the same as "?order[b]=asc&order[a]=asc".
-     * Apply the sort parameters that share a key in the order of the request, not in the one of their declaration.
-     *
      * @param array<string, mixed> $context
      */
     private function orderSortParameters(Parameters $parameters, ?Request $request, array $context): Parameters
@@ -143,8 +140,17 @@ final class ParameterProvider implements ProviderInterface, StopwatchAwareInterf
                 continue;
             }
 
-            // GraphQL sends a list with one input object for each property
-            $properties = array_is_list($value) ? array_merge(...array_map(static fn (mixed $item): array => array_keys((array) $item), $value)) : array_keys($value);
+            if (array_is_list($value)) {
+                $properties = [];
+                foreach ($value as $item) {
+                    foreach ((array) $item as $property => $_) {
+                        $properties[] = $property;
+                    }
+                }
+            } else {
+                $properties = array_keys($value);
+            }
+
             if (false !== $position = array_search($matches[2], $properties, true)) {
                 $positions[$matches[1]][$index] = $position;
             }

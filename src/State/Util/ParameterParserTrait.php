@@ -84,7 +84,6 @@ trait ParameterParserTrait
                 if (!$l) {
                     $value = new ParameterNotFound();
                 } elseif (is_a($parameter->getFilter() ?? '', SortFilterInterface::class, true)) {
-                    // GraphQL sends a list to keep the order of the properties: [{name: "ASC"}, {date: "DESC"}]
                     $value = end($l);
                 } else {
                     $value = $l;
