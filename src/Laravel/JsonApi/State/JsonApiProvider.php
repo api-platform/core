@@ -45,6 +45,12 @@ final class JsonApiProvider implements ProviderInterface
             \is_array($pageParameter)
         ) {
             $filters = array_merge($pageParameter, $filters);
+
+            foreach (['itemsPerPage', 'pagination', 'partial'] as $paginationParameter) {
+                if (isset($queryParameters[$paginationParameter]) && !\is_array($queryParameters[$paginationParameter]) && !isset($filters[$paginationParameter])) {
+                    $filters[$paginationParameter] = $queryParameters[$paginationParameter];
+                }
+            }
         }
 
         if (isset($pageParameter['offset'])) {
