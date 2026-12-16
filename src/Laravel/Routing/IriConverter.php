@@ -58,6 +58,10 @@ class IriConverter implements IriConverterInterface, UriVariablesFromIriInterfac
      * @var array<string, Operation>
      */
     private array $localIdentifiersExtractorOperationCache = [];
+
+    /**
+     * @var array<string, true>
+     */
     private array $localSkolemCache = [];
 
     /**
