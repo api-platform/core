@@ -319,6 +319,19 @@ class JsonApiTest extends TestCase
         $this->assertStringContainsString('select * from "books" limit 1 offset 1', $q);
     }
 
+    public function testItemsPerPageParameter(): void
+    {
+        BookFactory::new()->has(AuthorFactory::new())->count(10)->create();
+
+        $response = $this->get('/api/books?limit=3&page[page]=2', headers: ['accept' => 'application/vnd.api+json']);
+        $response->assertStatus(200);
+        $this->assertCount(3, $response->json()['data']);
+
+        $response = $this->get('/api/books?page=2&limit=3', headers: ['accept' => 'application/vnd.api+json']);
+        $response->assertStatus(200);
+        $this->assertCount(3, $response->json()['data']);
+    }
+
     public function testIncludeAsArrayReturnsBadRequest(): void
     {
         $response = $this->get('/api/books?include[]=author', headers: ['accept' => 'application/vnd.api+json']);
