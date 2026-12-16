@@ -38,6 +38,8 @@ use ApiPlatform\Doctrine\Orm\Metadata\Resource\DoctrineOrmLinkFactory;
 use ApiPlatform\Doctrine\Orm\Metadata\Resource\DoctrineOrmParameterResourceMetadataCollectionFactory;
 use ApiPlatform\Doctrine\Orm\Metadata\Resource\DoctrineOrmResourceCollectionMetadataFactory;
 use ApiPlatform\Doctrine\Orm\Serializer\DoctrineOrmOperationResourceClassResolver;
+use ApiPlatform\Doctrine\Orm\State\BatchFetchProvider;
+use ApiPlatform\Doctrine\Orm\State\BatchRelationLoader;
 use ApiPlatform\Doctrine\Orm\State\CollectionProvider;
 use ApiPlatform\Doctrine\Orm\State\ItemProvider;
 use ApiPlatform\Doctrine\Orm\State\LinksHandler;
@@ -225,6 +227,12 @@ return function (ContainerConfigurator $container) {
             service('api_platform.resource_class_resolver'),
         ]);
 
+    $services->set('api_platform.doctrine.orm.state.batch_relation_loader', BatchRelationLoader::class)
+        ->args([
+            service('doctrine'),
+            service('api_platform.metadata.property.metadata_factory'),
+        ]);
+
     $services->set('api_platform.doctrine.orm.state.collection_provider', CollectionProvider::class)
         ->args([
             service('api_platform.metadata.resource.metadata_collection_factory'),
@@ -234,6 +242,13 @@ return function (ContainerConfigurator $container) {
         ])
         ->tag('api_platform.state_provider', ['priority' => -100, 'key' => 'ApiPlatform\Doctrine\Orm\State\CollectionProvider'])
         ->tag('api_platform.state_provider', ['priority' => -100, 'key' => 'api_platform.doctrine.orm.state.collection_provider']);
+
+    $services->set('api_platform.doctrine.orm.state.batch_fetch_provider.collection', BatchFetchProvider::class)
+        ->decorate('api_platform.doctrine.orm.state.collection_provider')
+        ->args([
+            service('.inner'),
+            service('api_platform.doctrine.orm.state.batch_relation_loader'),
+        ]);
 
     $services->alias(CollectionProvider::class, 'api_platform.doctrine.orm.state.collection_provider');
 
@@ -246,6 +261,13 @@ return function (ContainerConfigurator $container) {
         ])
         ->tag('api_platform.state_provider', ['priority' => -100, 'key' => 'ApiPlatform\Doctrine\Orm\State\ItemProvider'])
         ->tag('api_platform.state_provider', ['priority' => -100, 'key' => 'api_platform.doctrine.orm.state.item_provider']);
+
+    $services->set('api_platform.doctrine.orm.state.batch_fetch_provider.item', BatchFetchProvider::class)
+        ->decorate('api_platform.doctrine.orm.state.item_provider')
+        ->args([
+            service('.inner'),
+            service('api_platform.doctrine.orm.state.batch_relation_loader'),
+        ]);
 
     $services->alias(ItemProvider::class, 'api_platform.doctrine.orm.state.item_provider');
 
