@@ -98,7 +98,7 @@ final class BatchFetchModeTest extends ApiTestCase
             $owner = new BatchFetchOwner();
             $owner->manager = $manager;
             $entityManager->persist($owner);
-            foreach (['a', 'b'] as $name) {
+            foreach (['b', 'a'] as $name) {
                 $employee = new BatchFetchEmployee();
                 $employee->name = \sprintf('employee-%d-%s', $i, $name);
                 $employee->badge = \sprintf('badge-%d-%s', $i, $name);

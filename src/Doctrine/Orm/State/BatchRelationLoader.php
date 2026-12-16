@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Doctrine\Orm\State;
 
+use ApiPlatform\Metadata\DeleteOperationInterface;
 use ApiPlatform\Metadata\Exception\PropertyNotFoundException;
 use ApiPlatform\Metadata\Exception\ResourceClassNotFoundException;
 use ApiPlatform\Metadata\Operation;
@@ -46,6 +47,10 @@ final class BatchRelationLoader
 
     public function load(mixed $result, Operation $operation): void
     {
+        if ($operation instanceof DeleteOperationInterface || false === $operation->canSerialize()) {
+            return;
+        }
+
         $objects = $this->collectObjects($result);
         if ([] === $objects) {
             return;
@@ -54,9 +59,11 @@ final class BatchRelationLoader
         $groups = $operation->getNormalizationContext()['groups'] ?? null;
         $options = null === $groups ? [] : ['serializer_groups' => (array) $groups, 'normalization_groups' => (array) $groups];
 
+        $optionsKey = json_encode($options, \JSON_THROW_ON_ERROR);
+
         $visited = [];
         for ($depth = 0; $depth < self::MAX_DEPTH && [] !== $objects; ++$depth) {
-            $objects = $this->loadLevel($objects, $options, $visited);
+            $objects = $this->loadLevel($objects, $options, $optionsKey, $visited);
         }
     }
 
@@ -67,8 +74,9 @@ final class BatchRelationLoader
      *
      * @return list<object>
      */
-    private function loadLevel(array $objects, array $options, array &$visited): array
+    private function loadLevel(array $objects, array $options, string $optionsKey, array &$visited): array
     {
+        $classes = [];
         $collections = [];
         $proxies = [];
         $next = [];
@@ -80,13 +88,26 @@ final class BatchRelationLoader
             }
             $visited[$id] = true;
 
-            $em = $this->getEntityManager($object::class);
-            if (null === $em || $this->isUninitialized($em, $object)) {
+            if (!\array_key_exists($object::class, $classes)) {
+                $em = $this->getEntityManager($object::class);
+                if (null === $em) {
+                    $classes[$object::class] = null;
+                } else {
+                    $metadata = $em->getClassMetadata($object::class);
+                    $classes[$object::class] = [$em, $metadata, $this->getBatchRelations($metadata, $options, $optionsKey)];
+                }
+            }
+
+            if (null === $classes[$object::class]) {
                 continue;
             }
 
-            $metadata = $em->getClassMetadata($object::class);
-            foreach ($this->getBatchRelations($metadata, $options) as $association) {
+            [$em, $metadata, $batchRelations] = $classes[$object::class];
+            if ([] === $batchRelations || $this->isUninitialized($em, $object)) {
+                continue;
+            }
+
+            foreach ($batchRelations as $association) {
                 $value = $metadata->getFieldValue($object, $association);
 
                 if ($value instanceof PersistentCollection && !$value->isInitialized()) {
@@ -257,9 +278,9 @@ final class BatchRelationLoader
      *
      * @return list<string>
      */
-    private function getBatchRelations(ClassMetadata $metadata, array $options): array
+    private function getBatchRelations(ClassMetadata $metadata, array $options, string $optionsKey): array
     {
-        $key = $metadata->getName()."\0".json_encode($options, \JSON_THROW_ON_ERROR);
+        $key = $metadata->getName()."\0".$optionsKey;
         if (isset($this->batchRelations[$key])) {
             return $this->batchRelations[$key];
         }

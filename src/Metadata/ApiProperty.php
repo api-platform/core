@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Metadata;
 
+use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use Symfony\Component\Serializer\Attribute\Context;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\Ignore;
@@ -222,6 +223,7 @@ final class ApiProperty
         private array $extraProperties = [],
         private ?string $fetchMode = null,
     ) {
+        $this->assertValidFetchMode($fetchMode);
         $this->types = \is_string($types) ? (array) $types : $types;
         $this->serialize = (null === $serialize || \is_array($serialize)) ? $serialize : [$serialize];
         $this->nativeType = $nativeType;
@@ -412,10 +414,19 @@ final class ApiProperty
 
     public function withFetchMode(?string $fetchMode): static
     {
+        $this->assertValidFetchMode($fetchMode);
+
         $self = clone $this;
         $self->fetchMode = $fetchMode;
 
         return $self;
+    }
+
+    private function assertValidFetchMode(?string $fetchMode): void
+    {
+        if (null !== $fetchMode && 'batch' !== $fetchMode) {
+            throw new InvalidArgumentException(\sprintf('The "fetchMode" option only accepts "batch", "%s" given.', $fetchMode));
+        }
     }
 
     public function getJsonldContext(): ?array

@@ -42,6 +42,7 @@ class BatchFetchOwner
 
     /** @var Collection<int, BatchFetchItem> */
     #[ORM\OneToMany(targetEntity: BatchFetchItem::class, mappedBy: 'owner', fetch: 'LAZY')]
+    #[ORM\OrderBy(['name' => 'ASC'])]
     #[ApiProperty(fetchMode: 'batch')]
     #[Groups(['batch_fetch:read'])]
     public Collection $items;
