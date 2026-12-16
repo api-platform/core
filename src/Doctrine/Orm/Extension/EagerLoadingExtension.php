@@ -30,6 +30,7 @@ use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\Query\Expr\Select;
 use Doctrine\ORM\QueryBuilder;
+use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\Serializer\Mapping\AttributeMetadataInterface;
 use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactoryInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
@@ -45,9 +46,14 @@ use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
  */
 final class EagerLoadingExtension implements QueryCollectionExtensionInterface, QueryItemExtensionInterface
 {
+    private const SHAPE_RELATIONS_CACHE_KEY_PREFIX = 'eager_loading_shape_relations_';
+
     private readonly MappedAssociationResolver $mappedAssociationResolver;
 
-    public function __construct(private readonly PropertyNameCollectionFactoryInterface $propertyNameCollectionFactory, private readonly PropertyMetadataFactoryInterface $propertyMetadataFactory, private readonly int $maxJoins = 30, private readonly bool $forceEager = true, private readonly bool $fetchPartial = false, private readonly ?ClassMetadataFactoryInterface $classMetadataFactory = null, private readonly ?ResourceClassResolverInterface $resourceClassResolver = null, private readonly bool $honorFetchEager = false)
+    /** @var array<string, list<array{0: string, 1: string, 2: ApiProperty, 3: class-string|null, 4: bool}>> */
+    private array $shapeRelations = [];
+
+    public function __construct(private readonly PropertyNameCollectionFactoryInterface $propertyNameCollectionFactory, private readonly PropertyMetadataFactoryInterface $propertyMetadataFactory, private readonly int $maxJoins = 30, private readonly bool $forceEager = true, private readonly bool $fetchPartial = false, private readonly ?ClassMetadataFactoryInterface $classMetadataFactory = null, private readonly ?ResourceClassResolverInterface $resourceClassResolver = null, private readonly bool $honorFetchEager = false, private readonly ?CacheItemPoolInterface $cache = null)
     {
         $this->mappedAssociationResolver = new MappedAssociationResolver();
     }
@@ -329,6 +335,29 @@ final class EagerLoadingExtension implements QueryCollectionExtensionInterface, 
             return;
         }
 
+        foreach ($this->getShapeRelations($classMetadata, $entityClass, $shapeClass, $options) as [$property, $association, $propertyMetadata, $shapeTargetClass, $recurse]) {
+            yield $property => [$association, $propertyMetadata, $shapeTargetClass, $recurse];
+        }
+    }
+
+    /**
+     * @param ClassMetadata<object> $classMetadata
+     *
+     * @return list<array{0: string, 1: string, 2: ApiProperty, 3: class-string|null, 4: bool}>
+     */
+    private function getShapeRelations(ClassMetadata $classMetadata, string $entityClass, string $shapeClass, array $options): array
+    {
+        $key = self::SHAPE_RELATIONS_CACHE_KEY_PREFIX.hash('xxh3', serialize([$entityClass, $shapeClass, $options]));
+        if (isset($this->shapeRelations[$key])) {
+            return $this->shapeRelations[$key];
+        }
+
+        $item = $this->cache?->getItem($key);
+        if ($item?->isHit()) {
+            return $this->shapeRelations[$key] = $item->get();
+        }
+
+        $relations = [];
         foreach ($this->propertyNameCollectionFactory->create($shapeClass, $options) as $property) {
             try {
                 $propertyMetadata = $this->propertyMetadataFactory->create($shapeClass, $property, $options);
@@ -350,14 +379,20 @@ final class EagerLoadingExtension implements QueryCollectionExtensionInterface, 
             if (true !== $propertyMetadata->getFetchEager() && true !== $propertyMetadata->isReadableLink() && $this->resourceClassResolver?->isResourceClass($shapeTargetClass)) {
                 // a collection of IRIs is still initialized to render each IRI
                 if ($classMetadata->associationMappings[$association]['type'] & ClassMetadata::TO_MANY) {
-                    yield $property => [$association, $propertyMetadata, null, false];
+                    $relations[] = [$property, $association, $propertyMetadata, null, false];
                 }
 
                 continue;
             }
 
-            yield $property => [$association, $propertyMetadata, $shapeTargetClass, true];
+            $relations[] = [$property, $association, $propertyMetadata, $shapeTargetClass, true];
         }
+
+        if (null !== $item) {
+            $this->cache->save($item->set($relations));
+        }
+
+        return $this->shapeRelations[$key] = $relations;
     }
 
     private function getShapeClass(string $entityClass, ?Operation $operation): ?string
