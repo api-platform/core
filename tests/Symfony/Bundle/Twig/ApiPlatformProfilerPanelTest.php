@@ -122,7 +122,7 @@ final class ApiPlatformProfilerPanelTest extends WebTestCase
 
         $this->assertCount(3, $crawler->filter('.sf-tabs .tab-content'), 'Tabs must be presents on the panel.');
 
-        $tabContent = $crawler->filter('.tab:nth-of-type(1)');
+        $tabContent = $crawler->filter('div.tab:nth-of-type(1)');
         $this->assertStringEndsWith('Dummy', trim($tabContent->filter('h3')->html()), 'the resource shortname should be displayed.');
 
         $this->assertCount(4, $tabContent->filter('table'));
