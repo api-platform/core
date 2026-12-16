@@ -26,8 +26,8 @@
     ],
     "require": {
         "php": ">=8.2",
-        "api-platform/json-schema": "^5.1@alpha",
-        "api-platform/metadata": "^5.1@alpha",
+        "api-platform/json-schema": "^5.1.0-beta.1",
+        "api-platform/metadata": "^5.1.0-beta.1",
         "phpunit/phpunit": "^11.5 || ^12.2 || ^13.0",
         "symfony/browser-kit": "^7.4 || ^8.0",
         "symfony/framework-bundle": "^7.4 || ^8.0",
