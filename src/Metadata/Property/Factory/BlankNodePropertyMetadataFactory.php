@@ -25,6 +25,8 @@ final class BlankNodePropertyMetadataFactory implements PropertyMetadataFactoryI
 {
     use ResourceClassInfoTrait;
 
+    public const RESOLVE_BLANK_NODE = 'resolve_blank_node';
+
     /**
      * @var array<string, true>
      */
@@ -44,6 +46,10 @@ final class BlankNodePropertyMetadataFactory implements PropertyMetadataFactoryI
     public function create(string $resourceClass, string $property, array $options = []): ApiProperty
     {
         $propertyMetadata = $this->decorated->create($resourceClass, $property, $options);
+
+        if (false === ($options[self::RESOLVE_BLANK_NODE] ?? true)) {
+            return $propertyMetadata;
+        }
 
         if (null !== $propertyMetadata->isReadableLink() && null !== $propertyMetadata->isWritableLink() && null !== $propertyMetadata->getGenId()) {
             return $propertyMetadata;
