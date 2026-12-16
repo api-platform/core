@@ -65,7 +65,7 @@ final class SortFilterMultiplePropertiesTest extends ApiTestCase
     public static function provideQueries(): iterable
     {
         yield 'name first' => ['order[name]=asc&order[size]=asc', ['a1', 'b1', 'b2']];
-        yield 'size first' => ['order[size]=desc&order[name]=desc', ['b2', 'b1', 'a1']];
+        yield 'size first' => ['order[size]=asc&order[name]=desc', ['b1', 'a1', 'b2']];
         yield 'size first, same directions' => ['order[size]=desc&order[name]=asc', ['b2', 'a1', 'b1']];
     }
 
@@ -89,7 +89,7 @@ final class SortFilterMultiplePropertiesTest extends ApiTestCase
     public static function provideGraphQlOrders(): iterable
     {
         yield 'name first' => ['[{name: "ASC"}, {size: "DESC"}]', ['a1', 'b2', 'b1']];
-        yield 'size first' => ['[{size: "DESC"}, {name: "ASC"}]', ['b2', 'a1', 'b1']];
+        yield 'size first' => ['[{size: "ASC"}, {name: "DESC"}]', ['b1', 'a1', 'b2']];
         yield 'only size' => ['[{size: "ASC"}]', ['a1', 'b1', 'b2']];
     }
 }

@@ -15,6 +15,7 @@ namespace ApiPlatform\Doctrine\Odm\Filter;
 
 use ApiPlatform\Doctrine\Common\Filter\OpenApiFilterTrait;
 use ApiPlatform\Doctrine\Common\Filter\OrderFilterInterface;
+use ApiPlatform\Doctrine\Common\Filter\SortFilterTrait;
 use ApiPlatform\Doctrine\Odm\NestedPropertyHelperTrait;
 use ApiPlatform\Metadata\BackwardCompatibleFilterDescriptionTrait;
 use ApiPlatform\Metadata\Exception\InvalidArgumentException;
@@ -43,6 +44,7 @@ final class SortFilter implements FilterInterface, JsonSchemaFilterInterface, Op
     use OpenApiFilterTrait {
         getOpenApiParameters as private getOpenApiFilterParameters;
     }
+    use SortFilterTrait;
 
     public function __construct(
         private readonly ?string $nullsComparison = null,
@@ -56,13 +58,17 @@ final class SortFilter implements FilterInterface, JsonSchemaFilterInterface, Op
             return;
         }
 
-        $value = $parameter->getValue(null);
-        if (!\is_string($value)) {
-            return;
+        foreach ($this->getSortParameters($parameter, $operation, $context) as $sortParameter) {
+            $this->addSort($aggregationBuilder, $sortParameter, $context);
         }
+    }
 
-        $direction = strtoupper($value);
-        if (!\in_array($direction, ['ASC', 'DESC'], true)) {
+    /**
+     * @param array<string, mixed> $context
+     */
+    private function addSort(Builder $aggregationBuilder, Parameter $parameter, array &$context): void
+    {
+        if (null === $direction = $this->getSortDirection($parameter)) {
             return;
         }
 

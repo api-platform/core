@@ -17,8 +17,6 @@ use ApiPlatform\Metadata\CollectionOperationInterface;
 use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Parameter;
-use ApiPlatform\Metadata\Parameters;
-use ApiPlatform\Metadata\SortFilterInterface;
 use ApiPlatform\State\Exception\ParameterNotSupportedException;
 use ApiPlatform\State\Exception\ProviderNotFoundException;
 use ApiPlatform\State\Pagination\PaginationOptions;
@@ -107,7 +105,7 @@ final class ParameterProvider implements ProviderInterface, StopwatchAwareInterf
         }
 
         if ($parameters) {
-            $operation = $operation->withParameters($this->orderSortParameters($parameters, $request, $context));
+            $operation = $operation->withParameters($parameters);
         }
 
         if ($operation instanceof HttpOperation) {
@@ -119,56 +117,6 @@ final class ParameterProvider implements ProviderInterface, StopwatchAwareInterf
         $this->stopwatch?->stop('api_platform.provider.parameter');
 
         return $this->decorated?->provide($operation, $uriVariables, $context);
-    }
-
-    /**
-     * @param array<string, mixed> $context
-     */
-    private function orderSortParameters(Parameters $parameters, ?Request $request, array $context): Parameters
-    {
-        $list = $positions = [];
-        foreach ($parameters as $parameterKey => $parameter) {
-            $index = \count($list);
-            $list[] = [$parameterKey, $parameter];
-
-            if (!is_a($parameter->getFilter() ?? '', SortFilterInterface::class, true) || !preg_match('/^([^\[\]]+)\[([^\[\]]+)\]$/', (string) $parameter->getKey(), $matches)) {
-                continue;
-            }
-
-            $value = $this->getParameterValues($parameter, $request, $context)[$matches[1]] ?? null;
-            if (!\is_array($value)) {
-                continue;
-            }
-
-            if (array_is_list($value)) {
-                $properties = [];
-                foreach ($value as $item) {
-                    foreach ((array) $item as $property => $_) {
-                        $properties[] = $property;
-                    }
-                }
-            } else {
-                $properties = array_keys($value);
-            }
-
-            if (false !== $position = array_search($matches[2], $properties, true)) {
-                $positions[$matches[1]][$index] = $position;
-            }
-        }
-
-        $newIndexes = [];
-        foreach ($positions as $positionByIndex) {
-            $indexes = array_keys($positionByIndex);
-            asort($positionByIndex);
-            $newIndexes += array_combine($indexes, array_keys($positionByIndex));
-        }
-
-        $orderedParameters = new Parameters();
-        foreach ($list as $index => $_) {
-            $orderedParameters->add(...$list[$newIndexes[$index] ?? $index]);
-        }
-
-        return $orderedParameters;
     }
 
     /**
