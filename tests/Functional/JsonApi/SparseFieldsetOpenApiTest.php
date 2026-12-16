@@ -37,14 +37,14 @@ final class SparseFieldsetOpenApiTest extends ApiTestCase
         $this->assertResponseIsSuccessful();
         $json = $response->toArray();
 
-        $parameters = $json['paths']['/sparse_fieldset_name_converted/{id}']['get']['parameters'];
-        $fieldsParameters = array_values(array_filter(
-            $parameters,
-            static fn (array $parameter): bool => str_starts_with($parameter['name'], 'fields')
-        ));
-
-        $this->assertCount(1, $fieldsParameters);
-        $fieldsParameter = $fieldsParameters[0];
+        $fieldsParameter = null;
+        foreach ($json['paths']['/sparse_fieldset_name_converted/{id}']['get']['parameters'] as $parameter) {
+            if (str_starts_with($parameter['name'], 'fields')) {
+                $this->assertNull($fieldsParameter);
+                $fieldsParameter = $parameter;
+            }
+        }
+        $this->assertNotNull($fieldsParameter);
 
         $this->assertSame('fields', $fieldsParameter['name']);
         $this->assertSame('query', $fieldsParameter['in']);
