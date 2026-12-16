@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace ApiPlatform\Laravel\JsonApi\State;
 
 use ApiPlatform\Metadata\Operation;
+use ApiPlatform\State\Pagination\PaginationOptions;
 use ApiPlatform\State\ProviderInterface;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
@@ -25,7 +26,7 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
  */
 final class JsonApiProvider implements ProviderInterface
 {
-    public function __construct(private readonly ProviderInterface $decorated)
+    public function __construct(private readonly ProviderInterface $decorated, private readonly ?PaginationOptions $paginationOptions = null)
     {
     }
 
@@ -45,6 +46,21 @@ final class JsonApiProvider implements ProviderInterface
             \is_array($pageParameter)
         ) {
             $filters = array_merge($pageParameter, $filters);
+
+            $paginationParameters = ['itemsPerPage', 'pagination', 'partial'];
+            if ($this->paginationOptions) {
+                $paginationParameters = [
+                    $this->paginationOptions->getItemsPerPageParameterName(),
+                    $this->paginationOptions->getPaginationClientEnabledParameterName(),
+                    $this->paginationOptions->getPartialPaginationParameterName(),
+                ];
+            }
+
+            foreach ($paginationParameters as $paginationParameter) {
+                if (isset($queryParameters[$paginationParameter]) && !\is_array($queryParameters[$paginationParameter]) && !isset($filters[$paginationParameter])) {
+                    $filters[$paginationParameter] = $queryParameters[$paginationParameter];
+                }
+            }
         }
 
         if (isset($pageParameter['offset'])) {

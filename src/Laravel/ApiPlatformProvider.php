@@ -498,7 +498,7 @@ class ApiPlatformProvider extends ServiceProvider
 
         if (class_exists(JsonApiProvider::class)) {
             $this->app->extend(DeserializeProvider::class, static function (ProviderInterface $inner, Application $app) {
-                return new JsonApiProvider($inner);
+                return new JsonApiProvider($inner, $app->make(PaginationOptions::class));
             });
         }
 
