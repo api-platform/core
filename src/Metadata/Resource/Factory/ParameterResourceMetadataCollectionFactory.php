@@ -25,6 +25,7 @@ use ApiPlatform\Metadata\Parameter;
 use ApiPlatform\Metadata\ParameterProviderFilterInterface;
 use ApiPlatform\Metadata\Parameters;
 use ApiPlatform\Metadata\PropertiesAwareInterface;
+use ApiPlatform\Metadata\Property\Factory\BlankNodePropertyMetadataFactory;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Query;
@@ -152,7 +153,7 @@ final class ParameterResourceMetadataCollectionFactory implements ResourceMetada
                     $isLastPart = ($i === \count($parts) - 1);
 
                     try {
-                        $propertyMetadata = $this->propertyMetadataFactory->create($currentClass, $part);
+                        $propertyMetadata = $this->propertyMetadataFactory->create($currentClass, $part, [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false]);
                     } catch (\Exception $e) {
                         $traversalSuccessful = false;
                         break;
@@ -212,7 +213,7 @@ final class ParameterResourceMetadataCollectionFactory implements ResourceMetada
                 continue;
             }
 
-            $propertyMetadata = $this->propertyMetadataFactory->create($filterClass, $property);
+            $propertyMetadata = $this->propertyMetadataFactory->create($filterClass, $property, [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false]);
             if ($propertyMetadata->isReadable()) {
                 $propertyNames[] = $property;
                 $properties[$property] = $propertyMetadata;

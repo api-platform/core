@@ -27,6 +27,7 @@ use ApiPlatform\Metadata\ParameterProviderFilterInterface;
 use ApiPlatform\Metadata\Parameters;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\Property\Factory\BlankNodePropertyMetadataFactory;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Property\PropertyNameCollection;
@@ -261,7 +262,7 @@ class ParameterResourceMetadataCollectionFactoryTest extends TestCase
 
         $propertyMetadata = $this->createStub(PropertyMetadataFactoryInterface::class);
         $propertyMetadata->method('create')->willReturnMap([
-            [WithLimitedPropertyParameter::class, 'name', [], new ApiProperty(readable: true)],
+            [WithLimitedPropertyParameter::class, 'name', [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false], new ApiProperty(readable: true)],
         ]);
 
         $filterLocator = $this->createStub(ContainerInterface::class);

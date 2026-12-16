@@ -16,6 +16,7 @@ namespace ApiPlatform\Metadata\Tests\Resource\Factory;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\Link;
+use ApiPlatform\Metadata\Property\Factory\BlankNodePropertyMetadataFactory;
 use ApiPlatform\Metadata\Property\Factory\PropertyInfoPropertyNameCollectionFactory;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
@@ -45,11 +46,11 @@ final class LinkFactoryTest extends TestCase
         $propertyNameCollectionFactoryProphecy = $this->prophesize(PropertyNameCollectionFactoryInterface::class);
         $propertyNameCollectionFactoryProphecy->create(Argument::cetera())->willReturn(new PropertyNameCollection($propertyNames));
         $propertyMetadataFactoryProphecy = $this->prophesize(PropertyMetadataFactoryInterface::class);
-        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'id')->willReturn(null === $idAsIdentifier ? new ApiProperty() : new ApiProperty(identifier: $idAsIdentifier));
-        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'name')->willReturn((new ApiProperty())->withIdentifier(true));
-        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'slug')->willReturn(new ApiProperty());
-        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'composite1')->willReturn((new ApiProperty())->withIdentifier(true));
-        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'composite2')->willReturn((new ApiProperty())->withIdentifier(true));
+        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'id', [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false])->willReturn(null === $idAsIdentifier ? new ApiProperty() : new ApiProperty(identifier: $idAsIdentifier));
+        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'name', [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false])->willReturn((new ApiProperty())->withIdentifier(true));
+        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'slug', [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false])->willReturn(new ApiProperty());
+        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'composite1', [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false])->willReturn((new ApiProperty())->withIdentifier(true));
+        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'composite2', [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false])->willReturn((new ApiProperty())->withIdentifier(true));
         $resourceClassResolverProphecy = $this->prophesize(ResourceClassResolverInterface::class);
         $linkFactory = new LinkFactory($propertyNameCollectionFactoryProphecy->reveal(), $propertyMetadataFactoryProphecy->reveal(), $resourceClassResolverProphecy->reveal());
 
@@ -100,7 +101,7 @@ final class LinkFactoryTest extends TestCase
     {
         $propertyNameCollectionFactory = new PropertyInfoPropertyNameCollectionFactory(new PropertyInfoExtractor([new ReflectionExtractor()]));
         $propertyMetadataFactoryProphecy = $this->prophesize(PropertyMetadataFactoryInterface::class);
-        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'dummy')->willReturn((new ApiProperty())->withNativeType($nativeType));
+        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'dummy', [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false])->willReturn((new ApiProperty())->withNativeType($nativeType));
         $resourceClassResolverProphecy = $this->prophesize(ResourceClassResolverInterface::class);
         $linkFactory = new LinkFactory($propertyNameCollectionFactory, $propertyMetadataFactoryProphecy->reveal(), $resourceClassResolverProphecy->reveal());
 
@@ -131,9 +132,9 @@ final class LinkFactoryTest extends TestCase
         $propertyNameCollectionFactoryProphecy = $this->prophesize(PropertyNameCollectionFactoryInterface::class);
         $propertyNameCollectionFactoryProphecy->create(Argument::cetera())->willReturn(new PropertyNameCollection(['slug', 'composite1', 'composite2']));
         $propertyMetadataFactoryProphecy = $this->prophesize(PropertyMetadataFactoryInterface::class);
-        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'slug')->willReturn(new ApiProperty());
-        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'composite1')->willReturn((new ApiProperty())->withIdentifier(true));
-        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'composite2')->willReturn((new ApiProperty())->withIdentifier(true));
+        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'slug', [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false])->willReturn(new ApiProperty());
+        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'composite1', [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false])->willReturn((new ApiProperty())->withIdentifier(true));
+        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'composite2', [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false])->willReturn((new ApiProperty())->withIdentifier(true));
         $resourceClassResolverProphecy = $this->prophesize(ResourceClassResolverInterface::class);
         $linkFactory = new LinkFactory($propertyNameCollectionFactoryProphecy->reveal(), $propertyMetadataFactoryProphecy->reveal(), $resourceClassResolverProphecy->reveal());
 
@@ -147,7 +148,7 @@ final class LinkFactoryTest extends TestCase
     {
         $propertyNameCollectionFactory = new PropertyInfoPropertyNameCollectionFactory(new PropertyInfoExtractor([new ReflectionExtractor()]));
         $propertyMetadataFactory = $this->createStub(PropertyMetadataFactoryInterface::class);
-        $propertyMetadataFactory->method('create')->willReturnMap([[ScopedLinkResource::class, 'dummy', (new ApiProperty())->withNativeType(Type::object(Dummy::class))]]);
+        $propertyMetadataFactory->method('create')->willReturnMap([[ScopedLinkResource::class, 'dummy', [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false], (new ApiProperty())->withNativeType(Type::object(Dummy::class))]]);
         $resourceClassResolver = $this->createStub(ResourceClassResolverInterface::class);
         $linkFactory = new LinkFactory($propertyNameCollectionFactory, $propertyMetadataFactory, $resourceClassResolver);
 
@@ -188,7 +189,7 @@ final class LinkFactoryTest extends TestCase
 
         $property = 'test';
         $propertyMetadataFactoryProphecy = $this->prophesize(PropertyMetadataFactoryInterface::class);
-        $propertyMetadataFactoryProphecy->create(Dummy::class, 'test')->willReturn(new ApiProperty(nativeType: Type::object(RelatedDummy::class)));
+        $propertyMetadataFactoryProphecy->create(Dummy::class, 'test', [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false])->willReturn(new ApiProperty(nativeType: Type::object(RelatedDummy::class)));
 
         $resourceClassResolverProphecy = $this->prophesize(ResourceClassResolverInterface::class);
         $resourceClassResolverProphecy->isResourceClass(RelatedDummy::class)->willReturn(false);

@@ -16,6 +16,7 @@ namespace ApiPlatform\Metadata\Resource\Factory;
 use ApiPlatform\Metadata\Exception\RuntimeException;
 use ApiPlatform\Metadata\Link;
 use ApiPlatform\Metadata\Metadata;
+use ApiPlatform\Metadata\Property\Factory\BlankNodePropertyMetadataFactory;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
@@ -41,7 +42,7 @@ final class LinkFactory implements LinkFactoryInterface, PropertyLinkFactoryInte
      */
     public function createLinkFromProperty(Metadata $operation, string $property): Link
     {
-        $metadata = $this->propertyMetadataFactory->create($resourceClass = $operation->getClass(), $property);
+        $metadata = $this->propertyMetadataFactory->create($resourceClass = $operation->getClass(), $property, [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false]);
         $relationClass = $this->getPropertyClassType($metadata->getNativeType());
         if (!$relationClass) {
             throw new RuntimeException(\sprintf('We could not find a class matching the uriVariable "%s" on "%s".', $property, $resourceClass));
@@ -84,7 +85,7 @@ final class LinkFactory implements LinkFactoryInterface, PropertyLinkFactoryInte
     {
         $links = [];
         foreach ($this->propertyNameCollectionFactory->create($resourceClass = $operation->getClass()) as $property) {
-            $metadata = $this->propertyMetadataFactory->create($resourceClass, $property);
+            $metadata = $this->propertyMetadataFactory->create($resourceClass, $property, [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false]);
 
             if (!($relationClass = $this->getPropertyClassType($metadata->getNativeType())) || !$this->resourceClassResolver->isResourceClass($relationClass)) {
                 continue;
@@ -110,7 +111,7 @@ final class LinkFactory implements LinkFactoryInterface, PropertyLinkFactoryInte
                 $reflectionProperty = $reflectionClass->getProperty($property);
 
                 foreach ($reflectionProperty->getAttributes(Link::class, \ReflectionAttribute::IS_INSTANCEOF) as $attributeLink) {
-                    $metadata = $this->propertyMetadataFactory->create($resourceClass, $property);
+                    $metadata = $this->propertyMetadataFactory->create($resourceClass, $property, [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false]);
 
                     $attributeLink = $attributeLink->newInstance()
                         ->withFromProperty($property);
@@ -158,7 +159,7 @@ final class LinkFactory implements LinkFactoryInterface, PropertyLinkFactoryInte
         $hasIdProperty = false;
         $identifiers = [];
         foreach ($this->propertyNameCollectionFactory->create($resourceClass) as $property) {
-            $isIdentifier = $this->propertyMetadataFactory->create($resourceClass, $property)->isIdentifier();
+            $isIdentifier = $this->propertyMetadataFactory->create($resourceClass, $property, [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false])->isIdentifier();
 
             if (!$hasIdProperty && null === $isIdentifier) {
                 $hasIdProperty = 'id' === $property;
