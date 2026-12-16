@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace ApiPlatform\JsonApi\Filter;
 
 use ApiPlatform\JsonApi\Util\ResourceLinkageResolver;
+use ApiPlatform\Metadata\Exception\BadRequestException;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Parameter;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
@@ -54,15 +55,19 @@ final readonly class SparseFieldsetParameterProvider implements ParameterProvide
         $relationPropertiesByKey = null;
 
         foreach ($value as $resource => $fields) {
+            if (!\is_string($resource) || !\is_string($fields)) {
+                throw new BadRequestException(\sprintf('The "%s" query parameter must use the %1$s[TYPE]=comma-separated list format.', $parameter->getKey()));
+            }
+
             if (strtolower($resource) === $shortName) {
                 $p = &$properties;
                 $resourceAllowedProperties = $this->getReadableProperties((string) $operation->getClass());
             } else {
-                $resourceAllowedProperties = $this->getAllowedProperties((string) $resource);
+                $resourceAllowedProperties = $this->getAllowedProperties($resource);
 
                 // fields[TYPE] sends the JSON:API resource type; resolve it to the host property name the serializer whitelists.
                 $relationPropertiesByKey ??= $this->resolveRelationPropertiesByKey((string) $operation->getClass());
-                $propertyName = $relationPropertiesByKey[strtolower((string) $resource)] ?? $resource;
+                $propertyName = $relationPropertiesByKey[strtolower($resource)] ?? $resource;
 
                 $properties[$propertyName] = [];
                 $p = &$properties[$propertyName];
