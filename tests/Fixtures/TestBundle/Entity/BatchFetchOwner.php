@@ -57,6 +57,11 @@ class BatchFetchOwner
     #[Groups(['batch_fetch:read'])]
     public ?BatchFetchReviewer $reviewer = null;
 
+    #[ORM\ManyToOne(targetEntity: BatchFetchPerson::class, fetch: 'LAZY')]
+    #[ApiProperty(fetchMode: 'batch', readableLink: true)]
+    #[Groups(['batch_fetch:read'])]
+    public ?BatchFetchPerson $lead = null;
+
     public function __construct()
     {
         $this->items = new ArrayCollection();

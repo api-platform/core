@@ -194,6 +194,19 @@ final class EagerLoadingExtension implements QueryCollectionExtensionInterface, 
             $mapping = $classMetadata->associationMappings[$association];
 
             if ('batch' === $propertyMetadata->getFetchMode()) {
+                if ($classMetadata->isSingleValuedAssociation($association) && [] !== $entityManager->getClassMetadata($classMetadata->getAssociationTargetClass($association))->subClasses) {
+                    $existingJoin = QueryBuilderHelper::getExistingJoin($queryBuilder, $parentAlias, $association);
+                    if (null === $existingJoin) {
+                        $associationAlias = $queryNameGenerator->generateJoinAlias($association);
+                        $queryBuilder->leftJoin(\sprintf('%s.%s', $parentAlias, $association), $associationAlias);
+                        ++$joinCount;
+                    } else {
+                        $associationAlias = $existingJoin->getAlias();
+                    }
+
+                    yield [$resourceClass, $associationAlias, null];
+                }
+
                 continue;
             }
 

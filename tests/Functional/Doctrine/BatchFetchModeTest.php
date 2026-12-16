@@ -14,9 +14,11 @@ declare(strict_types=1);
 namespace ApiPlatform\Tests\Functional\Doctrine;
 
 use ApiPlatform\Test\ApiTestCase;
+use ApiPlatform\Tests\Fixtures\TestBundle\Entity\BatchFetchEmployee;
 use ApiPlatform\Tests\Fixtures\TestBundle\Entity\BatchFetchItem;
 use ApiPlatform\Tests\Fixtures\TestBundle\Entity\BatchFetchManager;
 use ApiPlatform\Tests\Fixtures\TestBundle\Entity\BatchFetchOwner;
+use ApiPlatform\Tests\Fixtures\TestBundle\Entity\BatchFetchPerson;
 use ApiPlatform\Tests\Fixtures\TestBundle\Entity\BatchFetchReviewer;
 use ApiPlatform\Tests\RecreateSchemaTrait;
 use ApiPlatform\Tests\SetupClassResourcesTrait;
@@ -45,7 +47,7 @@ final class BatchFetchModeTest extends ApiTestCase
             $this->markTestSkipped('Batch fetch mode is ORM only.');
         }
 
-        $this->recreateSchema([BatchFetchOwner::class, BatchFetchItem::class, BatchFetchManager::class, BatchFetchReviewer::class]);
+        $this->recreateSchema([BatchFetchOwner::class, BatchFetchItem::class, BatchFetchManager::class, BatchFetchReviewer::class, BatchFetchPerson::class, BatchFetchEmployee::class]);
         $this->createOwners();
     }
 
@@ -87,6 +89,24 @@ final class BatchFetchModeTest extends ApiTestCase
         $this->assertSame(0, $this->countQueries($debugDataHolder, 'BatchFetchReviewer'));
     }
 
+    public function testBatchFetchJoinsToOneRelationsToJoinedInheritance(): void
+    {
+        $client = self::createClient();
+        $debugDataHolder = static::getContainer()->get('doctrine.debug_data_holder');
+        $this->assertInstanceOf(DebugDataHolder::class, $debugDataHolder);
+        $debugDataHolder->reset();
+
+        $response = $client->request('GET', '/batch_fetch_owners', ['headers' => ['Accept' => 'application/ld+json']]);
+
+        $this->assertResponseIsSuccessful();
+        foreach ($response->toArray()['hydra:member'] as $member) {
+            $this->assertStringStartsWith('lead-', $member['lead']['name']);
+            $this->assertStringStartsWith('employee-', $member['items'][0]['person']['name']);
+            $this->assertStringStartsWith('badge-', $member['items'][0]['person']['badge']);
+        }
+        $this->assertSame(3, $this->countQueries($debugDataHolder, 'BatchFetchPerson'));
+    }
+
     public function testBatchFetchKeepsCollectionsCompleteWithFilter(): void
     {
         $response = self::createClient()->request('GET', '/batch_fetch_owners?items.name=a', ['headers' => ['Accept' => 'application/ld+json']]);
@@ -123,12 +143,24 @@ final class BatchFetchModeTest extends ApiTestCase
             $reviewer = new BatchFetchReviewer();
             $entityManager->persist($reviewer);
 
+            $lead = new BatchFetchEmployee();
+            $lead->name = 'lead-'.$i;
+            $lead->badge = 'badge-lead-'.$i;
+            $entityManager->persist($lead);
+
             $owner = new BatchFetchOwner();
+            $owner->lead = $lead;
             $owner->manager = $manager;
             $owner->reviewer = $reviewer;
             $entityManager->persist($owner);
             foreach (['b', 'a'] as $name) {
+                $employee = new BatchFetchEmployee();
+                $employee->name = \sprintf('employee-%d-%s', $i, $name);
+                $employee->badge = \sprintf('badge-%d-%s', $i, $name);
+                $entityManager->persist($employee);
+
                 $item = new BatchFetchItem();
+                $item->person = $employee;
                 $item->name = $name;
                 $item->owner = $owner;
                 $entityManager->persist($item);
