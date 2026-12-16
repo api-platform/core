@@ -13,12 +13,12 @@ declare(strict_types=1);
 
 namespace ApiPlatform\JsonApi\Filter;
 
+use ApiPlatform\Metadata\HeaderParameterInterface;
 use ApiPlatform\Metadata\JsonSchemaFilterInterface;
 use ApiPlatform\Metadata\OpenApiParameterFilterInterface;
 use ApiPlatform\Metadata\Parameter as MetadataParameter;
 use ApiPlatform\Metadata\ParameterProviderFilterInterface;
 use ApiPlatform\Metadata\PropertiesAwareInterface;
-use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\OpenApi\Model\Parameter;
 
 final class SparseFieldset implements OpenApiParameterFilterInterface, JsonSchemaFilterInterface, ParameterProviderFilterInterface, PropertiesAwareInterface
@@ -26,8 +26,8 @@ final class SparseFieldset implements OpenApiParameterFilterInterface, JsonSchem
     public function getSchema(MetadataParameter $parameter): array
     {
         return [
-            'type' => 'array',
-            'items' => [
+            'type' => 'object',
+            'additionalProperties' => [
                 'type' => 'string',
             ],
         ];
@@ -35,13 +35,19 @@ final class SparseFieldset implements OpenApiParameterFilterInterface, JsonSchem
 
     public function getOpenApiParameters(MetadataParameter $parameter): Parameter
     {
+        $k = $parameter->getKey() ?? '';
+        $in = $parameter instanceof HeaderParameterInterface ? 'header' : 'query';
+
         return new Parameter(
-            name: ($k = $parameter->getKey()).'[]',
-            in: $parameter instanceof QueryParameter ? 'query' : 'header',
-            description: 'Allows you to reduce the response to contain only the properties you need. If your desired property is nested, you can address it using nested arrays. Example: '.\sprintf(
-                '%1$s[]={propertyName}&%1$s[]={anotherPropertyName}',
+            name: $k,
+            in: $in,
+            description: $parameter->getDescription() ?? 'Allows you to reduce the response to contain only the properties you need, grouped by resource type as a comma-separated list of field names. Example: '.\sprintf(
+                '%1$s[{resourceType}]={propertyName},{anotherPropertyName}',
                 $k
-            )
+            ),
+            required: $parameter->getRequired() ?? false,
+            style: 'query' === $in ? 'deepObject' : null,
+            explode: 'query' === $in ? true : null,
         );
     }
 
