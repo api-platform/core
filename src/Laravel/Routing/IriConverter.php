@@ -58,6 +58,7 @@ class IriConverter implements IriConverterInterface, UriVariablesFromIriInterfac
      * @var array<string, Operation>
      */
     private array $localIdentifiersExtractorOperationCache = [];
+    private array $localSkolemCache = [];
 
     /**
      * @param ProviderInterface<object> $provider
@@ -174,6 +175,10 @@ class IriConverter implements IriConverterInterface, UriVariablesFromIriInterfac
             return $this->generateRoute($resource, $referenceType, $this->localOperationCache[$localOperationCacheKey], $context, $this->localIdentifiersExtractorOperationCache[$localOperationCacheKey] ?? null);
         }
 
+        if (isset($this->localSkolemCache[$localOperationCacheKey])) {
+            return $this->generateSkolemIri($resource, $referenceType, $operation, $context, $resourceClass);
+        }
+
         if (!$this->resourceClassResolver->isResourceClass($resourceClass)) {
             return $this->generateSkolemIri($resource, $referenceType, $operation, $context, $resourceClass);
         }
@@ -226,6 +231,8 @@ class IriConverter implements IriConverterInterface, UriVariablesFromIriInterfac
         }
 
         if (!$operation->getName() || ($operation instanceof HttpOperation && $operation->getUriTemplate() && str_starts_with($operation->getUriTemplate(), SkolemIriConverter::SKOLEM_URI_TEMPLATE))) {
+            $this->localSkolemCache[$localOperationCacheKey] = true;
+
             return $this->generateSkolemIri($resource, $referenceType, $operation, $context, $resourceClass);
         }
 

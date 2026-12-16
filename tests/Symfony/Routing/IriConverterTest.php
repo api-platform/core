@@ -20,6 +20,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\IdentifiersExtractorInterface;
+use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Link;
 use ApiPlatform\Metadata\NotExposed;
 use ApiPlatform\Metadata\Operation\Factory\OperationMetadataFactoryInterface;
@@ -289,6 +290,38 @@ class IriConverterTest extends TestCase
 
         $iriConverter = $this->getIriConverter(null, $routerProphecy, null, $resourceMetadataCollectionFactoryProphecy, null, $skolemIriConverter);
         $this->assertEquals($route, $iriConverter->getIriFromResource(Dummy::class, UrlGeneratorInterface::ABS_PATH, $operation));
+    }
+
+    public function testSkolemDecisionIsMemoized(): void
+    {
+        $operation = (new NotExposed())->withUriTemplate('/.well-known/genid/{id}')->withName('_api_/.well-known/genid/{id}');
+
+        $resourceMetadataCollectionFactory = $this->createMock(ResourceMetadataCollectionFactoryInterface::class);
+        $resourceMetadataCollectionFactory->expects($this->once())
+            ->method('create')
+            ->with(Dummy::class)
+            ->willReturn(new ResourceMetadataCollection(Dummy::class, [
+                (new ApiResource())->withOperations(new Operations(['_api_/.well-known/genid/{id}' => $operation])),
+            ]));
+
+        $decorated = $this->createMock(IriConverterInterface::class);
+        $decorated->expects($this->exactly(2))->method('getIriFromResource')->willReturn('/.well-known/genid/1');
+
+        $resourceClassResolver = $this->createStub(ResourceClassResolverInterface::class);
+        $resourceClassResolver->method('isResourceClass')->willReturn(true);
+        $resourceClassResolver->method('getResourceClass')->willReturnCallback(static fn (object $object): string => $object::class);
+
+        $iriConverter = new IriConverter(
+            $this->createStub(ProviderInterface::class),
+            $this->createStub(RouterInterface::class),
+            $this->createStub(IdentifiersExtractorInterface::class),
+            $resourceClassResolver,
+            $resourceMetadataCollectionFactory,
+            decorated: $decorated,
+        );
+
+        $this->assertSame('/.well-known/genid/1', $iriConverter->getIriFromResource(new Dummy()));
+        $this->assertSame('/.well-known/genid/1', $iriConverter->getIriFromResource(new Dummy()));
     }
 
     public function testGetIriFromResourceClassWithIdentifiers(): void
