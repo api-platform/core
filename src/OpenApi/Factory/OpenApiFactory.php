@@ -380,7 +380,7 @@ final class OpenApiFactory implements OpenApiFactoryInterface
                     $defaultParameters[] = new Parameter($key, $in, $parameterDescription, $parameterRequired, false, null, $parameterSchema);
                 }
                 if ($canSplitToArray && false !== $castToArray) {
-                    $defaultParameters[] = new Parameter($key.'[]', $in, $parameterDescription, $parameterRequired, false, null, $parameterSchema, 'deepObject', true);
+                    $defaultParameters[] = new Parameter($key.'[]', $in, $parameterDescription, $parameterRequired, false, null, $parameterSchema, 'form', true);
                 }
 
                 foreach ($defaultParameters as $defaultParameter) {

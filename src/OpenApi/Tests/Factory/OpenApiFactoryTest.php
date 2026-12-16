@@ -978,7 +978,7 @@ class OpenApiFactoryTest extends TestCase
                 new Parameter('toto', 'query', '', true, false, null, [
                     'type' => 'array',
                     'items' => ['type' => 'string'],
-                ], 'deepObject', true),
+                ], 'form', true),
                 new Parameter('order[name]', 'query', '', false, false, null, [
                     'type' => 'string',
                     'enum' => ['asc', 'desc'],
@@ -1740,7 +1740,7 @@ class OpenApiFactoryTest extends TestCase
                 ->withUriTemplate('/link-parameter-guard')
                 ->withParameters(['foobar' => new QueryParameter(key: 'foobar', schema: $arraySchema, openApi: [
                     new Parameter(name: 'foobar', in: 'query', schema: $arraySchema),
-                    new Parameter(name: 'foobar[]', in: 'query', style: 'deepObject', explode: true, schema: $arraySchema),
+                    new Parameter(name: 'foobar[]', in: 'query', style: 'form', explode: true, schema: $arraySchema),
                 ])]),
         ]))->withClass(Dummy::class)]);
 
@@ -1783,7 +1783,7 @@ class OpenApiFactoryTest extends TestCase
         $this->assertCount(1, $castTrueParameters);
         $this->assertSame('ids[]', $castTrueParameters[0]->getName());
         $this->assertTrue($castTrueParameters[0]->canExplode());
-        $this->assertSame('deepObject', $castTrueParameters[0]->getStyle());
+        $this->assertSame('form', $castTrueParameters[0]->getStyle());
         $this->assertSame($arraySchema, $castTrueParameters[0]->getSchema());
 
         $castFalseParameters = $openApi->getPaths()->getPath('/cast-false')->getGet()->getParameters();
@@ -1796,7 +1796,7 @@ class OpenApiFactoryTest extends TestCase
         $this->assertSame('ids', $this->getParameterByName($castNullParameters, 'ids')->getName());
         $this->assertSame('ids[]', $this->getParameterByName($castNullParameters, 'ids[]')->getName());
         $this->assertTrue($this->getParameterByName($castNullParameters, 'ids[]')->canExplode());
-        $this->assertSame('deepObject', $this->getParameterByName($castNullParameters, 'ids[]')->getStyle());
+        $this->assertSame('form', $this->getParameterByName($castNullParameters, 'ids[]')->getStyle());
 
         $scalarQueryParameters = $openApi->getPaths()->getPath('/scalar-query')->getGet()->getParameters();
         $this->assertCount(1, $scalarQueryParameters);

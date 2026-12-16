@@ -223,7 +223,7 @@ class AbstractUuidFilter implements FilterInterface, ManagerRegistryAwareInterfa
                 name: $parameter->getKey().'[]',
                 in: $in,
                 schema: $arraySchema,
-                style: 'deepObject',
+                style: 'form',
                 explode: true,
             );
         }
@@ -247,7 +247,7 @@ class AbstractUuidFilter implements FilterInterface, ManagerRegistryAwareInterfa
                 name: $parameter->getKey().'[]',
                 in: $in,
                 schema: $arraySchema,
-                style: 'deepObject',
+                style: 'form',
                 explode: true,
             ),
         ];

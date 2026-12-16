@@ -857,7 +857,7 @@ class OpenApiTest extends ApiTestCase
         $this->assertFalse($qnameParameterGetCollection['deprecated']);
         $this->assertSame('array', $qnameParameterGetCollection['schema']['type']);
         $this->assertSame('string', $qnameParameterGetCollection['schema']['items']['type']);
-        $this->assertSame('deepObject', $qnameParameterGetCollection['style']);
+        $this->assertSame('form', $qnameParameterGetCollection['style']);
         $this->assertTrue($qnameParameterGetCollection['explode']);
     }
 
