@@ -169,7 +169,7 @@ final class IriConverter implements IriConverterInterface
             $operation = (new Get())->withClass($resourceClass);
         }
 
-        if ($operation instanceof HttpOperation && 301 === $operation->getStatus()) {
+        if ($operation instanceof HttpOperation && 300 <= $operation->getStatus() && $operation->getStatus() < 400) {
             $operation = ($operation instanceof CollectionOperationInterface ? new GetCollection() : new Get())->withClass($operation->getClass());
             unset($context['uri_variables']);
         }
