@@ -41,6 +41,7 @@ class JsonApiFlatPaginationTest extends TestCase
                 'route_prefix' => '/api',
                 'pagination_client_items_per_page' => true,
             ]);
+            $config->set('api-platform.pagination.items_per_page_parameter_name', 'limit');
             $config->set('app.debug', true);
         });
     }
@@ -49,10 +50,10 @@ class JsonApiFlatPaginationTest extends TestCase
     {
         BookFactory::new()->has(AuthorFactory::new())->count(10)->create();
 
-        $response = $this->get('/api/books?page=2&itemsPerPage=2', ['accept' => ['application/vnd.api+json']]);
+        $response = $this->get('/api/books?page=2&limit=2', ['accept' => ['application/vnd.api+json']]);
         $response->assertStatus(200);
         $next = $response->json('links.next');
-        $this->assertSame('/api/books?itemsPerPage=2&page%5Bpage%5D=3', $next);
+        $this->assertSame('/api/books?limit=2&page%5Bpage%5D=3', $next);
 
         $response = $this->get($next, ['accept' => ['application/vnd.api+json']]);
         $response->assertStatus(200);
