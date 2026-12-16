@@ -97,14 +97,14 @@ final class ItemProvider implements ProviderInterface
 
             if ($extension instanceof QueryResultItemExtensionInterface && $extension->supportsResult($entityClass, $operation, $context)) {
                 $result = $extension->getResult($queryBuilder, $entityClass, $operation, $context);
-                $this->batchRelationLoader?->load($result, $operation);
+                $this->batchRelationLoader?->load($result, $operation, $entityClass);
 
                 return $result;
             }
         }
 
         $result = $queryBuilder->getQuery()->getOneOrNullResult();
-        $this->batchRelationLoader?->load($result, $operation);
+        $this->batchRelationLoader?->load($result, $operation, $entityClass);
 
         return $result;
     }

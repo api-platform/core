@@ -45,14 +45,9 @@ final class BatchRelationLoader
     ) {
     }
 
-    public function load(mixed $result, Operation $operation): void
+    public function load(mixed $result, Operation $operation, string $entityClass): void
     {
         if ($operation instanceof DeleteOperationInterface || false === $operation->canSerialize()) {
-            return;
-        }
-
-        $objects = $this->collectObjects($result);
-        if ([] === $objects) {
             return;
         }
 
@@ -60,6 +55,16 @@ final class BatchRelationLoader
         $options = null === $groups ? [] : ['serializer_groups' => (array) $groups, 'normalization_groups' => (array) $groups];
 
         $optionsKey = json_encode($options, \JSON_THROW_ON_ERROR);
+
+        $em = $this->getEntityManager($entityClass);
+        if (null === $em || [] === $this->getBatchRelations($em->getClassMetadata($entityClass), $options, $optionsKey)) {
+            return;
+        }
+
+        $objects = $this->collectObjects($result);
+        if ([] === $objects) {
+            return;
+        }
 
         $visited = [];
         for ($depth = 0; $depth < self::MAX_DEPTH && [] !== $objects; ++$depth) {

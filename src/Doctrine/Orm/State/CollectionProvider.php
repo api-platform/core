@@ -89,14 +89,14 @@ final class CollectionProvider implements ProviderInterface
 
             if ($extension instanceof QueryResultCollectionExtensionInterface && $extension->supportsResult($entityClass, $operation, $context)) {
                 $result = $extension->getResult($queryBuilder, $entityClass, $operation, $context);
-                $this->batchRelationLoader?->load($result, $operation);
+                $this->batchRelationLoader?->load($result, $operation, $entityClass);
 
                 return $result;
             }
         }
 
         $result = $queryBuilder->getQuery()->getResult();
-        $this->batchRelationLoader?->load($result, $operation);
+        $this->batchRelationLoader?->load($result, $operation, $entityClass);
 
         return $result;
     }
