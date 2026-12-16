@@ -17,9 +17,7 @@ use ApiPlatform\Metadata\Parameter;
 use ApiPlatform\OpenApi\Model\Parameter as OpenApiParameter;
 use ApiPlatform\State\Parameter\ValueCaster;
 use Symfony\Component\TypeInfo\Type\BackedEnumType;
-use Symfony\Component\TypeInfo\Type\BuiltinType;
 use Symfony\Component\TypeInfo\Type\CollectionType;
-use Symfony\Component\TypeInfo\Type\NullableType;
 use Symfony\Component\TypeInfo\Type\UnionType;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints\All;
@@ -150,19 +148,20 @@ trait ParameterValidationConstraints
         }
 
         if (isset($schema['type']) && $parameter->getCastToNativeType() && !$castsToEnum) {
-            $assertion = match ($schema['type']) {
-                'boolean', 'integer' => new Type(type: $schema['type']),
-                'number' => new Type(type: 'float'),
+            $type = match ($schema['type']) {
+                'boolean', 'integer' => $schema['type'],
+                'number' => 'float',
                 default => null,
             };
 
-            if ($assertion) {
-                $assertions[] = $assertion;
+            if ($type) {
+                $typeOrBlank = [new Type(type: $type), new Blank()];
+                $assertions[] = new AtLeastOneOf(
+                    constraints: [...$typeOrBlank, new All([new AtLeastOneOf($typeOrBlank)])],
+                    message: \sprintf('This value should be of type %s.', $type),
+                    includeInternalMessages: false,
+                );
             }
-        }
-
-        if (!isset($schema['type']) && $assertion = self::getNativeTypeAssertion($parameter)) {
-            $assertions[] = $assertion;
         }
 
         if (isset($schema['type'], $schema['format']) && 'string' === $schema['type'] && 'uuid' === $schema['format']) {
@@ -197,36 +196,5 @@ trait ParameterValidationConstraints
         }
 
         return $assertions;
-    }
-
-    private static function getNativeTypeAssertion(Parameter $parameter): ?Constraint
-    {
-        $nativeType = $parameter->getNativeType();
-        if ($nativeType instanceof NullableType) {
-            $nativeType = $nativeType->getWrappedType();
-        }
-
-        if (!$parameter->getCastToNativeType() || !$nativeType instanceof BuiltinType) {
-            return null;
-        }
-
-        $type = match ($parameter->getCastFn()) {
-            [ValueCaster::class, 'toBool'] => 'boolean',
-            [ValueCaster::class, 'toInt'] => 'integer',
-            [ValueCaster::class, 'toFloat'] => 'float',
-            default => null,
-        };
-
-        if (null === $type) {
-            return null;
-        }
-
-        $assertions = [new Type(type: $type), new Blank()];
-
-        return new AtLeastOneOf(
-            constraints: [...$assertions, new All([new AtLeastOneOf($assertions)])],
-            message: \sprintf('This value should be of type %s.', $type),
-            includeInternalMessages: false,
-        );
     }
 }

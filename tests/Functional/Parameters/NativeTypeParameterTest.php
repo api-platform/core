@@ -66,6 +66,19 @@ final class NativeTypeParameterTest extends ApiTestCase
         $this->assertSame($values, $response->toArray()['hydra:member'][0]['values']);
     }
 
+    public function testOpenApiTypeIsTheNativeType(): void
+    {
+        $response = self::createClient()->request('GET', '/docs', [
+            'headers' => ['Accept' => 'application/vnd.openapi+json'],
+        ]);
+
+        $this->assertResponseIsSuccessful();
+        $parameters = array_column($response->toArray()['paths']['/native_type_parameters']['get']['parameters'], 'schema', 'name');
+        $this->assertSame(['type' => 'integer'], $parameters['quantity']);
+        $this->assertSame(['type' => 'number'], $parameters['ratio']);
+        $this->assertSame(['type' => 'boolean'], $parameters['active']);
+    }
+
     /**
      * @return iterable<array{string, array<string, mixed>}>
      */
@@ -73,7 +86,6 @@ final class NativeTypeParameterTest extends ApiTestCase
     {
         yield ['quantity=2&ratio=0.5&active=false', ['quantity' => 2, 'ratio' => 0.5, 'active' => false]];
         yield ['quantity[]=1&quantity[]=2', ['quantity' => [1, 2]]];
-        yield ['quantity=', ['quantity' => '']];
-        yield ['custom=abc', ['custom' => 'code-abc']];
+        yield ['quantity=&ratio=&active=', ['quantity' => '', 'ratio' => '', 'active' => '']];
     }
 }
