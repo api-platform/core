@@ -93,19 +93,31 @@ final class BatchRelationLoader
      */
     private function loadLevel(EntityManagerInterface $em, array $objects, array $options, string $groupsKey, array &$visited): array
     {
+        $uow = $em->getUnitOfWork();
         $next = [];
         $pending = [];
+        $proxies = [];
 
         foreach ($objects as $object) {
             $oid = spl_object_id($object);
-            if (isset($visited[$oid])) {
+            if (isset($visited[$oid]) || $uow->isUninitializedObject($object)) {
                 continue;
             }
             $visited[$oid] = true;
 
             $metadata = $em->getClassMetadata($object::class);
             foreach ($this->getRelations($metadata, $options, $groupsKey) as $field => $embedded) {
-                if (!$metadata->isCollectionValuedAssociation($field)) {
+                if ($metadata->isSingleValuedAssociation($field)) {
+                    $related = $embedded ? $metadata->getFieldValue($object, $field) : null;
+                    if (null === $related) {
+                        continue;
+                    }
+
+                    $next[] = $related;
+                    if ($uow->isUninitializedObject($related)) {
+                        $proxies[$em->getClassMetadata($metadata->getAssociationTargetClass($field))->rootEntityName][spl_object_id($related)] = $related;
+                    }
+
                     continue;
                 }
 
@@ -150,6 +162,18 @@ final class BatchRelationLoader
                         $next[] = $element;
                     }
                 }
+            }
+        }
+
+        foreach ($proxies as $rootClass => $objects) {
+            foreach ($this->chunk($em, $objects) as $chunk) {
+                $em->createQueryBuilder()
+                    ->select('o')
+                    ->from($rootClass, 'o')
+                    ->where('o IN (:objects)')
+                    ->setParameter('objects', $chunk)
+                    ->getQuery()
+                    ->getResult();
             }
         }
 
