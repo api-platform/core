@@ -101,6 +101,26 @@ API Platform 5.1 contains every change shipped in the v5.0.x releases, plus the 
 * [5cb08494e](https://github.com/api-platform/core/commit/5cb08494ed36b52c11646e4d4d61fa7b8b7421c1) fix(httpcache): purge once per request (#8869)
 * [9438ec1fd](https://github.com/api-platform/core/commit/9438ec1fd3fd90752f71efa8a2de54c95edb882f) fix(jsonld): use json-streamer PropertyValueTransformerInterface on symfony 8.1 (#8784)
 
+## v5.0.15
+
+### Bug fixes
+
+* [3f8186d5e](https://github.com/api-platform/core/commit/3f8186d5e6c28ee73bc460915ef16c6ada4290be) fix(mcp): report a refused tool call as an isError result (#9047)
+* [535b3be4d](https://github.com/api-platform/core/commit/535b3be4d072a7b780cf6a848003a7aeeda3465d) fix(jsonapi): reject malformed sparse fieldsets (#9019)
+* [6dd0ca4e2](https://github.com/api-platform/core/commit/6dd0ca4e2888775173a633a764b2b607204c9176) fix(laravel): type subclasses of to-many relations as collections (#9008)
+* [7b8afee70](https://github.com/api-platform/core/commit/7b8afee701dfdc3d2a9d5b00d91d60da9d4f1f00) fix(laravel): keep a flat itemsPerPage next to a bracketed JSON:API page (#9029)
+* [8f00fecbf](https://github.com/api-platform/core/commit/8f00fecbfced4e4d3111102eff98ef28a500400d) fix(jsonapi): throw a framework-agnostic 400 (#9020)
+* [9a20a22ad](https://github.com/api-platform/core/commit/9a20a22ad23638ceec09a919c97a7f22304f001e) fix(openapi): use form style for array query params (#9037)
+* [b517e9742](https://github.com/api-platform/core/commit/b517e97421d723e8f75f457f716a4747cfb51b98) fix(doctrine): apply the built-in filters declared with their class name (#9010)
+* [b61a4a885](https://github.com/api-platform/core/commit/b61a4a885e9001dcc88f6ea88ede65b989895560) fix(jsonapi): document SparseFieldset as deepObject OpenAPI parameter (#9032)
+* [c0c0d183a](https://github.com/api-platform/core/commit/c0c0d183a6dea6bc776b2a0118d2d293b8051a38) fix: redirect alternate resources to the canonical IRI on every 3xx status (#9033)
+
+### Dependencies
+
+* [5c92e998d](https://github.com/api-platform/core/commit/5c92e998dd6b3abd1dd39bd2da347e16faa2b8a8) chore: require the patched sibling packages (#8994)
+* [70c7387d0](https://github.com/api-platform/core/commit/70c7387d0b9f8f980401e356239bdb42bfb34623) chore: require the patched serializer in hal and json-api (#8995)
+* [6268a25f8](https://github.com/api-platform/core/commit/6268a25f8dbac2b1f964e7a4aeba1de2c48cf6be) chore: update swagger-ui, redoc and open-sans assets (#9013)
+
 ## v5.0.14
 
 ### Notes
