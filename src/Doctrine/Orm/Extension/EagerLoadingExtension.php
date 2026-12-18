@@ -199,6 +199,10 @@ final class EagerLoadingExtension implements QueryCollectionExtensionInterface, 
 
             $mapping = $classMetadata->associationMappings[$association];
 
+            if ('batch' === $propertyMetadata->getFetchMode()) {
+                continue;
+            }
+
             if (ClassMetadata::FETCH_EXTRA_LAZY === $mapping['fetch']) {
                 continue;
             }
