@@ -836,4 +836,20 @@ class ValidatorPropertyMetadataFactoryTest extends TestCase
         );
         $validatorPropertyMetadataFactory->create(DummyValidatedEntity::class, 'dummyGroup', ['validation_groups' => [DummyValidatedEntity::class, 'getValidationGroups']]);
     }
+
+    public function testCreateWithResourceNameThatIsNotAClass(): void
+    {
+        /** @var class-string $resourceClass */
+        $resourceClass = 'DynamicFaq'; // @phpstan-ignore varTag.nativeType
+
+        $decorated = $this->createMock(PropertyMetadataFactoryInterface::class);
+        $decorated->expects($this->once())->method('create')->with($resourceClass, 'answer', [])->willReturn((new ApiProperty())->withNativeType(Type::string()));
+
+        $validatorMetadataFactory = $this->createMock(MetadataFactoryInterface::class);
+        $validatorMetadataFactory->expects($this->never())->method('getMetadataFor');
+
+        $propertyMetadata = (new ValidatorPropertyMetadataFactory($validatorMetadataFactory, $decorated))->create($resourceClass, 'answer');
+
+        $this->assertFalse($propertyMetadata->isRequired());
+    }
 }
