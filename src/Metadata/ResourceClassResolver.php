@@ -57,7 +57,7 @@ final class ResourceClassResolver implements ResourceClassResolverInterface
             throw new InvalidArgumentException(\sprintf('Specified class "%s" is not a resource class.', $resourceClass));
         }
 
-        if ($strict && null !== $actualClass && !is_a($actualClass, $resourceClass, true)) {
+        if ($strict && null !== $actualClass && $actualClass !== $resourceClass && !is_a($actualClass, $resourceClass, true)) {
             throw new InvalidArgumentException(\sprintf('Object of type "%s" does not match "%s" resource class.', $actualClass, $resourceClass));
         }
 
@@ -71,7 +71,7 @@ final class ResourceClassResolver implements ResourceClassResolverInterface
 
         $resourceNameCollection = $this->resourceNameCollectionFactory->create();
         foreach ($resourceNameCollection as $resourceClassName) {
-            if (!is_a($targetClass, $resourceClassName, true) || ($targetClass !== $resourceClassName && $resourceNameCollection->isCollected($resourceClassName))) {
+            if ($targetClass !== $resourceClassName && (!is_a($targetClass, $resourceClassName, true) || $resourceNameCollection->isCollected($resourceClassName))) {
                 continue;
             }
 
@@ -100,7 +100,7 @@ final class ResourceClassResolver implements ResourceClassResolverInterface
 
         $resourceNameCollection = $this->resourceNameCollectionFactory->create();
         foreach ($resourceNameCollection as $resourceClass) {
-            if (is_a($type, $resourceClass, true) && ($type === $resourceClass || !$resourceNameCollection->isCollected($resourceClass))) {
+            if ($type === $resourceClass || (is_a($type, $resourceClass, true) && !$resourceNameCollection->isCollected($resourceClass))) {
                 return $this->localIsResourceClassCache[$type] = true;
             }
         }

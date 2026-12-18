@@ -81,7 +81,7 @@ trait LinksHandlerTrait
         $lookupProperty = $toProperty ?? $fromProperty;
         $lookupPropertyAlias = $lookupProperty ? "{$lookupProperty}_lkup" : null;
 
-        $manager = $this->managerRegistry->getManagerForClass($aggregationClass);
+        $manager = class_exists($aggregationClass) ? $this->managerRegistry->getManagerForClass($aggregationClass) : null;
         if (!$manager instanceof DocumentManager) {
             $aggregationClass = $this->getLinkFromClass($link, $operation);
             $manager = $this->managerRegistry->getManagerForClass($aggregationClass);
