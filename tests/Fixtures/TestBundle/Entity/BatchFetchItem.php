@@ -32,4 +32,8 @@ class BatchFetchItem
     #[ORM\ManyToOne(targetEntity: BatchFetchOwner::class, inversedBy: 'items')]
     #[ORM\JoinColumn(nullable: false)]
     public ?BatchFetchOwner $owner = null;
+
+    #[ORM\ManyToOne(targetEntity: BatchFetchPerson::class)]
+    #[Groups(['batch_fetch:read'])]
+    public ?BatchFetchPerson $person = null;
 }

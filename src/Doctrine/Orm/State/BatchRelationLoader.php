@@ -20,6 +20,7 @@ use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\PersistentCollection;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 
@@ -32,6 +33,8 @@ use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 final class BatchRelationLoader
 {
     private const MAX_DEPTH = 5;
+    private const MAX_JOIN_DEPTH = 2;
+    private const MAX_TABLES = 55;
     private const NO_GROUPS = "\0";
 
     /**
@@ -140,26 +143,34 @@ final class BatchRelationLoader
 
         foreach ($pending as $class => $fields) {
             $metadata = $em->getClassMetadata($class);
+            $relations = $this->getRelations($metadata, $options, $groupsKey);
             $identifier = $metadata->getIdentifierFieldNames()[0];
             foreach ($fields as $field => $owners) {
-                $query = $em->createQueryBuilder()
+                $target = $em->getClassMetadata($metadata->getAssociationTargetClass($field));
+                $inverse = $metadata->isAssociationInverseSide($field) ? $metadata->getAssociationMappedByTargetField($field) : null;
+
+                $queryBuilder = $em->createQueryBuilder()
                     ->select(\sprintf('PARTIAL o.{%s}', $identifier), 'c')
                     ->from($class, 'o')
-                    ->leftJoin('o.'.$field, 'c')
-                    ->where('o IN (:owners)')
-                    ->getQuery();
+                    ->leftJoin('o.'.$field, 'c');
 
+                $tables = $this->countTables($metadata) + $this->countTables($target);
+                $aliasIndex = 0;
+                $joined = $this->joinToOneRelations($queryBuilder, $em, $target, 'c', $inverse, 1, $tables, $aliasIndex);
+
+                $query = $queryBuilder->where('o IN (:owners)')->getQuery();
                 foreach ($this->chunk($em, $owners) as $chunk) {
                     $query->setParameter('owners', $chunk)->getResult();
                 }
 
-                if (!$this->getRelations($metadata, $options, $groupsKey)[$field]) {
+                if (!$relations[$field]) {
                     continue;
                 }
 
                 foreach ($owners as $owner) {
                     foreach ($metadata->getFieldValue($owner, $field) as $element) {
                         $next[] = $element;
+                        $this->collectJoined($em, $element, $joined, $next);
                     }
                 }
             }
@@ -178,6 +189,71 @@ final class BatchRelationLoader
         }
 
         return $next;
+    }
+
+    /**
+     * @param array<string, mixed> $joined
+     * @param list<object>         $next
+     */
+    private function collectJoined(EntityManagerInterface $em, object $object, array $joined, array &$next): void
+    {
+        $metadata = $em->getClassMetadata($object::class);
+        foreach ($joined as $field => $children) {
+            $related = $metadata->getFieldValue($object, $field);
+            if (!\is_object($related)) {
+                continue;
+            }
+
+            $next[] = $related;
+            $this->collectJoined($em, $related, $children, $next);
+        }
+    }
+
+    /**
+     * Doctrine cannot proxy a to-one relation targeting the root of an inheritance tree and loads
+     * each target on hydration, so these relations are fetch joined.
+     *
+     * @param ClassMetadata<object> $metadata
+     *
+     * @return array<string, array<string, mixed>> the joined fields, recursively
+     */
+    private function joinToOneRelations(QueryBuilder $queryBuilder, EntityManagerInterface $em, ClassMetadata $metadata, string $alias, ?string $excludedField, int $depth, int &$tables, int &$aliasIndex): array
+    {
+        $joined = [];
+        foreach ($metadata->getAssociationNames() as $field) {
+            if ($field === $excludedField || !$metadata->isSingleValuedAssociation($field)) {
+                continue;
+            }
+
+            $target = $em->getClassMetadata($metadata->getAssociationTargetClass($field));
+            if ([] === $target->subClasses) {
+                continue;
+            }
+
+            $cost = $this->countTables($target);
+            if ($tables + $cost > self::MAX_TABLES) {
+                continue;
+            }
+            $tables += $cost;
+
+            $joinAlias = 'j'.$aliasIndex++;
+            $queryBuilder->leftJoin($alias.'.'.$field, $joinAlias)->addSelect($joinAlias);
+            $joined[$field] = $depth < self::MAX_JOIN_DEPTH ? $this->joinToOneRelations($queryBuilder, $em, $target, $joinAlias, null, $depth + 1, $tables, $aliasIndex) : [];
+        }
+
+        return $joined;
+    }
+
+    /**
+     * @param ClassMetadata<object> $metadata
+     */
+    private function countTables(ClassMetadata $metadata): int
+    {
+        if (ClassMetadata::INHERITANCE_TYPE_JOINED !== $metadata->inheritanceType) {
+            return 1;
+        }
+
+        return 1 + \count($metadata->parentClasses) + \count($metadata->subClasses);
     }
 
     /**
