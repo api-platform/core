@@ -38,7 +38,18 @@ class CompositeIdentifierParserTest extends TestCase
             'foo=test=bar;;bar=bazzz;' => ['foo' => 'test=bar;', 'bar' => 'bazzz'],
             'foo=test=bar;bar=;test=foo' => ['foo' => 'test=bar', 'bar' => '', 'test' => 'foo'],
             'foo=test=bar;bar=' => ['foo' => 'test=bar', 'bar' => ''],
+            'a=1;b=bar;foo' => ['a' => '1', 'b' => 'bar;foo'],
+            'a=1;b=bar;foo;' => ['a' => '1', 'b' => 'bar;foo'],
+            'a=test;b=bar;foo;c=123;459' => ['a' => 'test', 'b' => 'bar;foo', 'c' => '123;459'],
         ]]];
+    }
+
+    #[DataProvider('compositeIdentifiers')]
+    public function testParseStringifiedIdentifiers(array $identifiers): void
+    {
+        foreach ($identifiers as $arr) {
+            $this->assertSame($arr, CompositeIdentifierParser::parse(CompositeIdentifierParser::stringify($arr)));
+        }
     }
 
     #[DataProvider('compositeIdentifiers')]
@@ -59,6 +70,7 @@ class CompositeIdentifierParserTest extends TestCase
             'foo=test=bar;;bar=bazzz' => ['foo' => 'test=bar;', 'bar' => 'bazzz'],
             'foo=test=bar;bar=;test=foo' => ['foo' => 'test=bar', 'bar' => '', 'test' => 'foo'],
             'foo=test=bar;bar=' => ['foo' => 'test=bar', 'bar' => ''],
+            'a=1;b=bar;foo' => ['a' => '1', 'b' => 'bar;foo'],
         ]]];
     }
 }
