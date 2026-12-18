@@ -303,7 +303,7 @@ final class DoctrineTest extends ApiTestCase
             'default behavior (no castToArray, no schema) should generate both singular and array parameters' => [
                 'parameterName' => 'brand',
                 'shouldHaveArrayNotation' => true,
-                'expectedStyle' => 'deepObject',
+                'expectedStyle' => 'form',
                 'expectedExplode' => true,
                 'expectedDescription' => '',
                 'expectedSchema' => ['type' => 'array', 'items' => ['type' => 'string']],
@@ -312,7 +312,7 @@ final class DoctrineTest extends ApiTestCase
             'default behavior with an extra description should generate both variants' => [
                 'parameterName' => 'brandWithDescription',
                 'shouldHaveArrayNotation' => true,
-                'expectedStyle' => 'deepObject',
+                'expectedStyle' => 'form',
                 'expectedExplode' => true,
                 'expectedDescription' => 'Extra description about the filter',
                 'expectedSchema' => ['type' => 'array', 'items' => ['type' => 'string']],
@@ -337,7 +337,7 @@ final class DoctrineTest extends ApiTestCase
             'with schema and default castToArray should generate both variants wrapping schema in array type' => [
                 'parameterName' => 'tags',
                 'shouldHaveArrayNotation' => true,
-                'expectedStyle' => 'deepObject',
+                'expectedStyle' => 'form',
                 'expectedExplode' => true,
                 'expectedDescription' => '',
                 'expectedSchema' => ['type' => 'array', 'items' => ['anyOf' => [['type' => 'array', 'items' => ['type' => 'string']], ['type' => 'string']]]],
@@ -346,7 +346,7 @@ final class DoctrineTest extends ApiTestCase
             'with schema and default castToArray should generate both variants without wrapping if already array' => [
                 'parameterName' => 'listOfTags',
                 'shouldHaveArrayNotation' => true,
-                'expectedStyle' => 'deepObject',
+                'expectedStyle' => 'form',
                 'expectedExplode' => true,
                 'expectedDescription' => '',
                 'expectedSchema' => ['type' => 'array', 'items' => ['type' => 'string']],

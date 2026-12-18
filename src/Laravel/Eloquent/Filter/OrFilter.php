@@ -52,6 +52,6 @@ final readonly class OrFilter implements FilterInterface, JsonSchemaFilterInterf
 
     public function getOpenApiParameters(Parameter $parameter): OpenApiParameter
     {
-        return new OpenApiParameter(name: $parameter->getKey().'[]', in: 'query', style: 'deepObject', explode: true);
+        return new OpenApiParameter(name: $parameter->getKey().'[]', in: 'query', style: 'form', explode: true);
     }
 }

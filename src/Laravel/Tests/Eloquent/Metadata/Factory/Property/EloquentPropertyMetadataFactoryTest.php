@@ -17,11 +17,14 @@ use ApiPlatform\Laravel\Eloquent\Metadata\Factory\Property\EloquentPropertyMetad
 use ApiPlatform\Laravel\Eloquent\Metadata\ModelMetadata;
 use ApiPlatform\Laravel\workbench\app\Enums\BookStatus;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Orchestra\Testbench\Concerns\WithWorkbench;
 use Orchestra\Testbench\TestCase;
 use Symfony\Component\TypeInfo\Type\BackedEnumType;
+use Symfony\Component\TypeInfo\Type\CollectionType;
 use Symfony\Component\TypeInfo\Type\EnumType;
+use Workbench\App\Models\Comment;
 
 enum CastEnumIntStatus: int
 {
@@ -72,6 +75,31 @@ class CastEnumUnitStatusModel extends Model
 }
 
 /**
+ * @template TRelatedModel of Model
+ * @template TDeclaringModel of Model
+ *
+ * @extends HasMany<TRelatedModel, TDeclaringModel>
+ */
+class ExtendedHasMany extends HasMany
+{
+}
+
+class PostWithExtendedHasManyModel extends Model
+{
+    protected $table = 'posts';
+
+    /**
+     * @return ExtendedHasMany<Comment, $this>
+     */
+    public function comments(): ExtendedHasMany
+    {
+        $related = new Comment();
+
+        return new ExtendedHasMany($related->newQuery(), $this, $related->qualifyColumn('post_id'), 'id');
+    }
+}
+
+/**
  * @see https://github.com/api-platform/core/issues/8138
  */
 final class EloquentPropertyMetadataFactoryTest extends TestCase
@@ -107,5 +135,13 @@ final class EloquentPropertyMetadataFactoryTest extends TestCase
         $type = $metadata->getNativeType();
         $this->assertInstanceOf(EnumType::class, $type);
         $this->assertSame(CastEnumUnitStatus::class, $type->getClassName());
+    }
+
+    public function testSubclassOfAToManyRelationIsMappedToACollection(): void
+    {
+        $factory = new EloquentPropertyMetadataFactory(new ModelMetadata());
+        $metadata = $factory->create(PostWithExtendedHasManyModel::class, 'comments');
+
+        $this->assertInstanceOf(CollectionType::class, $metadata->getNativeType(), 'A subclass of HasMany is typed as a single object.');
     }
 }

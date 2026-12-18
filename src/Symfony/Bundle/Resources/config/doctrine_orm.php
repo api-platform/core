@@ -25,14 +25,21 @@ use ApiPlatform\Doctrine\Orm\Extension\ParameterExtension;
 use ApiPlatform\Doctrine\Orm\Filter\BackedEnumFilter;
 use ApiPlatform\Doctrine\Orm\Filter\BooleanFilter;
 use ApiPlatform\Doctrine\Orm\Filter\DateFilter;
+use ApiPlatform\Doctrine\Orm\Filter\EndSearchFilter;
+use ApiPlatform\Doctrine\Orm\Filter\ExactFilter;
 use ApiPlatform\Doctrine\Orm\Filter\ExistsFilter;
+use ApiPlatform\Doctrine\Orm\Filter\IriFilter;
 use ApiPlatform\Doctrine\Orm\Filter\NumericFilter;
 use ApiPlatform\Doctrine\Orm\Filter\OrderFilter;
+use ApiPlatform\Doctrine\Orm\Filter\PartialSearchFilter;
 use ApiPlatform\Doctrine\Orm\Filter\RangeFilter;
 use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
+use ApiPlatform\Doctrine\Orm\Filter\SortFilter;
+use ApiPlatform\Doctrine\Orm\Filter\StartSearchFilter;
 use ApiPlatform\Doctrine\Orm\Filter\UlidFilter;
 use ApiPlatform\Doctrine\Orm\Filter\UuidBinaryFilter;
 use ApiPlatform\Doctrine\Orm\Filter\UuidFilter;
+use ApiPlatform\Doctrine\Orm\Filter\WordStartSearchFilter;
 use ApiPlatform\Doctrine\Orm\Metadata\Property\DoctrineOrmPropertyMetadataFactory;
 use ApiPlatform\Doctrine\Orm\Metadata\Resource\DoctrineOrmLinkFactory;
 use ApiPlatform\Doctrine\Orm\Metadata\Resource\DoctrineOrmParameterResourceMetadataCollectionFactory;
@@ -267,13 +274,44 @@ return function (ContainerConfigurator $container) {
         ->parent('api_platform.doctrine.orm.search_filter')
         ->args([[]]);
 
-    $services->set('api_platform.doctrine.orm.uuid_filter', UuidFilter::class);
+    $services->set('api_platform.doctrine.orm.end_search_filter', EndSearchFilter::class)
+        ->tag('api_platform.filter', ['id' => EndSearchFilter::class]);
+    $services->alias(EndSearchFilter::class, 'api_platform.doctrine.orm.end_search_filter');
+
+    $services->set('api_platform.doctrine.orm.exact_filter', ExactFilter::class)
+        ->tag('api_platform.filter', ['id' => ExactFilter::class]);
+    $services->alias(ExactFilter::class, 'api_platform.doctrine.orm.exact_filter');
+
+    $services->set('api_platform.doctrine.orm.iri_filter', IriFilter::class)
+        ->tag('api_platform.filter', ['id' => IriFilter::class]);
+    $services->alias(IriFilter::class, 'api_platform.doctrine.orm.iri_filter');
+
+    $services->set('api_platform.doctrine.orm.partial_search_filter', PartialSearchFilter::class)
+        ->tag('api_platform.filter', ['id' => PartialSearchFilter::class]);
+    $services->alias(PartialSearchFilter::class, 'api_platform.doctrine.orm.partial_search_filter');
+
+    $services->set('api_platform.doctrine.orm.sort_filter', SortFilter::class)
+        ->tag('api_platform.filter', ['id' => SortFilter::class]);
+    $services->alias(SortFilter::class, 'api_platform.doctrine.orm.sort_filter');
+
+    $services->set('api_platform.doctrine.orm.start_search_filter', StartSearchFilter::class)
+        ->tag('api_platform.filter', ['id' => StartSearchFilter::class]);
+    $services->alias(StartSearchFilter::class, 'api_platform.doctrine.orm.start_search_filter');
+
+    $services->set('api_platform.doctrine.orm.word_start_search_filter', WordStartSearchFilter::class)
+        ->tag('api_platform.filter', ['id' => WordStartSearchFilter::class]);
+    $services->alias(WordStartSearchFilter::class, 'api_platform.doctrine.orm.word_start_search_filter');
+
+    $services->set('api_platform.doctrine.orm.uuid_filter', UuidFilter::class)
+        ->tag('api_platform.filter', ['id' => UuidFilter::class]);
     $services->alias(UuidFilter::class, 'api_platform.doctrine.orm.uuid_filter');
 
-    $services->set('api_platform.doctrine.orm.ulid_filter', UlidFilter::class);
+    $services->set('api_platform.doctrine.orm.ulid_filter', UlidFilter::class)
+        ->tag('api_platform.filter', ['id' => UlidFilter::class]);
     $services->alias(UlidFilter::class, 'api_platform.doctrine.orm.ulid_filter');
 
-    $services->set('api_platform.doctrine.orm.uuid_binary_filter', UuidBinaryFilter::class);
+    $services->set('api_platform.doctrine.orm.uuid_binary_filter', UuidBinaryFilter::class)
+        ->tag('api_platform.filter', ['id' => UuidBinaryFilter::class]);
     $services->alias(UuidBinaryFilter::class, 'api_platform.doctrine.orm.uuid_binary_filter');
 
     $services->set('api_platform.doctrine.orm.metadata.resource.metadata_collection_factory', DoctrineOrmResourceCollectionMetadataFactory::class)

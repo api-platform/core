@@ -947,17 +947,9 @@ final class OpenApiFactory implements OpenApiFactoryInterface
                 $schema['type'] = 'string';
             }
 
-            $arrayValueType = TypeIdentifier::ARRAY->value;
-            $objectValueType = TypeIdentifier::OBJECT->value;
-
             $isArraySchema = 'array' === ($schema['type'] ?? null);
-            $style = $isArraySchema && \in_array(
-                $description['type'],
-                [$arrayValueType, $objectValueType],
-                true
-            ) ? 'deepObject' : 'form';
 
-            $parameter = isset($description['openapi']) && $description['openapi'] instanceof Parameter ? $description['openapi'] : new Parameter(in: 'query', name: $name, style: $style, explode: $isArraySchema ? ($description['is_collection'] ?? false) : false);
+            $parameter = isset($description['openapi']) && $description['openapi'] instanceof Parameter ? $description['openapi'] : new Parameter(in: 'query', name: $name, style: 'form', explode: $isArraySchema ? ($description['is_collection'] ?? false) : false);
 
             if ('' === $parameter->getDescription() && ($str = $description['description'] ?? '')) {
                 $parameter = $parameter->withDescription($str);
@@ -986,9 +978,6 @@ final class OpenApiFactory implements OpenApiFactoryInterface
             }
         }
 
-        $arrayValueType = TypeIdentifier::ARRAY->value;
-        $objectValueType = TypeIdentifier::OBJECT->value;
-
         $isArraySchema = 'array' === $schema['type'];
 
         return new Parameter(
@@ -999,11 +988,7 @@ final class OpenApiFactory implements OpenApiFactoryInterface
             $description['openapi']['deprecated'] ?? false,
             $description['openapi']['allowEmptyValue'] ?? null,
             $schema,
-            $isArraySchema && \in_array(
-                $description['type'],
-                [$arrayValueType, $objectValueType],
-                true
-            ) ? 'deepObject' : 'form',
+            'form',
             $description['openapi']['explode'] ?? $isArraySchema,
             $description['openapi']['allowReserved'] ?? null,
             $description['openapi']['example'] ?? null,

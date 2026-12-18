@@ -983,7 +983,7 @@ class OpenApiFactoryTest extends TestCase
                 new Parameter('toto', 'query', '', true, false, null, [
                     'type' => 'array',
                     'items' => ['type' => 'string'],
-                ], 'deepObject', true),
+                ], 'form', true),
                 new Parameter('order[name]', 'query', '', false, false, null, [
                     'type' => 'string',
                     'enum' => ['asc', 'desc'],
@@ -1800,7 +1800,7 @@ class OpenApiFactoryTest extends TestCase
                 ->withUriTemplate('/link-parameter-guard')
                 ->withParameters(['foobar' => new QueryParameter(key: 'foobar', schema: $arraySchema, openApi: [
                     new Parameter(name: 'foobar', in: 'query', schema: $arraySchema),
-                    new Parameter(name: 'foobar[]', in: 'query', style: 'deepObject', explode: true, schema: $arraySchema),
+                    new Parameter(name: 'foobar[]', in: 'query', style: 'form', explode: true, schema: $arraySchema),
                 ])]),
         ]))->withClass(Dummy::class)]);
 

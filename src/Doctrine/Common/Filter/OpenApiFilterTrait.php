@@ -33,7 +33,7 @@ trait OpenApiFilterTrait
         $arraySchema = 'array' === ($schema['type'] ?? null)
             ? $schema
             : ['type' => 'array', 'items' => $schema ?? ['type' => 'string']];
-        $arrayParameter = new OpenApiParameter(name: $parameter->getKey().'[]', in: 'query', style: 'deepObject', explode: true, schema: $arraySchema);
+        $arrayParameter = new OpenApiParameter(name: $parameter->getKey().'[]', in: 'query', style: 'form', explode: true, schema: $arraySchema);
 
         if (true === $castToArray) {
             return $arrayParameter;

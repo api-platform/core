@@ -197,7 +197,7 @@ class IriConverter implements IriConverterInterface, UriVariablesFromIriInterfac
             $operation = (new Get())->withClass($resourceClass); // @phpstan-ignore-line
         }
 
-        if ($operation instanceof HttpOperation && 301 === $operation->getStatus()) {
+        if ($operation instanceof HttpOperation && 300 <= $operation->getStatus() && $operation->getStatus() < 400) {
             /** @var class-string $operationClass */
             $operationClass = $operation->getClass() ?? $resourceClass;
             $operation = ($operation instanceof CollectionOperationInterface ? new GetCollection() : new Get())->withClass($operationClass);
