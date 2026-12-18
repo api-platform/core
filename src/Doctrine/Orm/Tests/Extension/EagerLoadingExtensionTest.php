@@ -39,11 +39,15 @@ use Doctrine\ORM\Mapping\JoinColumn;
 use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Serializer\Mapping\AttributeMetadata;
 use Symfony\Component\Serializer\Mapping\ClassMetadataInterface;
 use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactoryInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
+use Symfony\Component\TypeInfo\Type;
 
 /**
  * @author Amrouche Hamza <hamza.simperfit@gmail.com>
@@ -145,6 +149,63 @@ class EagerLoadingExtensionTest extends TestCase
             'partial relatedDummy_a1.{id,name,embeddedDummy.name}',
             'partial relatedDummy2_a2.{id,name,embeddedDummy.name}',
         ], $actualSelects);
+    }
+
+    public function testShapeRelationsAreReadFromCache(): void
+    {
+        $shapeClass = (new class {
+            public ?RelatedDummy $relatedDummy = null;
+        })::class;
+        $operation = new GetCollection(class: $shapeClass, map: true);
+        $callContext = ['serializer_groups' => ['foo']];
+        $pool = new ArrayAdapter();
+
+        $relationPropertyMetadata = (new ApiProperty())->withReadableLink(true)->withNativeType(Type::object(RelatedDummy::class));
+
+        $classMetadataMock = $this->createMock(ClassMetadata::class);
+        $classMetadataMock->associationMappings = [
+            'relatedDummy' => ['fetch' => ClassMetadata::FETCH_EAGER, 'joinColumns' => [new JoinColumn(nullable: true)], 'targetEntity' => RelatedDummy::class],
+        ];
+        $relatedClassMetadataMock = $this->createMock(ClassMetadata::class);
+        $relatedClassMetadataMock->associationMappings = [];
+
+        $emMock = $this->createMock(EntityManagerInterface::class);
+        $emMock->method('getClassMetadata')->willReturnMap([
+            [Dummy::class, $classMetadataMock],
+            [RelatedDummy::class, $relatedClassMetadataMock],
+        ]);
+
+        $buildQueryBuilder = function () use ($emMock): QueryBuilder&MockObject {
+            $queryBuilderMock = $this->createMock(QueryBuilder::class);
+            $queryBuilderMock->method('getRootAliases')->willReturn(['o']);
+            $queryBuilderMock->method('getEntityManager')->willReturn($emMock);
+            $queryBuilderMock->expects($this->once())->method('leftJoin')->with('o.relatedDummy', 'relatedDummy_a1')->willReturn($queryBuilderMock);
+            $queryBuilderMock->expects($this->once())->method('addSelect')->with('relatedDummy_a1')->willReturn($queryBuilderMock);
+
+            return $queryBuilderMock;
+        };
+
+        $propertyNameCollectionFactoryMock = $this->createMock(PropertyNameCollectionFactoryInterface::class);
+        $propertyNameCollectionFactoryMock->method('create')->willReturnMap([
+            [$shapeClass, $callContext, new PropertyNameCollection(['relatedDummy'])],
+            [RelatedDummy::class, $callContext, new PropertyNameCollection([])],
+        ]);
+        $propertyMetadataFactoryMock = $this->createMock(PropertyMetadataFactoryInterface::class);
+        $propertyMetadataFactoryMock->method('create')->willReturnMap([
+            [$shapeClass, 'relatedDummy', $callContext, $relationPropertyMetadata],
+            [Dummy::class, 'relatedDummy', $callContext, $relationPropertyMetadata],
+        ]);
+
+        $extension = new EagerLoadingExtension($propertyNameCollectionFactoryMock, $propertyMetadataFactoryMock, 30, true, false, null, null, false, $pool);
+        $extension->applyToCollection($buildQueryBuilder(), new QueryNameGenerator(), Dummy::class, $operation, ['groups' => ['foo']]);
+
+        $neverNameCollectionFactory = $this->createMock(PropertyNameCollectionFactoryInterface::class);
+        $neverNameCollectionFactory->expects($this->never())->method('create');
+        $neverMetadataFactory = $this->createMock(PropertyMetadataFactoryInterface::class);
+        $neverMetadataFactory->expects($this->never())->method('create');
+
+        $extension = new EagerLoadingExtension($neverNameCollectionFactory, $neverMetadataFactory, 30, true, false, null, null, false, $pool);
+        $extension->applyToCollection($buildQueryBuilder(), new QueryNameGenerator(), Dummy::class, $operation, ['groups' => ['foo']]);
     }
 
     public function testApplyToItem(): void
@@ -760,6 +821,74 @@ class EagerLoadingExtensionTest extends TestCase
 
         $orderExtensionTest = new EagerLoadingExtension($propertyNameCollectionFactoryMock, $propertyMetadataFactoryMock, 30, true, true);
         $orderExtensionTest->applyToItem($queryBuilderMock, new QueryNameGenerator(), Dummy::class, [], new Get(normalizationContext: [AbstractNormalizer::GROUPS => 'foobar']));
+    }
+
+    public function testHonorFetchEagerJoinsToOneWhenForceEagerIsDisabled(): void
+    {
+        $queryBuilderMock = $this->buildLazyFetchEagerQueryBuilder();
+        $queryBuilderMock->expects($this->once())->method('innerJoin')->with('o.relatedDummy', 'relatedDummy_a1')->willReturn($queryBuilderMock);
+        $queryBuilderMock->expects($this->never())->method('leftJoin');
+        $queryBuilderMock->expects($this->once())->method('addSelect')->with('relatedDummy_a1')->willReturn($queryBuilderMock);
+
+        $extension = new EagerLoadingExtension($this->createStub(PropertyNameCollectionFactoryInterface::class), $this->buildLazyFetchEagerPropertyMetadataFactory(), 30, false, false, null, null, true);
+        $extension->applyToItem($queryBuilderMock, new QueryNameGenerator(), Dummy::class, [], new Get(normalizationContext: [AbstractNormalizer::GROUPS => 'foo']));
+    }
+
+    #[IgnoreDeprecations]
+    public function testIgnoredFetchEagerToOneTriggersDeprecation(): void
+    {
+        $this->expectUserDeprecationMessage(\sprintf('Since api-platform/core 5.1: The "fetchEager: true" option on "%s::$relatedDummy" is ignored because "force_eager" is disabled. Set "api_platform.eager_loading.honor_fetch_eager" to true to join this relation, it will be the default in 6.0.', Dummy::class));
+
+        $queryBuilderMock = $this->buildLazyFetchEagerQueryBuilder();
+        $queryBuilderMock->expects($this->never())->method('innerJoin');
+        $queryBuilderMock->expects($this->never())->method('leftJoin');
+        $queryBuilderMock->expects($this->never())->method('addSelect');
+
+        $extension = new EagerLoadingExtension($this->createStub(PropertyNameCollectionFactoryInterface::class), $this->buildLazyFetchEagerPropertyMetadataFactory(), 30, false);
+        $extension->applyToItem($queryBuilderMock, new QueryNameGenerator(), Dummy::class, [], new Get(normalizationContext: [AbstractNormalizer::GROUPS => 'foo']));
+    }
+
+    private function buildLazyFetchEagerPropertyMetadataFactory(): PropertyMetadataFactoryInterface
+    {
+        $fetchEagerMetadata = (new ApiProperty())->withFetchEager(true)->withReadableLink(true);
+        $idMetadata = (new ApiProperty())->withIdentifier(true);
+
+        $propertyMetadataFactoryMock = $this->createMock(PropertyMetadataFactoryInterface::class);
+        $propertyMetadataFactoryMock->method('create')->willReturnMap([
+            [Dummy::class, 'relatedDummy', ['serializer_groups' => ['foo'], 'normalization_groups' => 'foo'], $fetchEagerMetadata],
+            [Dummy::class, 'relatedDummies', ['serializer_groups' => ['foo'], 'normalization_groups' => 'foo'], $fetchEagerMetadata],
+            [RelatedDummy::class, 'id', ['serializer_groups' => ['foo'], 'normalization_groups' => 'foo'], $idMetadata],
+        ]);
+
+        return $propertyMetadataFactoryMock;
+    }
+
+    private function buildLazyFetchEagerQueryBuilder(): QueryBuilder&MockObject
+    {
+        $classMetadataMock = $this->createMock(ClassMetadata::class);
+        $classMetadataMock->associationMappings = [
+            'relatedDummy' => ['fetch' => ClassMetadata::FETCH_LAZY, 'type' => ClassMetadata::MANY_TO_ONE, 'joinColumns' => [new JoinColumn(nullable: false)], 'targetEntity' => RelatedDummy::class],
+            'relatedDummies' => ['fetch' => ClassMetadata::FETCH_LAZY, 'type' => ClassMetadata::ONE_TO_MANY, 'targetEntity' => RelatedDummy::class],
+        ];
+
+        $relatedClassMetadataMock = $this->createMock(ClassMetadata::class);
+        $relatedClassMetadataMock->associationMappings = [];
+
+        $emMock = $this->createMock(EntityManagerInterface::class);
+        $emMock->method('getClassMetadata')->willReturnMap([
+            [Dummy::class, $classMetadataMock],
+            [RelatedDummy::class, $relatedClassMetadataMock],
+        ]);
+
+        $queryBuilderMock = $this->createMock(QueryBuilder::class);
+        $queryBuilderMock->method('getRootAliases')->willReturn(['o']);
+        $queryBuilderMock->method('getEntityManager')->willReturn($emMock);
+        $queryBuilderMock->method('getDQLPart')->willReturnMap([
+            ['select', []],
+            ['join', []],
+        ]);
+
+        return $queryBuilderMock;
     }
 
     public function testExtraLazy(): void

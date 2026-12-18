@@ -60,6 +60,11 @@ class IriConverter implements IriConverterInterface, UriVariablesFromIriInterfac
     private array $localIdentifiersExtractorOperationCache = [];
 
     /**
+     * @var array<string, true>
+     */
+    private array $localSkolemCache = [];
+
+    /**
      * @param ProviderInterface<object> $provider
      */
     public function __construct(private readonly ProviderInterface $provider, private readonly OperationMetadataFactoryInterface $operationMetadataFactory, private readonly RouterInterface $router, private readonly IdentifiersExtractorInterface $identifiersExtractor, ResourceClassResolverInterface $resourceClassResolver, private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory, private readonly ?IriConverterInterface $decorated = null, private readonly ?OperationResourceClassResolverInterface $operationResourceResolver = null, ?UriVariablesConverterInterface $uriVariablesConverter = null)
@@ -174,6 +179,10 @@ class IriConverter implements IriConverterInterface, UriVariablesFromIriInterfac
             return $this->generateRoute($resource, $referenceType, $this->localOperationCache[$localOperationCacheKey], $context, $this->localIdentifiersExtractorOperationCache[$localOperationCacheKey] ?? null);
         }
 
+        if (isset($this->localSkolemCache[$localOperationCacheKey])) {
+            return $this->generateSkolemIri($resource, $referenceType, $operation, $context, $resourceClass);
+        }
+
         if (!$this->resourceClassResolver->isResourceClass($resourceClass)) {
             return $this->generateSkolemIri($resource, $referenceType, $operation, $context, $resourceClass);
         }
@@ -188,7 +197,7 @@ class IriConverter implements IriConverterInterface, UriVariablesFromIriInterfac
             $operation = (new Get())->withClass($resourceClass); // @phpstan-ignore-line
         }
 
-        if ($operation instanceof HttpOperation && 301 === $operation->getStatus()) {
+        if ($operation instanceof HttpOperation && 300 <= $operation->getStatus() && $operation->getStatus() < 400) {
             /** @var class-string $operationClass */
             $operationClass = $operation->getClass() ?? $resourceClass;
             $operation = ($operation instanceof CollectionOperationInterface ? new GetCollection() : new Get())->withClass($operationClass);
@@ -226,6 +235,8 @@ class IriConverter implements IriConverterInterface, UriVariablesFromIriInterfac
         }
 
         if (!$operation->getName() || ($operation instanceof HttpOperation && $operation->getUriTemplate() && str_starts_with($operation->getUriTemplate(), SkolemIriConverter::SKOLEM_URI_TEMPLATE))) {
+            $this->localSkolemCache[$localOperationCacheKey] = true;
+
             return $this->generateSkolemIri($resource, $referenceType, $operation, $context, $resourceClass);
         }
 

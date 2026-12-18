@@ -171,6 +171,7 @@ class ConfigurationTest extends TestCase
                 'enabled' => true,
                 'max_joins' => 30,
                 'force_eager' => true,
+                'honor_fetch_eager' => false,
                 'fetch_partial' => false,
             ],
             'collection' => [

@@ -54,6 +54,7 @@ final class IriConverter implements IriConverterInterface, UriVariablesFromIriIn
 
     private array $localOperationCache = [];
     private array $localIdentifiersExtractorOperationCache = [];
+    private array $localSkolemCache = [];
 
     public function __construct(private readonly ProviderInterface $provider, private readonly RouterInterface $router, private readonly IdentifiersExtractorInterface $identifiersExtractor, ResourceClassResolverInterface $resourceClassResolver, private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory, ?UriVariablesConverterInterface $uriVariablesConverter = null, private readonly ?IriConverterInterface $decorated = null, private readonly ?OperationMetadataFactoryInterface $operationMetadataFactory = null)
     {
@@ -169,6 +170,10 @@ final class IriConverter implements IriConverterInterface, UriVariablesFromIriIn
             return $this->generateSymfonyRoute($resource, $referenceType, $this->localOperationCache[$localOperationCacheKey], $context, $this->localIdentifiersExtractorOperationCache[$localOperationCacheKey] ?? null);
         }
 
+        if (isset($this->localSkolemCache[$localOperationCacheKey])) {
+            return $this->generateSkolemIri($resource, $referenceType, $operation, $context, $resourceClass);
+        }
+
         if (!($isResourceClass = $this->resourceClassResolver->isResourceClass($resourceClass)) && !isset($context['item_uri_template'])) {
             return $this->generateSkolemIri($resource, $referenceType, $operation, $context, $resourceClass);
         }
@@ -185,7 +190,7 @@ final class IriConverter implements IriConverterInterface, UriVariablesFromIriIn
             $operation = (new Get())->withClass($resourceClass);
         }
 
-        if ($operation instanceof HttpOperation && 301 === $operation->getStatus()) {
+        if ($operation instanceof HttpOperation && 300 <= $operation->getStatus() && $operation->getStatus() < 400) {
             $operation = ($operation instanceof CollectionOperationInterface ? new GetCollection() : new Get())->withClass($operation->getClass());
             unset($context['uri_variables']);
         }
@@ -221,6 +226,8 @@ final class IriConverter implements IriConverterInterface, UriVariablesFromIriIn
         }
 
         if (!$operation->getName() || ($operation instanceof HttpOperation && $operation->getUriTemplate() && str_starts_with($operation->getUriTemplate(), SkolemIriConverter::$skolemUriTemplate))) {
+            $this->localSkolemCache[$localOperationCacheKey] = true;
+
             return $this->generateSkolemIri($resource, $referenceType, $operation, $context, $resourceClass);
         }
 

@@ -39,7 +39,7 @@ final class UlidFilter extends AbstractUuidFilter
                 name: $parameter->getKey().'[]',
                 in: $in,
                 schema: $arraySchema,
-                style: 'deepObject',
+                style: 'form',
                 explode: true,
             );
         }
@@ -63,7 +63,7 @@ final class UlidFilter extends AbstractUuidFilter
                 name: $parameter->getKey().'[]',
                 in: $in,
                 schema: $arraySchema,
-                style: 'deepObject',
+                style: 'form',
                 explode: true,
             ),
         ];

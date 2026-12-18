@@ -17,6 +17,7 @@ use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\GraphQl\Query;
 use ApiPlatform\Metadata\Link;
+use ApiPlatform\Metadata\Property\Factory\BlankNodePropertyMetadataFactory;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Property\PropertyNameCollection;
@@ -48,14 +49,14 @@ class LinkResourceMetadataCollectionFactoryTest extends TestCase
             'bar',
         ]));
         $propertyMetadataFactoryProphecy = $this->prophesize(PropertyMetadataFactoryInterface::class);
-        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'id')->willReturn(new ApiProperty());
-        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'foo')->willReturn((new ApiProperty())->withNativeType(
+        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'id', [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false])->willReturn(new ApiProperty());
+        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'foo', [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false])->willReturn((new ApiProperty())->withNativeType(
             Type::collection(Type::object(Collection::class), key: Type::int(), value: Type::object(Dummy::class)),
         ));
-        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'foo2')->willReturn((new ApiProperty())->withNativeType(
+        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'foo2', [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false])->willReturn((new ApiProperty())->withNativeType(
             Type::collection(Type::object(Collection::class), key: Type::int(), value: Type::object(Dummy::class)),
         ));
-        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'bar')->willReturn((new ApiProperty())->withNativeType(
+        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'bar', [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false])->willReturn((new ApiProperty())->withNativeType(
             Type::collection(Type::object(Collection::class), key: Type::int(), value: Type::object(RelatedDummy::class)),
         ));
         $resourceClassResolverProphecy = $this->prophesize(ResourceClassResolverInterface::class);
@@ -104,8 +105,8 @@ class LinkResourceMetadataCollectionFactoryTest extends TestCase
             'dummy',
         ]));
         $propertyMetadataFactoryProphecy = $this->prophesize(PropertyMetadataFactoryInterface::class);
-        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'identifier')->willReturn((new ApiProperty())->withIdentifier(true));
-        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'dummy')->willReturn((new ApiProperty())->withNativeType(
+        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'identifier', [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false])->willReturn((new ApiProperty())->withIdentifier(true));
+        $propertyMetadataFactoryProphecy->create(AttributeResource::class, 'dummy', [BlankNodePropertyMetadataFactory::RESOLVE_BLANK_NODE => false])->willReturn((new ApiProperty())->withNativeType(
             Type::collection(Type::object(Collection::class), key: Type::int(), value: Type::object(Dummy::class)),
         ));
         $resourceClassResolverProphecy = $this->prophesize(ResourceClassResolverInterface::class);

@@ -71,7 +71,7 @@ final class EloquentResourceCollectionMetadataFactory implements ResourceMetadat
 
         try {
             $refl = new \ReflectionClass($resourceClass);
-            if ($refl->isEnum()) {
+            if ($refl->isEnum() || $refl->isAbstract()) {
                 return $resourceMetadataCollection;
             }
             $model = $refl->newInstanceWithoutConstructor();

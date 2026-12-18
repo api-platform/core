@@ -26,6 +26,9 @@ final class MappedAssociationResolver
     /** @var array<string, string|null> */
     private array $properties = [];
 
+    /** @var array<class-string, array<string, string>> */
+    private array $targets = [];
+
     /**
      * @param class-string $entityClass
      * @param class-string $shapeClass
@@ -45,6 +48,10 @@ final class MappedAssociationResolver
 
     private function find(string $entityClass, string $shapeClass, string $property): ?string
     {
+        if (!class_exists(Map::class)) {
+            return $property;
+        }
+
         $entityProperty = null;
         foreach ($this->getMaps(new \ReflectionClass($shapeClass), $property) as $map) {
             if (!$this->isFollowable($map)) {
@@ -58,16 +65,7 @@ final class MappedAssociationResolver
         }
 
         $entityReflection = new \ReflectionClass($entityClass);
-        if (null === $entityProperty) {
-            foreach ($this->getAllProperties($entityReflection) as $reflectionProperty) {
-                foreach ($reflectionProperty->getAttributes(Map::class, \ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
-                    if ($attribute->newInstance()->target === $property) {
-                        $entityProperty = $reflectionProperty->getName();
-                        break 2;
-                    }
-                }
-            }
-        }
+        $entityProperty ??= $this->getTargets($entityClass, $entityReflection)[$property] ?? null;
 
         $entityProperty ??= $property;
         foreach ($this->getMaps($entityReflection, $entityProperty) as $map) {
@@ -77,6 +75,30 @@ final class MappedAssociationResolver
         }
 
         return $entityProperty;
+    }
+
+    /**
+     * @param class-string $entityClass
+     *
+     * @return array<string, string>
+     */
+    private function getTargets(string $entityClass, \ReflectionClass $entityReflection): array
+    {
+        if (isset($this->targets[$entityClass])) {
+            return $this->targets[$entityClass];
+        }
+
+        $targets = [];
+        foreach ($this->getAllProperties($entityReflection) as $reflectionProperty) {
+            foreach ($reflectionProperty->getAttributes(Map::class, \ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
+                $target = $attribute->newInstance()->target;
+                if (\is_string($target) && !isset($targets[$target])) {
+                    $targets[$target] = $reflectionProperty->getName();
+                }
+            }
+        }
+
+        return $this->targets[$entityClass] = $targets;
     }
 
     /**

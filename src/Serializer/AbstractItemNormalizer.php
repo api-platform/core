@@ -117,20 +117,7 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
             return false;
         }
 
-        $class = $this->getObjectClass($data);
-
-        // Only honor force_resource_class if the resolver confirms this object
-        // maps to the operation's resource class (prevents context leakage to
-        // unrelated objects like DateTimeImmutable)
-        if (isset($context['force_resource_class']) && $context['force_resource_class'] !== $class) {
-            $operation = $context['operation'] ?? $context['root_operation'] ?? null;
-            if ($operation && $this->operationResourceResolver) {
-                $resolvedClass = $this->operationResourceResolver->resolve($data, $operation);
-                if ($resolvedClass !== $class) {
-                    $class = $context['force_resource_class'];
-                }
-            }
-        }
+        $class = $this->resolveNormalizationClass($data, $context);
 
         if (($context['output']['class'] ?? null) === $class) {
             return true;
@@ -164,33 +151,10 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
         // Prevent force_resource_class from leaking to child property normalizations
         unset($context['force_resource_class']);
         if ($outputClass = $this->getOutputClass($context)) {
-            if (!$this->serializer instanceof NormalizerInterface) {
-                throw new LogicException('Cannot normalize the output because the injected serializer is not a normalizer');
-            }
-
-            unset($context['output'], $context['operation'], $context['operation_name']);
-            $context['resource_class'] = $outputClass;
-            $context['api_sub_level'] = true;
-            $context['api_platform_output'] = true;
-            $context['api_platform_output_class'] = $outputClass;
-            $context[self::ALLOW_EXTRA_ATTRIBUTES] = false;
-
-            if ($this->isCollected($outputClass)) {
-                return $this->normalize($data, $format, $context);
-            }
-
-            return $this->serializer->normalize($data, $format, $context);
+            return $this->normalizeOutput($data, $outputClass, $format, $context);
         }
 
-        // Never remove this, with `application/json` we don't use our AbstractCollectionNormalizer and we need
-        // to remove the collection operation from our context or we'll introduce security issues
-        if (isset($context['operation']) && $context['operation'] instanceof CollectionOperationInterface) {
-            unset($context['operation_name'], $context['operation'], $context['iri']);
-        }
-
-        if ($this->resourceClassResolver->isResourceClass($resourceClass)) {
-            $context = $this->initContext($resourceClass, $context);
-        }
+        $context = $this->prepareResourceContext($resourceClass, $context);
 
         $context['api_normalize'] = true;
         $iri = $context['iri'] ??= $this->iriConverter->getIriFromResource($data, UrlGeneratorInterface::ABS_URL, $context['operation'] ?? null, $context);
@@ -243,6 +207,60 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
         return $data;
     }
 
+    private function resolveNormalizationClass(object $data, array $context): string
+    {
+        $class = $this->getObjectClass($data);
+
+        // Only honor force_resource_class if the resolver confirms this object
+        // maps to the operation's resource class (prevents context leakage to
+        // unrelated objects like DateTimeImmutable)
+        if (!isset($context['force_resource_class']) || $context['force_resource_class'] === $class) {
+            return $class;
+        }
+
+        $operation = $context['operation'] ?? $context['root_operation'] ?? null;
+        if (!$operation || !$this->operationResourceResolver) {
+            return $class;
+        }
+
+        return $this->operationResourceResolver->resolve($data, $operation) !== $class ? $context['force_resource_class'] : $class;
+    }
+
+    private function normalizeOutput(mixed $data, string $outputClass, ?string $format, array $context): array|string|int|float|bool|\ArrayObject|null
+    {
+        if (!$this->serializer instanceof NormalizerInterface) {
+            throw new LogicException('Cannot normalize the output because the injected serializer is not a normalizer');
+        }
+
+        unset($context['output'], $context['operation'], $context['operation_name']);
+        $context['resource_class'] = $outputClass;
+        $context['api_sub_level'] = true;
+        $context['api_platform_output'] = true;
+        $context['api_platform_output_class'] = $outputClass;
+        $context[self::ALLOW_EXTRA_ATTRIBUTES] = false;
+
+        if ($this->isCollected($outputClass)) {
+            return $this->normalize($data, $format, $context);
+        }
+
+        return $this->serializer->normalize($data, $format, $context);
+    }
+
+    private function prepareResourceContext(string $resourceClass, array $context): array
+    {
+        // Never remove this, with `application/json` we don't use our AbstractCollectionNormalizer and we need
+        // to remove the collection operation from our context or we'll introduce security issues
+        if (isset($context['operation']) && $context['operation'] instanceof CollectionOperationInterface) {
+            unset($context['operation_name'], $context['operation'], $context['iri']);
+        }
+
+        if ($this->resourceClassResolver->isResourceClass($resourceClass)) {
+            $context = $this->initContext($resourceClass, $context);
+        }
+
+        return $context;
+    }
+
     /**
      * {@inheritdoc}
      */
@@ -264,7 +282,6 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
      */
     public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): mixed
     {
-        $resourceClass = $type;
         $replacedClass = $context[SerializerContextBuilderInterface::REPLACED_CLASS] ?? null;
         unset($context[SerializerContextBuilderInterface::REPLACED_CLASS]);
 
@@ -285,72 +302,34 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
             }
         }
 
-        // An IRI references an existing resource, its type is resolved when it is retrieved
-        if (null === ($objectToPopulate = $this->extractObjectToPopulate($resourceClass, $context, static::OBJECT_TO_POPULATE)) && !\is_string($data)) {
-            $normalizedData = \is_scalar($data) ? [$data] : $this->prepareForDenormalization($data);
-            $resolvedTypes = [];
-            $replacedRealClass = \is_string($replacedClass) ? $this->getRealClassName($replacedClass) : null;
-            do {
-                $resolvedTypes[$type] = true;
-                if (null !== $this->subtypeResolver && null !== $replacedRealClass && is_a($replacedRealClass, $type, true) && null !== ($typeMapping = $this->classDiscriminatorResolver?->getMappingForClass($type)) && !isset($normalizedData[$this->getTypePropertyKey($typeMapping->getTypeProperty(), $type, $format, $context)])) {
-                    $type = $replacedRealClass;
-                    break;
-                }
-
-                $type = $this->getClassDiscriminatorResolvedClass($normalizedData, $type, $context + [self::TYPE_PROPERTY_FORMAT => $format]);
-            } while (null !== $this->subtypeResolver && !isset($resolvedTypes[$type]));
-        }
-
-        $context['api_denormalize'] = true;
-
-        if ($this->resourceClassResolver->isResourceClass($type)) {
-            $resourceClass = $this->resourceClassResolver->getResourceClass($objectToPopulate, $type);
-            $context['resource_class'] = $resourceClass;
-
-            if (\is_array($data) && null !== $discriminatorMapping = $this->getDiscriminatorMapping($resourceClass, null !== $objectToPopulate ? $this->getObjectClass($objectToPopulate) : $type)) {
-                $data = $this->prepareDiscriminatedData($data, $discriminatorMapping, null !== $objectToPopulate ? $this->getObjectClass($objectToPopulate) : null, \is_string($replacedClass) ? $this->getRealClassName($replacedClass) : null, $type, $resourceClass, $context, $format);
-                $resourceClass = $context['resource_class'] = $discriminatorMapping['class'];
-            } elseif (\is_array($data) && null !== ($existingClass = null !== $objectToPopulate ? $this->getObjectClass($objectToPopulate) : (\is_string($replacedClass) ? $this->getRealClassName($replacedClass) : null))) {
-                $this->validateTypeAgainstParentMappings($data, $existingClass, $context, $format);
-            }
-        } elseif (($context['api_platform_input'] ?? false) && isset($context['resource_class'])) {
-            // A discriminated input DTO base (not itself a resource) resolves to a concrete
-            // subclass here: pin the resource class to that concrete class so constructor and
-            // setter argument metadata is read from the subclass and not the abstract base,
-            // which lacks subclass-only properties (and thus their types). The concrete is the
-            // discriminator-resolved $type on a fresh denormalization, or the class of the object
-            // being populated (e.g. PATCH), where $type is left as the abstract base.
-            $concreteClass = null !== $objectToPopulate ? $this->getObjectClass($objectToPopulate) : $type;
-            if ($concreteClass !== $context['resource_class']) {
-                $resourceClass = $concreteClass;
-                $context['resource_class'] = $concreteClass;
-            }
-        }
+        $target = $this->resolveDenormalizationTarget($data, $type, $format, $context, $replacedClass);
+        $data = $target->data;
+        $context = $target->context;
 
         if (\is_string($data)) {
-            return $this->getResourceFromIri($data, $context, $resourceClass);
+            return $this->getResourceFromIri($data, $context, $target->resourceClass);
         }
 
         if (!\is_array($data)) {
-            throw NotNormalizableValueException::createForUnexpectedDataType(\sprintf('The type of the "%s" resource must be "array" (nested document) or "string" (IRI), "%s" given.', $resourceClass, \gettype($data)), $data, ['array', 'string'], $context['deserialization_path'] ?? null);
+            throw NotNormalizableValueException::createForUnexpectedDataType(\sprintf('The type of the "%s" resource must be "array" (nested document) or "string" (IRI), "%s" given.', $target->resourceClass, \gettype($data)), $data, ['array', 'string'], $context['deserialization_path'] ?? null);
         }
 
         unset($context['relation_native_type']);
 
-        $previousObject = $this->clone($objectToPopulate);
-        $object = parent::denormalize($data, $type, $format, $context);
+        $previousObject = $this->clone($target->objectToPopulate);
+        $object = parent::denormalize($data, $target->class, $format, $context);
 
         $options = $this->getFactoryOptions($context);
-        $propertyNames = iterator_to_array($this->propertyNameCollectionFactory->create($resourceClass, $options));
+        $propertyNames = iterator_to_array($this->propertyNameCollectionFactory->create($target->resourceClass, $options));
 
         $operation = $context['operation'] ?? null;
         $throwOnAccessDenied = $operation?->getExtraProperties()['throw_on_access_denied'] ?? false;
         $securityMessage = $operation?->getSecurityMessage() ?? null;
 
         // Revert attributes that aren't allowed to be changed after a post-denormalize check
-        foreach ($this->getDenormalizedAttributes($data, $resourceClass, $format, $context) as $attribute) {
+        foreach ($this->getDenormalizedAttributes($data, $target->resourceClass, $format, $context) as $attribute) {
             try {
-                $propertyMetadata = $this->propertyMetadataFactory->create($resourceClass, $attribute, $options);
+                $propertyMetadata = $this->propertyMetadataFactory->create($target->resourceClass, $attribute, $options);
             } catch (PropertyNotFoundException) {
                 continue;
             }
@@ -362,7 +341,7 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
             }
 
             if (!$this->canAccessAttributePostDenormalize($object, $previousObject, $attribute, $context)) {
-                if ($throwOnPropertyAccessDenied || (null !== $objectToPopulate && null === $previousObject)) {
+                if ($throwOnPropertyAccessDenied || (null !== $target->objectToPopulate && null === $previousObject)) {
                     throw new AccessDeniedException($securityMessage ?? 'Access denied', detail: $securityMessage);
                 }
                 if (null !== $previousObject) {
@@ -374,6 +353,78 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
         }
 
         return $object;
+    }
+
+    private function resolveDenormalizationTarget(mixed $data, string $type, ?string $format, array $context, mixed $replacedClass): DenormalizationTarget
+    {
+        $resourceClass = $type;
+        $objectToPopulate = $this->extractObjectToPopulate($resourceClass, $context, static::OBJECT_TO_POPULATE);
+        $populatedClass = null !== $objectToPopulate ? $this->getObjectClass($objectToPopulate) : null;
+        $replacedRealClass = \is_string($replacedClass) ? $this->getRealClassName($replacedClass) : null;
+
+        // An IRI references an existing resource, its type is resolved when it is retrieved
+        if (null === $objectToPopulate && !\is_string($data)) {
+            $type = $this->resolveDiscriminatedType($data, $type, $replacedRealClass, $format, $context);
+        }
+
+        $context['api_denormalize'] = true;
+
+        if (!$this->resourceClassResolver->isResourceClass($type)) {
+            if (null !== $concreteClass = $this->getPinnedInputClass($type, $populatedClass, $context)) {
+                $resourceClass = $context['resource_class'] = $concreteClass;
+            }
+
+            return new DenormalizationTarget($type, $resourceClass, $objectToPopulate, $data, $context);
+        }
+
+        $resourceClass = $this->resourceClassResolver->getResourceClass($objectToPopulate, $type);
+        $context['resource_class'] = $resourceClass;
+
+        if (!\is_array($data)) {
+            return new DenormalizationTarget($type, $resourceClass, $objectToPopulate, $data, $context);
+        }
+
+        if (null !== $discriminatorMapping = $this->getDiscriminatorMapping($resourceClass, $populatedClass ?? $type)) {
+            $data = $this->prepareDiscriminatedData($data, $discriminatorMapping, $populatedClass, $replacedRealClass, $type, $resourceClass, $context, $format);
+            $resourceClass = $context['resource_class'] = $discriminatorMapping['class'];
+        } elseif (null !== $existingClass = $populatedClass ?? $replacedRealClass) {
+            $this->validateTypeAgainstParentMappings($data, $existingClass, $context, $format);
+        }
+
+        return new DenormalizationTarget($type, $resourceClass, $objectToPopulate, $data, $context);
+    }
+
+    private function resolveDiscriminatedType(mixed $data, string $type, ?string $replacedRealClass, ?string $format, array $context): string
+    {
+        $normalizedData = \is_scalar($data) ? [$data] : $this->prepareForDenormalization($data);
+        $resolvedTypes = [];
+        do {
+            $resolvedTypes[$type] = true;
+            if (null !== $this->subtypeResolver && null !== $replacedRealClass && is_a($replacedRealClass, $type, true) && null !== ($typeMapping = $this->classDiscriminatorResolver?->getMappingForClass($type)) && !isset($normalizedData[$this->getTypePropertyKey($typeMapping->getTypeProperty(), $type, $format, $context)])) {
+                return $replacedRealClass;
+            }
+
+            $type = $this->getClassDiscriminatorResolvedClass($normalizedData, $type, $context + [self::TYPE_PROPERTY_FORMAT => $format]);
+        } while (null !== $this->subtypeResolver && !isset($resolvedTypes[$type]));
+
+        return $type;
+    }
+
+    private function getPinnedInputClass(string $type, ?string $populatedClass, array $context): ?string
+    {
+        if (!($context['api_platform_input'] ?? false) || !isset($context['resource_class'])) {
+            return null;
+        }
+
+        // A discriminated input DTO base (not itself a resource) resolves to a concrete
+        // subclass here: pin the resource class to that concrete class so constructor and
+        // setter argument metadata is read from the subclass and not the abstract base,
+        // which lacks subclass-only properties (and thus their types). The concrete is the
+        // discriminator-resolved $type on a fresh denormalization, or the class of the object
+        // being populated (e.g. PATCH), where $type is left as the abstract base.
+        $concreteClass = $populatedClass ?? $type;
+
+        return $concreteClass !== $context['resource_class'] ? $concreteClass : null;
     }
 
     /**

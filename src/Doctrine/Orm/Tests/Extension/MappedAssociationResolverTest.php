@@ -24,17 +24,26 @@ use Symfony\Component\ObjectMapper\Attribute\Map;
 
 final class MappedAssociationResolverTest extends TestCase
 {
-    protected function setUp(): void
+    #[DataProvider('provideProperties')]
+    public function testResolve(string $property, ?string $expected, string $entityClass = MappedEntity::class, string $shapeClass = MappedShape::class): void
     {
         if (!class_exists(Map::class)) {
             $this->markTestSkipped('symfony/object-mapper is not installed.');
         }
+
+        $this->assertSame($expected, (new MappedAssociationResolver())->resolve($entityClass, $shapeClass, $property));
     }
 
-    #[DataProvider('provideProperties')]
-    public function testResolve(string $property, ?string $expected, string $entityClass = MappedEntity::class, string $shapeClass = MappedShape::class): void
+    public function testResolvesWithoutObjectMapper(): void
     {
-        $this->assertSame($expected, (new MappedAssociationResolver())->resolve($entityClass, $shapeClass, $property));
+        $entity = new class {
+            public ?string $author = null;
+        };
+        $shape = new class {
+            public ?string $author = null;
+        };
+
+        $this->assertSame('author', (new MappedAssociationResolver())->resolve($entity::class, $shape::class, 'author'));
     }
 
     /**
