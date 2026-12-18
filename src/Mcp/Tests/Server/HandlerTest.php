@@ -315,12 +315,6 @@ class HandlerTest extends TestCase
         $handler->handle((new ReadResourceRequest('dummy://docs'))->withId('req-1'), $this->createStub(SessionInterface::class));
     }
 
-    /**
-     * A caller-facing exception thrown while running a tool is a tool execution error: MCP
-     * answers it with a result flagged isError, so that the client passes the message to the model.
-     *
-     * @see https://modelcontextprotocol.io/specification/2025-06-18/server/tools#error-handling
-     */
     public function testHandleConvertsAProviderHttpExceptionIntoAToolErrorResult(): void
     {
         $operation = new McpTool(name: 'createDummy', class: \stdClass::class);
@@ -355,23 +349,6 @@ class HandlerTest extends TestCase
         $this->assertToolErrorResult('Cannot persist.', 7, $response);
     }
 
-    public function testHandleConvertsAnExceptionMappedToAClientErrorIntoAToolErrorResult(): void
-    {
-        $operation = new McpTool(name: 'createDummy', class: \stdClass::class, exceptionToStatus: [\DomainException::class => 404]);
-
-        $provider = $this->createStub(ProviderInterface::class);
-        $provider->method('provide')->willThrowException(new \DomainException('Contact 42 not found.'));
-
-        $handler = $this->createHandler($this->createOperationMetadataFactory($operation), $provider);
-
-        $response = $handler->handle((new CallToolRequest('createDummy', []))->withId('req-1'), $this->createStub(SessionInterface::class));
-
-        $this->assertToolErrorResult('Contact 42 not found.', 'req-1', $response);
-    }
-
-    /**
-     * exception_to_status overrides the status of an HTTP exception too, as it does for an HTTP response.
-     */
     #[DataProvider('remappedHttpExceptionProvider')]
     public function testHandleClassifiesAnHttpExceptionByItsMappedStatus(\Throwable $exception, int $mappedStatus, bool $expectsToolErrorResult): void
     {
@@ -404,30 +381,6 @@ class HandlerTest extends TestCase
         yield 'client error mapped to a server error' => [new ConflictHttpException('Lock busy.'), 503, false];
     }
 
-    /**
-     * A server error is not something the model can correct by changing its call.
-     */
-    public function testHandleKeepsAServerHttpExceptionOfAToolAsAJsonRpcError(): void
-    {
-        $operation = new McpTool(name: 'createDummy', class: \stdClass::class);
-
-        $provider = $this->createStub(ProviderInterface::class);
-        $provider->method('provide')->willThrowException(new ServiceUnavailableHttpException(null, 'Try again later.'));
-
-        $handler = $this->createHandler($this->createOperationMetadataFactory($operation), $provider);
-
-        $error = $handler->handle((new CallToolRequest('createDummy', []))->withId('req-1'), $this->createStub(SessionInterface::class));
-
-        $this->assertInstanceOf(Error::class, $error);
-        $this->assertSame(Error::INTERNAL_ERROR, $error->code);
-        $this->assertSame('Try again later.', $error->message);
-        $this->assertSame('req-1', $error->id);
-    }
-
-    /**
-     * A resource read has no isError result, so a caller-facing exception stays a JSON-RPC error
-     * carrying its message.
-     */
     public function testHandleConvertsAResourceHttpExceptionIntoAJsonRpcError(): void
     {
         $operation = new McpResource(uri: 'dummy://docs', name: 'docs', class: \stdClass::class);

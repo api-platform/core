@@ -20,12 +20,6 @@ use ApiPlatform\Tests\SetupClassResourcesTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\AI\McpBundle\McpBundle;
 
-/**
- * A caller-facing HTTP exception thrown by a tool's state provider or processor must reach the client
- * as a tool result flagged isError and carrying its own message, whether it implements API Platform's
- * HttpExceptionInterface or Symfony's: clients pass such a result to the model, which can then correct
- * its call, while they may keep a JSON-RPC error from the model.
- */
 final class McpExceptionTest extends ApiTestCase
 {
     use RecreateSchemaTrait;

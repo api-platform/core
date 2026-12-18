@@ -164,15 +164,6 @@ final class Handler implements RequestHandlerInterface
             $operation = $operation->withDeserialize(false);
         }
 
-        // The MCP transport has no HTTP response to carry a status code, so a caller-facing
-        // HTTP exception (e.g. access denied, validation, not found) is converted into an MCP
-        // answer carrying its message: for a tool with a client error status, a result flagged
-        // isError, which clients pass to the model; otherwise a JSON-RPC error. Both API Platform's
-        // and Symfony's HttpExceptionInterface qualify: throwing Symfony's NotFoundHttpException from
-        // a state provider is a documented idiom, and API Platform has no 404 equivalent of its own.
-        // So is any exception mapped to a client error status (< 500) through exception_to_status.
-        // Anything else is rethrown and reaches the SDK's own generic handler, which does not leak
-        // arbitrary exception messages to the client.
         try {
             $body = $this->provider->provide($operation, $uriVariables, $context);
         } catch (\Throwable $e) {
@@ -201,12 +192,8 @@ final class Handler implements RequestHandlerInterface
         }
     }
 
-    /**
-     * @return Response<CallToolResult>|Error
-     */
     private function toError(\Throwable $e, HttpOperation $operation, Request $request): Response|Error
     {
-        // As for an HTTP response, exception_to_status takes precedence over the status of an HTTP exception.
         $status = $this->getMappedStatus($e, $operation);
         if ($e instanceof HttpExceptionInterface || $e instanceof SymfonyHttpExceptionInterface) {
             $status ??= $e->getStatusCode();
@@ -216,8 +203,6 @@ final class Handler implements RequestHandlerInterface
 
         $message = $this->getPublicErrorMessage($e);
 
-        // A tool that ran and refused the call reports a tool execution error, so that the model
-        // sees why. A resource read has no such result.
         if ($request instanceof CallToolRequest && $status < 500) {
             return new Response($request->getId(), CallToolResult::error([new TextContent($message)]));
         }
