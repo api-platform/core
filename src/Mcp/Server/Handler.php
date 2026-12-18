@@ -23,6 +23,7 @@ use ApiPlatform\Metadata\Operation\Factory\OperationMetadataFactoryInterface;
 use ApiPlatform\State\ProcessorInterface;
 use ApiPlatform\State\ProviderInterface;
 use Mcp\Capability\Discovery\SchemaValidator;
+use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
 use Mcp\Schema\JsonRpc\Response;
@@ -163,14 +164,6 @@ final class Handler implements RequestHandlerInterface
             $operation = $operation->withDeserialize(false);
         }
 
-        // The MCP transport has no HTTP response to carry a status code, so a caller-facing
-        // HTTP exception (e.g. access denied, validation, not found) is converted into a JSON-RPC
-        // error carrying its message. Both API Platform's and Symfony's HttpExceptionInterface
-        // qualify: throwing Symfony's NotFoundHttpException from a state provider is a documented
-        // idiom, and API Platform has no 404 equivalent of its own. So is any exception mapped to
-        // a client error status (< 500) through exception_to_status. Anything else is rethrown and
-        // reaches the SDK's own generic handler, which does not leak arbitrary exception messages
-        // to the client.
         try {
             $body = $this->provider->provide($operation, $uriVariables, $context);
         } catch (\Throwable $e) {
@@ -199,16 +192,22 @@ final class Handler implements RequestHandlerInterface
         }
     }
 
-    private function toError(\Throwable $e, HttpOperation $operation, Request $request): Error
+    private function toError(\Throwable $e, HttpOperation $operation, Request $request): Response|Error
     {
-        if (!$e instanceof HttpExceptionInterface && !$e instanceof SymfonyHttpExceptionInterface) {
-            $status = $this->getMappedStatus($e, $operation);
-            if (null === $status || $status >= 500) {
-                throw $e;
-            }
+        $status = $this->getMappedStatus($e, $operation);
+        if ($e instanceof HttpExceptionInterface || $e instanceof SymfonyHttpExceptionInterface) {
+            $status ??= $e->getStatusCode();
+        } elseif (null === $status || $status >= 500) {
+            throw $e;
         }
 
-        return Error::forInternalError($this->getPublicErrorMessage($e), $request->getId());
+        $message = $this->getPublicErrorMessage($e);
+
+        if ($request instanceof CallToolRequest && $status < 500) {
+            return new Response($request->getId(), CallToolResult::error([new TextContent($message)]));
+        }
+
+        return Error::forInternalError($message, $request->getId());
     }
 
     private function getMappedStatus(\Throwable $e, HttpOperation $operation): ?int
