@@ -148,4 +148,25 @@ class GraphQlTest extends TestCase
         $this->assertArrayHasKey('isAvailable', $data['data']['createBook']['book']);
         $this->assertIsBool($data['data']['createBook']['book']['isAvailable']);
     }
+
+    public function testAfterCursorWalksEveryRowOnce(): void
+    {
+        BookFactory::new()->has(AuthorFactory::new())->count(10)->create();
+        $query = 'query getBooks($after: String) { books(first: 3, after: $after) { edges { node { id } } pageInfo { endCursor hasNextPage } } }';
+
+        $ids = [];
+        $after = null;
+        for ($page = 0; $page < 10; ++$page) {
+            $books = $this->postJson('/api/graphql', ['query' => $query, 'variables' => ['after' => $after]], ['accept' => ['application/json']])->json('data.books');
+            array_push($ids, ...array_column(array_column($books['edges'], 'node'), 'id'));
+            if (!$books['pageInfo']['hasNextPage']) {
+                break;
+            }
+            $after = $books['pageInfo']['endCursor'];
+        }
+
+        $this->assertSame(3, $page, 'Four pages of 3 cover 10 books.');
+        $this->assertCount(10, $ids);
+        $this->assertCount(10, array_unique($ids), 'A page repeats rows an earlier page returned.');
+    }
 }
