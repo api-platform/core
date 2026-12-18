@@ -38,6 +38,7 @@
         <xsd:attribute name="deprecationReason" type="xsd:string"/>
         <xsd:attribute name="fetchable" type="xsd:boolean"/>
         <xsd:attribute name="fetchEager" type="xsd:boolean"/>
+        <xsd:attribute name="fetchMode" type="xsd:string"/>
         <xsd:attribute name="push" type="xsd:boolean"/>
         <xsd:attribute name="security" type="xsd:string"/>
         <xsd:attribute name="securityPostDenormalize" type="xsd:string"/>

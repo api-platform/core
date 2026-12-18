@@ -78,6 +78,7 @@ final class YamlPropertyExtractor extends AbstractPropertyExtractor
                     'deprecationReason' => $this->phpize($propertyValues, 'deprecationReason', 'string'),
                     'fetchable' => $this->phpize($propertyValues, 'fetchable', 'bool'),
                     'fetchEager' => $this->phpize($propertyValues, 'fetchEager', 'bool'),
+                    'fetchMode' => $this->phpize($propertyValues, 'fetchMode', 'string'),
                     'push' => $this->phpize($propertyValues, 'push', 'bool'),
                     'security' => $this->phpize($propertyValues, 'security', 'string'),
                     'securityPostDenormalize' => $this->phpize($propertyValues, 'securityPostDenormalize', 'string'),

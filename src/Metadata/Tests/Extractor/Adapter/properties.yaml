@@ -15,6 +15,7 @@ properties:
             example: 'Lorem ipsum dolor sit amet'
             fetchable: true
             fetchEager: true
+            fetchMode: batch
             jsonldContext:
                 bar:
                     foo:

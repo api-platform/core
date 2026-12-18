@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace ApiPlatform\Metadata\Tests;
 
 use ApiPlatform\Metadata\ApiProperty;
+use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Serializer\Attribute\Context;
@@ -50,6 +51,14 @@ final class ApiPropertyTest extends TestCase
         yield 'MaxDepth' => [new MaxDepth(2)];
         yield 'SerializedName' => [new SerializedName('full_name')];
         yield 'SerializedPath' => [new SerializedPath('[profile][name]')];
+    }
+
+    public function testInvalidFetchModeThrows(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The "fetchMode" option only accepts "batch", "lazy" given.');
+
+        new ApiProperty(fetchMode: 'lazy');
     }
 
     public function testWithSerializeKeepsAList(): void
