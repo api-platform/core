@@ -24,12 +24,20 @@ final class DynamicResourceNameCollectionFactory implements ResourceNameCollecti
 
     public function create(): ResourceNameCollection
     {
-        $names = iterator_to_array($this->decorated->create());
+        $resourceNameCollection = $this->decorated->create();
+        $names = iterator_to_array($resourceNameCollection);
 
         if (!\in_array(DynamicResourceHost::class, $names, true)) {
-            return new ResourceNameCollection($names);
+            return $resourceNameCollection;
         }
 
-        return new ResourceNameCollection([...$names, ...array_keys(DynamicResourceDefinitions::all())]);
+        $collected = [];
+        foreach ($names as $name) {
+            if (null !== $shortName = $resourceNameCollection->getCollectedShortName($name)) {
+                $collected[$name] = $shortName;
+            }
+        }
+
+        return new ResourceNameCollection([...$names, ...array_keys(DynamicResourceDefinitions::all())], $collected);
     }
 }
