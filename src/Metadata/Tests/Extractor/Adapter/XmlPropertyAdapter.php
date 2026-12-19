@@ -51,7 +51,7 @@ final class XmlPropertyAdapter implements PropertyAdapterInterface
     ];
 
     // TODO: add serialize support for XML (policy is Laravel-only)
-    private const EXCLUDE = ['policy', 'serialize'];
+    private const EXCLUDE = ['policy', 'serialize', 'constraints'];
 
     /**
      * {@inheritdoc}
