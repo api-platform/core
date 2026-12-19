@@ -15,7 +15,6 @@ namespace ApiPlatform\Doctrine\Orm\Filter;
 
 use ApiPlatform\Doctrine\Common\Filter\OpenApiFilterTrait;
 use ApiPlatform\Doctrine\Common\Filter\OrderFilterInterface;
-use ApiPlatform\Doctrine\Common\Filter\SortFilterTrait;
 use ApiPlatform\Doctrine\Orm\NestedPropertyHelperTrait;
 use ApiPlatform\Doctrine\Orm\Util\BCHelper;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
@@ -27,6 +26,8 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Parameter;
 use ApiPlatform\Metadata\SortFilterInterface;
 use ApiPlatform\OpenApi\Model\Parameter as OpenApiParameter;
+use ApiPlatform\State\ParameterNotFound;
+use ApiPlatform\State\Util\ParameterParserTrait;
 use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
 
@@ -47,7 +48,7 @@ final class SortFilter implements FilterInterface, JsonSchemaFilterInterface, Op
     use OpenApiFilterTrait {
         getOpenApiParameters as private getOpenApiFilterParameters;
     }
-    use SortFilterTrait;
+    use ParameterParserTrait;
 
     public function __construct(
         private readonly ?string $nullsComparison = null,
@@ -114,5 +115,53 @@ final class SortFilter implements FilterInterface, JsonSchemaFilterInterface, Op
     public function getOpenApiParameters(Parameter $parameter): OpenApiParameter|array|null
     {
         return $this->getOpenApiFilterParameters($parameter->withCastToArray($parameter->getCastToArray() ?? false));
+    }
+
+    private function getSortParameters(Parameter $parameter, ?Operation $operation, array $context): array
+    {
+        if (!preg_match('/^([^\[\]]+)\[([^\[\]]+)\]$/', $parameter->getKey() ?? '', $matches)) {
+            return [$parameter];
+        }
+
+        $filter = $parameter->getFilter();
+        $filterClass = \is_object($filter) ? $filter::class : $filter;
+
+        $parameters = [];
+        foreach ($operation?->getParameters() ?? [] as $other) {
+            $value = $other->getValue();
+            $otherFilter = $other->getFilter();
+            if (
+                null === $value
+                || $value instanceof ParameterNotFound
+                || (\is_object($otherFilter) ? $otherFilter::class : $otherFilter) !== $filterClass
+                || !preg_match('/^([^\[\]]+)\[([^\[\]]+)\]$/', $other->getKey() ?? '', $otherMatches)
+                || $otherMatches[1] !== $matches[1]
+            ) {
+                continue;
+            }
+
+            $parameters[$otherMatches[2]] = $other;
+        }
+
+        if (!\in_array($parameter, $parameters, true)) {
+            return [$parameter];
+        }
+
+        if (reset($parameters) !== $parameter) {
+            return [];
+        }
+
+        $value = $this->getParameterValues($parameter, $context['request'] ?? null, $context)[$matches[1]] ?? null;
+        $sortParameters = [];
+        foreach (\is_array($value) && array_is_list($value) ? $value : [$value] as $item) {
+            foreach (\is_array($item) ? $item : [] as $property => $_) {
+                if (isset($parameters[$property])) {
+                    $sortParameters[] = $parameters[$property];
+                    unset($parameters[$property]);
+                }
+            }
+        }
+
+        return [...$sortParameters, ...array_values($parameters)];
     }
 }
