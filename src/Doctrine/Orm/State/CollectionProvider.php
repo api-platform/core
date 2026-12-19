@@ -42,7 +42,7 @@ final class CollectionProvider implements ProviderInterface
     /**
      * @param QueryCollectionExtensionInterface[] $collectionExtensions
      */
-    public function __construct(ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory, ManagerRegistry $managerRegistry, private readonly iterable $collectionExtensions = [], ?ContainerInterface $handleLinksLocator = null)
+    public function __construct(ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory, ManagerRegistry $managerRegistry, private readonly iterable $collectionExtensions = [], ?ContainerInterface $handleLinksLocator = null, private readonly ?BatchRelationLoader $batchRelationLoader = null)
     {
         $this->resourceMetadataCollectionFactory = $resourceMetadataCollectionFactory;
         $this->handleLinksLocator = $handleLinksLocator;
@@ -50,6 +50,17 @@ final class CollectionProvider implements ProviderInterface
     }
 
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): iterable
+    {
+        $result = $this->fetch($operation, $uriVariables, $context);
+
+        if (null !== $this->batchRelationLoader) {
+            $this->batchRelationLoader->load($result, $operation, $this->getStateOptionsClass($operation, $operation->getClass(), Options::class));
+        }
+
+        return $result;
+    }
+
+    private function fetch(Operation $operation, array $uriVariables, array $context): iterable
     {
         $entityClass = $this->getStateOptionsClass($operation, $operation->getClass(), Options::class);
 
