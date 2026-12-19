@@ -72,6 +72,32 @@ final class SortFilterMultiplePropertiesTest extends ApiTestCase
     /**
      * @param list<string> $expected
      */
+    #[DataProvider('provideQueriesWithSeparateFilters')]
+    public function testPropertiesWithSeparateFiltersAreSortedInTheOrderOfTheRequest(string $query, array $expected): void
+    {
+        $resource = $this->isMongoDB() ? DocumentSortFilterMultipleProperties::class : SortFilterMultipleProperties::class;
+        $manager = $this->getManager();
+        $manager->persist(new $resource('a', null));
+        $manager->flush();
+
+        $response = self::createClient()->request('GET', 'sort_filter_multiple_properties_separate_filters?'.$query);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSame($expected, array_map(static fn (array $item): string => $item['name'].($item['size'] ?? ''), $response->toArray()['hydra:member']));
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function provideQueriesWithSeparateFilters(): iterable
+    {
+        yield 'size first' => ['order[size]=asc&order[name]=desc', ['b1', 'a1', 'b2', 'a']];
+        yield 'size first, nulls of its own filter' => ['order[size]=asc&order[name]=asc', ['a1', 'b1', 'b2', 'a']];
+    }
+
+    /**
+     * @param list<string> $expected
+     */
     #[DataProvider('provideGraphQlOrders')]
     public function testPropertiesAreSortedInTheOrderOfTheGraphQlArgument(string $order, array $expected): void
     {

@@ -59,7 +59,8 @@ final class SortFilter implements FilterInterface, JsonSchemaFilterInterface, Op
         }
 
         foreach ($this->getSortParameters($parameter, $operation, $context) as $sortParameter) {
-            $this->addSort($aggregationBuilder, $sortParameter, $context);
+            $filter = $sortParameter->getFilter();
+            ($filter instanceof self ? $filter : $this)->addSort($aggregationBuilder, $sortParameter, $context);
         }
     }
 
@@ -68,7 +69,13 @@ final class SortFilter implements FilterInterface, JsonSchemaFilterInterface, Op
      */
     private function addSort(Builder $aggregationBuilder, Parameter $parameter, array &$context): void
     {
-        if (null === $direction = $this->getSortDirection($parameter)) {
+        $value = $parameter->getValue(null);
+        if (!\is_string($value)) {
+            return;
+        }
+
+        $direction = strtoupper($value);
+        if (!\in_array($direction, ['ASC', 'DESC'], true)) {
             return;
         }
 

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Tests\Fixtures\TestBundle\Document;
 
+use ApiPlatform\Doctrine\Common\Filter\OrderFilterInterface;
 use ApiPlatform\Doctrine\Odm\Filter\SortFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\GetCollection;
@@ -26,6 +27,14 @@ use Doctrine\ODM\MongoDB\Mapping\Annotations as ODM;
         new GetCollection(
             parameters: [
                 'order[:property]' => new QueryParameter(filter: new SortFilter(), properties: ['name', 'size']),
+            ],
+        ),
+        new GetCollection(
+            uriTemplate: '/sort_filter_multiple_properties_separate_filters',
+            paginationEnabled: false,
+            parameters: [
+                'order[name]' => new QueryParameter(filter: new SortFilter(), property: 'name'),
+                'order[size]' => new QueryParameter(filter: new SortFilter(nullsComparison: OrderFilterInterface::NULLS_ALWAYS_LAST), property: 'size'),
             ],
         ),
     ],
@@ -45,8 +54,8 @@ class SortFilterMultipleProperties
     public function __construct(
         #[ODM\Field(type: 'string')]
         public string $name = '',
-        #[ODM\Field(type: 'int')]
-        public int $size = 0,
+        #[ODM\Field(type: 'int', nullable: true)]
+        public ?int $size = 0,
     ) {
     }
 }

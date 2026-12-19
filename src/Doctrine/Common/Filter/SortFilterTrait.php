@@ -25,26 +25,23 @@ trait SortFilterTrait
 {
     use ParameterParserTrait;
 
-    /**
-     * The sort parameters sharing a key, such as `order[name]` and `order[size]`, are applied by the first one in the order of the request.
-     *
-     * @param array<string, mixed> $context
-     *
-     * @return list<Parameter>
-     */
     private function getSortParameters(Parameter $parameter, ?Operation $operation, array $context): array
     {
         if (!preg_match('/^([^\[\]]+)\[([^\[\]]+)\]$/', $parameter->getKey() ?? '', $matches)) {
             return [$parameter];
         }
 
+        $filter = $parameter->getFilter();
+        $filterClass = \is_object($filter) ? $filter::class : $filter;
+
         $parameters = [];
         foreach ($operation?->getParameters() ?? [] as $other) {
             $value = $other->getValue();
+            $otherFilter = $other->getFilter();
             if (
                 null === $value
                 || $value instanceof ParameterNotFound
-                || $other->getFilter() !== $parameter->getFilter()
+                || (\is_object($otherFilter) ? $otherFilter::class : $otherFilter) !== $filterClass
                 || !preg_match('/^([^\[\]]+)\[([^\[\]]+)\]$/', $other->getKey() ?? '', $otherMatches)
                 || $otherMatches[1] !== $matches[1]
             ) {
@@ -63,31 +60,16 @@ trait SortFilterTrait
         }
 
         $value = $this->getParameterValues($parameter, $context['request'] ?? null, $context)[$matches[1]] ?? null;
-        $positions = [];
+        $sortParameters = [];
         foreach (\is_array($value) && array_is_list($value) ? $value : [$value] as $item) {
             foreach (\is_array($item) ? $item : [] as $property => $_) {
-                $positions[$property] ??= \count($positions);
+                if (isset($parameters[$property])) {
+                    $sortParameters[] = $parameters[$property];
+                    unset($parameters[$property]);
+                }
             }
         }
 
-        uksort($parameters, static fn (int|string $a, int|string $b): int => ($positions[$a] ?? \PHP_INT_MAX) <=> ($positions[$b] ?? \PHP_INT_MAX));
-
-        return array_values($parameters);
-    }
-
-    private function getSortDirection(Parameter $parameter): ?string
-    {
-        $value = $parameter->getValue(null);
-        if (\is_array($value) && array_is_list($value)) {
-            $value = end($value);
-        }
-
-        if (!\is_string($value)) {
-            return null;
-        }
-
-        $direction = strtoupper($value);
-
-        return \in_array($direction, ['ASC', 'DESC'], true) ? $direction : null;
+        return [...$sortParameters, ...array_values($parameters)];
     }
 }
