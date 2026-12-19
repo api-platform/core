@@ -154,13 +154,15 @@ trait ParameterValidationConstraints
                 default => null,
             };
 
-            if ($type) {
+            if ($type && ($parameter->getExtraProperties()['native_type_schema'] ?? false)) {
                 $typeOrBlank = [new Type(type: $type), new Blank()];
                 $assertions[] = new AtLeastOneOf(
                     constraints: [...$typeOrBlank, new All([new AtLeastOneOf($typeOrBlank)])],
                     message: \sprintf('This value should be of type %s.', $type),
                     includeInternalMessages: false,
                 );
+            } elseif ($type) {
+                $assertions[] = new Type(type: $type);
             }
         }
 

@@ -52,6 +52,8 @@ final class NativeTypeParameterTest extends ApiTestCase
         yield ['quantity[]=1&quantity[]=many', 'quantity: This value should be of type integer.'];
         yield ['ratio=half', 'ratio: This value should be of type float.'];
         yield ['active=maybe', 'active: This value should be of type boolean.'];
+        yield ['count=', 'count: This value should be of type integer.'];
+        yield ['count[]=1&count[]=2', 'count: This value should be of type integer.'];
     }
 
     /**
@@ -87,5 +89,6 @@ final class NativeTypeParameterTest extends ApiTestCase
         yield ['quantity=2&ratio=0.5&active=false', ['quantity' => 2, 'ratio' => 0.5, 'active' => false]];
         yield ['quantity[]=1&quantity[]=2', ['quantity' => [1, 2]]];
         yield ['quantity=&ratio=&active=', ['quantity' => '', 'ratio' => '', 'active' => '']];
+        yield ['custom=abc', ['custom' => 'code-abc']];
     }
 }

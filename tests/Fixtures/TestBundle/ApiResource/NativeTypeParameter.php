@@ -26,6 +26,8 @@ use Symfony\Component\TypeInfo\TypeIdentifier;
         'quantity' => new QueryParameter(nativeType: new BuiltinType(TypeIdentifier::INT), castToNativeType: true),
         'ratio' => new QueryParameter(nativeType: new BuiltinType(TypeIdentifier::FLOAT), castToNativeType: true),
         'active' => new QueryParameter(nativeType: new BuiltinType(TypeIdentifier::BOOL), castToNativeType: true),
+        'custom' => new QueryParameter(nativeType: new BuiltinType(TypeIdentifier::INT), castToNativeType: true, castFn: [self::class, 'toCode']),
+        'count' => new QueryParameter(schema: ['type' => 'integer'], castToNativeType: true),
     ],
     provider: [self::class, 'provide'],
 )]
@@ -50,5 +52,10 @@ final class NativeTypeParameter
         }
 
         return [new self(1, $values)];
+    }
+
+    public static function toCode(mixed $value): string
+    {
+        return 'code-'.$value;
     }
 }

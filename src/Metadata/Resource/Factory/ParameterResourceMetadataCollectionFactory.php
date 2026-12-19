@@ -421,8 +421,9 @@ final class ParameterResourceMetadataCollectionFactory implements ResourceMetada
                 'type' => $enumType->getBackingType()->isIdentifiedBy(TypeIdentifier::INT) ? 'integer' : 'string',
                 'enum' => array_column($enumType->getClassName()::cases(), 'value'),
             ];
-        } elseif (!isset($parameter->getSchema()['type']) && $schemaType = $this->getSchemaType($nativeType)) {
+        } elseif (!isset($parameter->getSchema()['type']) && null === $parameter->getCastFn() && $schemaType = $this->getSchemaType($nativeType)) {
             $schema = ['type' => $schemaType];
+            $parameter = $parameter->withExtraProperties([...$parameter->getExtraProperties(), 'native_type_schema' => true]);
         } else {
             return $parameter;
         }
