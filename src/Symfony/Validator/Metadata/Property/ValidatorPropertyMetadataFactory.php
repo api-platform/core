@@ -99,6 +99,10 @@ final class ValidatorPropertyMetadataFactory implements PropertyMetadataFactoryI
             return $propertyMetadata;
         }
 
+        if (!class_exists($resourceClass) && !interface_exists($resourceClass)) {
+            return $propertyMetadata->withRequired($required ?? false);
+        }
+
         $validatorClassMetadata = $this->validatorMetadataFactory->getMetadataFor($resourceClass);
 
         if (!$validatorClassMetadata instanceof ValidatorClassMetadataInterface) {

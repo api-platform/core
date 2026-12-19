@@ -61,7 +61,7 @@ trait LinksHandlerTrait
             }
 
             $fromClass = $link->getFromClass();
-            if (!$this->managerRegistry->getManagerForClass($fromClass)) {
+            if (!class_exists($fromClass) || !$this->managerRegistry->getManagerForClass($fromClass)) {
                 $fromClass = $this->getLinkFromClass($link, $operation);
             }
 

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Metadata;
 
+use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use Symfony\Component\Serializer\Attribute\Context;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\Ignore;
@@ -52,6 +53,8 @@ final class ApiProperty
      * @param string|null                                                                                                                                 $property                The property name
      * @param Context|Groups|Ignore|SerializedName|SerializedPath|MaxDepth|array<array-key, Context|Groups|Ignore|SerializedName|SerializedPath|MaxDepth> $serialize               Serializer attributes
      * @param Type|null                                                                                                                                   $nativeType              The internal PHP type
+     * @param string|null                                                                                                                                 $fetchMode               Relation loading strategy, only "batch" is supported by Doctrine ORM
+     * @param list<object>|null                                                                                                                           $constraints             Validation constraints (Symfony\Component\Validator\Constraint instances) applied to this property of a resource that is not a PHP class
      */
     public function __construct(
         private ?string $description = null,
@@ -219,7 +222,13 @@ final class ApiProperty
         private ?bool $hydra = null,
         ?Type $nativeType = null,
         private array $extraProperties = [],
+        private ?string $fetchMode = null,
+        /**
+         * @experimental
+         */
+        private ?array $constraints = null,
     ) {
+        $this->assertValidFetchMode($fetchMode);
         $this->types = \is_string($types) ? (array) $types : $types;
         $this->serialize = (null === $serialize || \is_array($serialize)) ? $serialize : [$serialize];
         $this->nativeType = $nativeType;
@@ -403,6 +412,28 @@ final class ApiProperty
         return $self;
     }
 
+    public function getFetchMode(): ?string
+    {
+        return $this->fetchMode;
+    }
+
+    public function withFetchMode(?string $fetchMode): static
+    {
+        $this->assertValidFetchMode($fetchMode);
+
+        $self = clone $this;
+        $self->fetchMode = $fetchMode;
+
+        return $self;
+    }
+
+    private function assertValidFetchMode(?string $fetchMode): void
+    {
+        if (null !== $fetchMode && 'batch' !== $fetchMode) {
+            throw new InvalidArgumentException(\sprintf('The "fetchMode" option only accepts "batch", "%s" given.', $fetchMode));
+        }
+    }
+
     public function getJsonldContext(): ?array
     {
         return $this->jsonldContext;
@@ -557,6 +588,29 @@ final class ApiProperty
     {
         $self = clone $this;
         $self->extraProperties = $extraProperties;
+
+        return $self;
+    }
+
+    /**
+     * @experimental
+     *
+     * @return list<object>|null
+     */
+    public function getConstraints(): ?array
+    {
+        return $this->constraints;
+    }
+
+    /**
+     * @experimental
+     *
+     * @param list<object> $constraints
+     */
+    public function withConstraints(array $constraints): static
+    {
+        $self = clone $this;
+        $self->constraints = $constraints;
 
         return $self;
     }

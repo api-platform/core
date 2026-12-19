@@ -1,6 +1,6 @@
 # Changelog
 
-## v5.1.0-beta.1
+## v5.1.0
 
 API Platform 5.1 contains every change shipped in the v5.0.x releases, plus the changes below.
 
@@ -23,6 +23,8 @@ API Platform 5.1 contains every change shipped in the v5.0.x releases, plus the 
 * HAL: HAL-FORMS templates (`application/prs.hal-forms+json`) and a templated `search` link on collections ([#8957](https://github.com/api-platform/core/pull/8957), [#8958](https://github.com/api-platform/core/pull/8958)).
 * Metadata: `UriVariablesFromIriInterface::getUriVariablesFromIri()` returns the URI variables of an IRI without loading the item. The item is neither loaded nor checked, use it for IRIs you trust ([#8841](https://github.com/api-platform/core/pull/8841)).
 * ReDoc: the documentation page uses Redoc 3, loaded as an ES module (telemetry disabled). Laravel apps must republish the assets (`php artisan vendor:publish --tag=api-platform-assets --force`), assets served from another origin need CORS headers, and copied templates or scripts using the `Redoc` global must be updated ([#8966](https://github.com/api-platform/core/pull/8966)).
+* Doctrine ORM: `#[ApiProperty(fetchMode: 'batch')]` loads a relation of the serialized resources with one query per relation instead of joins ([#9041](https://github.com/api-platform/core/pull/9041)). To-one relations to a `JOINED` inheritance root are fetch-joined ([#9043](https://github.com/api-platform/core/pull/9043)).
+* Named resources ([RFC #8791](https://github.com/api-platform/core/issues/8791), experimental): a resource can be identified by a name that is not a PHP class, and is read, written and validated through the `constraints` of `ApiProperty` ([#8989](https://github.com/api-platform/core/pull/8989)).
 
 ### Breaking changes
 
@@ -90,6 +92,15 @@ API Platform 5.1 contains every change shipped in the v5.0.x releases, plus the 
 * [6513bd1d8](https://github.com/api-platform/core/commit/6513bd1d8f8156789781307d868da6e14ff2438b) feat(jsonschema): describe PHPDoc array shapes as objects (#8767)
 * [af3437556](https://github.com/api-platform/core/commit/af3437556f24ad3c2df1404c1264558ea907c1e8) feat(graphql): map scalar arrays to typed lists (#8619)
 * [cec0a65a4](https://github.com/api-platform/core/commit/cec0a65a41c82f31fd2c5a465f93fba79acef07b) feat(metadata): deprecate the compositeIdentifier argument of ApiResource (#8695)
+* [5afad4f76](https://github.com/api-platform/core/commit/5afad4f76d2dfc8d9b051b758bbc7210b525a1eb) feat(openapi): infer uri variable schema from the identifier property (#9014)
+* [b1db378cb](https://github.com/api-platform/core/commit/b1db378cb8077b3e78535da08203fb87e33cce3f) feat(doctrine): honor_fetch_eager for to-one (#9021)
+* [0d59a125d](https://github.com/api-platform/core/commit/0d59a125db8e0dce197a7dac89dbb7e91943fcab) feat(metadata): add fetchMode to ApiProperty (#9040)
+* [4aae68a17](https://github.com/api-platform/core/commit/4aae68a17c8238966e0bd1b856c254a18b134f42) feat(doctrine): batch load collections (#9041)
+* [6ba0a69ea](https://github.com/api-platform/core/commit/6ba0a69eaa6935ee9958960d143ecbd46e053da4) feat(doctrine): batch load embedded to-one relations (#9042)
+* [dc1e605d7](https://github.com/api-platform/core/commit/dc1e605d7d99122abe3be088094eb38c4433461d) feat(doctrine): fetch join to-one relations to joined inheritance (#9043)
+* [a264c96db](https://github.com/api-platform/core/commit/a264c96dbe4309833e0dac24fca7ceb64ba5c664) feat(metadata): read named resources (#8989)
+* [ede4046c2](https://github.com/api-platform/core/commit/ede4046c2acaf9ffdb3175665e4c4075f0df3e67) feat(serializer): write named resources (#8990)
+* [baf917acd](https://github.com/api-platform/core/commit/baf917acd15ec1b531f5919d0988062fbceddd53) feat(symfony): validate named resources (#8991)
 
 ### Bug fixes
 
@@ -100,6 +111,35 @@ API Platform 5.1 contains every change shipped in the v5.0.x releases, plus the 
 * [e289136ad](https://github.com/api-platform/core/commit/e289136adbfe4a1488d41fdedfeb3917ed7e54d5) fix(hydra): document sub-resource operations on parent link (#8876)
 * [5cb08494e](https://github.com/api-platform/core/commit/5cb08494ed36b52c11646e4d4d61fa7b8b7421c1) fix(httpcache): purge once per request (#8869)
 * [9438ec1fd](https://github.com/api-platform/core/commit/9438ec1fd3fd90752f71efa8a2de54c95edb882f) fix(jsonld): use json-streamer PropertyValueTransformerInterface on symfony 8.1 (#8784)
+* [8a5c11c1b](https://github.com/api-platform/core/commit/8a5c11c1b189f133bf505d5d7a1e70e7212dc92d) fix(metadata): skip blank node lookup in resource build (#9031)
+* [7e0a89b03](https://github.com/api-platform/core/commit/7e0a89b0399fdb6c2c1be81a986b7e9c05c3aacf) fix(doctrine): object-mapper is optional in eager loading (#9017)
+* [f54bb17e4](https://github.com/api-platform/core/commit/f54bb17e47a3c37c0ba916df5462176b995dfcd8) fix(laravel): skip abstract classes in eloquent metadata (#9039)
+* [5c41d1edf](https://github.com/api-platform/core/commit/5c41d1edf8b8780845a218ba9c63e55327c11001) fix(metadata): support resources identified by a name which is not a class (#8997)
+
+### Performance
+
+* [f71dd2def](https://github.com/api-platform/core/commit/f71dd2defaf77ed45d8f12d3c9e77659d69fad44) perf(doctrine): cache shape eager-loading relations (#9035)
+* [289e53e78](https://github.com/api-platform/core/commit/289e53e78811a46bc7582263055a7446e4cc4eff) perf(symfony): memoize skolem iri decision (#9038)
+
+## v5.0.15
+
+### Bug fixes
+
+* [3f8186d5e](https://github.com/api-platform/core/commit/3f8186d5e6c28ee73bc460915ef16c6ada4290be) fix(mcp): report a refused tool call as an isError result (#9047)
+* [535b3be4d](https://github.com/api-platform/core/commit/535b3be4d072a7b780cf6a848003a7aeeda3465d) fix(jsonapi): reject malformed sparse fieldsets (#9019)
+* [6dd0ca4e2](https://github.com/api-platform/core/commit/6dd0ca4e2888775173a633a764b2b607204c9176) fix(laravel): type subclasses of to-many relations as collections (#9008)
+* [7b8afee70](https://github.com/api-platform/core/commit/7b8afee701dfdc3d2a9d5b00d91d60da9d4f1f00) fix(laravel): keep a flat itemsPerPage next to a bracketed JSON:API page (#9029)
+* [8f00fecbf](https://github.com/api-platform/core/commit/8f00fecbfced4e4d3111102eff98ef28a500400d) fix(jsonapi): throw a framework-agnostic 400 (#9020)
+* [9a20a22ad](https://github.com/api-platform/core/commit/9a20a22ad23638ceec09a919c97a7f22304f001e) fix(openapi): use form style for array query params (#9037)
+* [b517e9742](https://github.com/api-platform/core/commit/b517e97421d723e8f75f457f716a4747cfb51b98) fix(doctrine): apply the built-in filters declared with their class name (#9010)
+* [b61a4a885](https://github.com/api-platform/core/commit/b61a4a885e9001dcc88f6ea88ede65b989895560) fix(jsonapi): document SparseFieldset as deepObject OpenAPI parameter (#9032)
+* [c0c0d183a](https://github.com/api-platform/core/commit/c0c0d183a6dea6bc776b2a0118d2d293b8051a38) fix: redirect alternate resources to the canonical IRI on every 3xx status (#9033)
+
+### Dependencies
+
+* [5c92e998d](https://github.com/api-platform/core/commit/5c92e998dd6b3abd1dd39bd2da347e16faa2b8a8) chore: require the patched sibling packages (#8994)
+* [70c7387d0](https://github.com/api-platform/core/commit/70c7387d0b9f8f980401e356239bdb42bfb34623) chore: require the patched serializer in hal and json-api (#8995)
+* [6268a25f8](https://github.com/api-platform/core/commit/6268a25f8dbac2b1f964e7a4aeba1de2c48cf6be) chore: update swagger-ui, redoc and open-sans assets (#9013)
 
 ## v5.0.14
 

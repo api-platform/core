@@ -59,6 +59,7 @@ final class XmlPropertyExtractor extends AbstractPropertyExtractor
                 'deprecationReason' => $this->phpize($property, 'deprecationReason', 'string'),
                 'fetchable' => $this->phpize($property, 'fetchable', 'bool'),
                 'fetchEager' => $this->phpize($property, 'fetchEager', 'bool'),
+                'fetchMode' => $this->phpize($property, 'fetchMode', 'string'),
                 'jsonldContext' => isset($property->jsonldContext->values) ? $this->buildValues($property->jsonldContext->values) : null,
                 'openapiContext' => isset($property->openapiContext->values) ? $this->buildValues($property->openapiContext->values) : null,
                 'jsonSchemaContext' => isset($property->jsonSchemaContext->values) ? $this->buildValues($property->jsonSchemaContext->values) : null,

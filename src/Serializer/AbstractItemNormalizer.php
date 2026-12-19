@@ -24,6 +24,7 @@ use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
+use ApiPlatform\Metadata\ResourceAwareInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\SubtypeResolverInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
@@ -102,7 +103,8 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
             $defaultContext['circular_reference_handler'] = fn ($object): ?string => $this->iriConverter->getIriFromResource($object);
         }
 
-        parent::__construct($classMetadataFactory, $nameConverter, null, null, \Closure::fromCallable($this->getObjectClass(...)), $defaultContext);
+        // Symfony's class metadata and reflection need a real PHP class: the resource name is in context['resource_class']
+        parent::__construct($classMetadataFactory, $nameConverter, null, null, fn (object $object): string => $this->getRealClassName($object::class), $defaultContext);
         $this->propertyAccessor = $propertyAccessor ?: PropertyAccess::createPropertyAccessor();
         $this->resourceAccessChecker = $resourceAccessChecker;
         $this->resourceMetadataCollectionFactory = $resourceMetadataCollectionFactory;
@@ -274,6 +276,10 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
             return true;
         }
 
+        if (null !== $this->getNamedResource($type, $context)) {
+            return true;
+        }
+
         return $this->localCache[$type] ?? $this->localCache[$type] = $this->resourceClassResolver->isResourceClass($type);
     }
 
@@ -357,6 +363,12 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
 
     private function resolveDenormalizationTarget(mixed $data, string $type, ?string $format, array $context, mixed $replacedClass): DenormalizationTarget
     {
+        if (null !== $namedResource = $this->getNamedResource($type, $context)) {
+            $context['api_denormalize'] = true;
+
+            return new DenormalizationTarget($type, $namedResource, $this->extractObjectToPopulate($type, $context, static::OBJECT_TO_POPULATE), $data, $context);
+        }
+
         $resourceClass = $type;
         $objectToPopulate = $this->extractObjectToPopulate($resourceClass, $context, static::OBJECT_TO_POPULATE);
         $populatedClass = null !== $objectToPopulate ? $this->getObjectClass($objectToPopulate) : null;
@@ -1093,6 +1105,20 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
         }
 
         return $values;
+    }
+
+    private function getNamedResource(string $type, array $context): ?string
+    {
+        if (!is_a($type, ResourceAwareInterface::class, true)) {
+            return null;
+        }
+
+        $resource = $context['resource_class'] ?? null;
+        if (!\is_string($resource) || class_exists($resource) || interface_exists($resource) || !$this->resourceClassResolver->isResourceClass($resource)) {
+            return null;
+        }
+
+        return $resource;
     }
 
     /**

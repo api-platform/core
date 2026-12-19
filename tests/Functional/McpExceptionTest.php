@@ -20,12 +20,6 @@ use ApiPlatform\Tests\SetupClassResourcesTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\AI\McpBundle\McpBundle;
 
-/**
- * A caller-facing HTTP exception thrown by a state provider or processor must reach the client as a
- * JSON-RPC error carrying its own message, whether it implements API Platform's
- * HttpExceptionInterface or Symfony's: without that, the SDK replaces the message with its generic
- * "Internal server error." and the caller cannot tell a missing resource from a server fault.
- */
 final class McpExceptionTest extends ApiTestCase
 {
     use RecreateSchemaTrait;
@@ -58,8 +52,7 @@ final class McpExceptionTest extends ApiTestCase
         $client = self::createClient();
         $result = $this->callTool($client, $this->initializeMcpSession($client), $tool, ['text' => 'hello'])->toArray(false);
 
-        self::assertArrayNotHasKey('result', $result, \sprintf('Tool "%s" returned a result instead of an error.', $tool));
-        self::assertSame($expectedMessage, $result['error']['message'] ?? null);
+        self::assertToolErrorResult($expectedMessage, $result);
     }
 
     public function testExceptionMappedByExceptionToStatusReachesTheCaller(): void
@@ -69,8 +62,17 @@ final class McpExceptionTest extends ApiTestCase
         $client = self::createClient();
         $result = $this->callTool($client, $this->initializeMcpSession($client), 'mapped_domain_exception_tool', ['text' => 'hello'])->toArray(false);
 
-        self::assertArrayNotHasKey('result', $result);
-        self::assertSame('Contact 42 not found.', $result['error']['message'] ?? null);
+        self::assertToolErrorResult('Contact 42 not found.', $result);
+    }
+
+    /**
+     * @param array<string, mixed> $result
+     */
+    private static function assertToolErrorResult(string $expectedMessage, array $result): void
+    {
+        self::assertArrayNotHasKey('error', $result);
+        self::assertTrue($result['result']['isError'] ?? null);
+        self::assertSame([['type' => 'text', 'text' => $expectedMessage]], $result['result']['content'] ?? null);
     }
 
     private function skipUnlessMcpIsAvailable(): void

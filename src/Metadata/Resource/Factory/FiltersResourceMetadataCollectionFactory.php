@@ -44,15 +44,20 @@ final class FiltersResourceMetadataCollectionFactory implements ResourceMetadata
         try {
             $reflectionClass = new \ReflectionClass($resourceClass);
         } catch (\ReflectionException) {
-            throw new ResourceClassNotFoundException(\sprintf('Resource "%s" not found.', $resourceClass));
+            if (0 === \count($resourceMetadataCollection)) {
+                throw new ResourceClassNotFoundException(\sprintf('Resource "%s" not found.', $resourceClass));
+            }
+
+            $reflectionClass = null;
         }
 
-        $classFilters = $this->readFilterAttributes($reflectionClass);
         $filters = [];
 
-        foreach ($classFilters as $id => [$args, $filterClass, $attribute]) {
-            if (!$attribute->alias) {
-                $filters[] = $id;
+        if ($reflectionClass) {
+            foreach ($this->readFilterAttributes($reflectionClass) as $id => [$args, $filterClass, $attribute]) {
+                if (!$attribute->alias) {
+                    $filters[] = $id;
+                }
             }
         }
 

@@ -65,8 +65,9 @@ final class McpSecurityTest extends ApiTestCase
         $client = self::createClient();
         $result = $this->callTool($client, $this->initializeMcpSession($client), $tool, $arguments)->toArray(false);
 
-        self::assertArrayNotHasKey('result', $result, \sprintf('Tool "%s" ran for an anonymous caller.', $tool));
-        self::assertSame('Access Denied.', $result['error']['message'] ?? null);
+        self::assertArrayNotHasKey('error', $result);
+        self::assertTrue($result['result']['isError'] ?? null, \sprintf('Tool "%s" ran for an anonymous caller.', $tool));
+        self::assertSame([['type' => 'text', 'text' => 'Access Denied.']], $result['result']['content'] ?? null);
     }
 
     /**

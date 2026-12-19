@@ -36,9 +36,12 @@ use Mcp\Schema\Request\PingRequest;
 use Mcp\Schema\Request\ReadResourceRequest;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Server\Session\SessionInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request as HttpRequest;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 
 class HandlerTest extends TestCase
 {
@@ -312,13 +315,7 @@ class HandlerTest extends TestCase
         $handler->handle((new ReadResourceRequest('dummy://docs'))->withId('req-1'), $this->createStub(SessionInterface::class));
     }
 
-    /**
-     * MCP has no HTTP response to carry a status code, so a caller-facing exception
-     * becomes a JSON-RPC error carrying its message.
-     *
-     * @see https://github.com/api-platform/core/pull/8436
-     */
-    public function testHandleConvertsAProviderHttpExceptionIntoAJsonRpcError(): void
+    public function testHandleConvertsAProviderHttpExceptionIntoAToolErrorResult(): void
     {
         $operation = new McpTool(name: 'createDummy', class: \stdClass::class);
 
@@ -330,15 +327,12 @@ class HandlerTest extends TestCase
 
         $handler = $this->createHandler($this->createOperationMetadataFactory($operation), $provider, $processor);
 
-        $error = $handler->handle((new CallToolRequest('createDummy', []))->withId('req-1'), $this->createStub(SessionInterface::class));
+        $response = $handler->handle((new CallToolRequest('createDummy', []))->withId('req-1'), $this->createStub(SessionInterface::class));
 
-        $this->assertInstanceOf(Error::class, $error);
-        $this->assertSame(Error::INTERNAL_ERROR, $error->code);
-        $this->assertSame('Invalid argument "name".', $error->message);
-        $this->assertSame('req-1', $error->id);
+        $this->assertToolErrorResult('Invalid argument "name".', 'req-1', $response);
     }
 
-    public function testHandleConvertsAProcessorHttpExceptionIntoAJsonRpcError(): void
+    public function testHandleConvertsAProcessorHttpExceptionIntoAToolErrorResult(): void
     {
         $operation = new McpTool(name: 'createDummy', class: \stdClass::class);
 
@@ -350,12 +344,58 @@ class HandlerTest extends TestCase
 
         $handler = $this->createHandler($this->createOperationMetadataFactory($operation), $provider, $processor);
 
-        $error = $handler->handle((new CallToolRequest('createDummy', []))->withId(7), $this->createStub(SessionInterface::class));
+        $response = $handler->handle((new CallToolRequest('createDummy', []))->withId(7), $this->createStub(SessionInterface::class));
+
+        $this->assertToolErrorResult('Cannot persist.', 7, $response);
+    }
+
+    #[DataProvider('remappedHttpExceptionProvider')]
+    public function testHandleClassifiesAnHttpExceptionByItsMappedStatus(\Throwable $exception, int $mappedStatus, bool $expectsToolErrorResult): void
+    {
+        $operation = new McpTool(name: 'createDummy', class: \stdClass::class, exceptionToStatus: [$exception::class => $mappedStatus]);
+
+        $provider = $this->createStub(ProviderInterface::class);
+        $provider->method('provide')->willThrowException($exception);
+
+        $handler = $this->createHandler($this->createOperationMetadataFactory($operation), $provider);
+
+        $response = $handler->handle((new CallToolRequest('createDummy', []))->withId('req-1'), $this->createStub(SessionInterface::class));
+
+        if ($expectsToolErrorResult) {
+            $this->assertToolErrorResult($exception->getMessage(), 'req-1', $response);
+
+            return;
+        }
+
+        $this->assertInstanceOf(Error::class, $response);
+        $this->assertSame(Error::INTERNAL_ERROR, $response->code);
+        $this->assertSame($exception->getMessage(), $response->message);
+    }
+
+    /**
+     * @return iterable<string, array{\Throwable, int, bool}>
+     */
+    public static function remappedHttpExceptionProvider(): iterable
+    {
+        yield 'server error mapped to a client error' => [new ServiceUnavailableHttpException(null, 'Slow down.'), 429, true];
+        yield 'client error mapped to a server error' => [new ConflictHttpException('Lock busy.'), 503, false];
+    }
+
+    public function testHandleConvertsAResourceHttpExceptionIntoAJsonRpcError(): void
+    {
+        $operation = new McpResource(uri: 'dummy://docs', name: 'docs', class: \stdClass::class);
+
+        $provider = $this->createStub(ProviderInterface::class);
+        $provider->method('provide')->willThrowException(new BadRequestException('Unknown document.'));
+
+        $handler = $this->createHandler($this->createOperationMetadataFactory($operation), $provider);
+
+        $error = $handler->handle((new ReadResourceRequest('dummy://docs'))->withId('req-1'), $this->createStub(SessionInterface::class));
 
         $this->assertInstanceOf(Error::class, $error);
         $this->assertSame(Error::INTERNAL_ERROR, $error->code);
-        $this->assertSame('Cannot persist.', $error->message);
-        $this->assertSame(7, $error->id);
+        $this->assertSame('Unknown document.', $error->message);
+        $this->assertSame('req-1', $error->id);
     }
 
     /**
@@ -405,6 +445,15 @@ class HandlerTest extends TestCase
         $operationMetadataFactory->method('create')->willReturn($operation);
 
         return $operationMetadataFactory;
+    }
+
+    private function assertToolErrorResult(string $expectedMessage, string|int $expectedId, Response|Error $response): void
+    {
+        $this->assertInstanceOf(Response::class, $response);
+        $this->assertSame($expectedId, $response->id);
+        $this->assertInstanceOf(CallToolResult::class, $response->result);
+        $this->assertTrue($response->result->isError);
+        $this->assertEquals([new TextContent($expectedMessage)], $response->result->content);
     }
 
     private function createHandler(

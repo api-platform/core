@@ -297,6 +297,10 @@ final class SchemaFactory implements SchemaFactoryInterface, SchemaFactoryAwareI
      */
     private function getDiscriminatorTypes(string $class): array
     {
+        if (!class_exists($class) && !interface_exists($class)) {
+            return [];
+        }
+
         $types = [];
         $mapped = $from = $class;
         while ($this->classDiscriminatorResolver && null !== $from && $mapping = $this->classDiscriminatorResolver->getMappingForMappedObject($from)) {
