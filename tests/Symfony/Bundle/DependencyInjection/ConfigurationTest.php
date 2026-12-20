@@ -30,6 +30,7 @@ use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\JsonStreamer\JsonStreamWriter;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
+use Symfony\Component\WebLink\JsonLinksetSerializer;
 
 /**
  * @author Kévin Dunglas <dunglas@gmail.com>
@@ -121,6 +122,7 @@ class ConfigurationTest extends TestCase
             'enable_entrypoint' => true,
             'enable_re_doc' => true,
             'enable_docs' => true,
+            'enable_api_catalog' => class_exists(JsonLinksetSerializer::class),
             'enable_profiler' => true,
             'graphql' => [
                 'enabled' => true,

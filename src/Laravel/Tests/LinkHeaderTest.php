@@ -33,6 +33,8 @@ class LinkHeaderTest extends TestCase
             $config->set('app.debug', true);
             $config->set('api-platform.formats', ['jsonld' => ['application/ld+json']]);
             $config->set('api-platform.docs_formats', ['jsonld' => ['application/ld+json']]);
+            // The entrypoint also links to the API catalog, which is tested on its own
+            $config->set('api-platform.enable_api_catalog', false);
         });
     }
 

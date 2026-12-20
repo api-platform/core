@@ -11,6 +11,8 @@
 
 declare(strict_types=1);
 
+use ApiPlatform\Documentation\Action\ApiCatalogAction;
+use ApiPlatform\Documentation\ApiCatalogFactory;
 use ApiPlatform\JsonLd\Action\ContextAction;
 use ApiPlatform\Laravel\ApiPlatformMiddleware;
 use ApiPlatform\Laravel\Controller\ApiPlatformController;
@@ -28,6 +30,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Symfony\AI\McpBundle\Controller\McpController;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\WebLink\JsonLinksetSerializer;
 
 $globalMiddlewares = config()->get('api-platform.routes.middleware', []);
 $domain = config()->get('api-platform.routes.domain', '');
@@ -123,6 +126,13 @@ Route::domain($domain)->middleware($globalMiddlewares)->group(static function ()
                 ->name('api_entrypoint');
         });
     });
+
+    // RFC 8615 roots well-known URIs at the host, so the API catalog lives outside the API prefix
+    // The link set serializer it relies on comes with symfony/web-link 8.2
+    if (config()->get('api-platform.enable_api_catalog', true) && class_exists(JsonLinksetSerializer::class)) {
+        Route::match(['GET', 'HEAD'], '/.well-known/api-catalog', ApiCatalogAction::class)
+            ->name(ApiCatalogFactory::ROUTE_NAME);
+    }
 });
 
 // MCP endpoint (outside the API prefix)
