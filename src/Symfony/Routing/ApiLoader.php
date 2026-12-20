@@ -40,9 +40,14 @@ final class ApiLoader extends Loader
     public const TYPE = 'api_platform';
     public const TYPE_IRIS = 'api_platform_iris';
 
+    /**
+     * Well-known URIs are rooted at the host (RFC 8615): import this type without the API prefix.
+     */
+    public const TYPE_WELL_KNOWN = 'api_platform_well_known';
+
     private readonly PhpFileLoader $fileLoader;
 
-    public function __construct(KernelInterface $kernel, private readonly ResourceNameCollectionFactoryInterface $resourceNameCollectionFactory, private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory, private readonly ContainerInterface $container, private readonly array $formats, private readonly array $resourceClassDirectories = [], private readonly bool $graphqlEnabled = false, private readonly bool $entrypointEnabled = true, public readonly bool $docsEnabled = true, private readonly bool $graphiQlEnabled = false)
+    public function __construct(KernelInterface $kernel, private readonly ResourceNameCollectionFactoryInterface $resourceNameCollectionFactory, private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory, private readonly ContainerInterface $container, private readonly array $formats, private readonly array $resourceClassDirectories = [], private readonly bool $graphqlEnabled = false, private readonly bool $entrypointEnabled = true, public readonly bool $docsEnabled = true, private readonly bool $graphiQlEnabled = false, private readonly bool $apiCatalogEnabled = false)
     {
         $paths = $kernel->locateResource('@ApiPlatformBundle/Resources/config/routing');
         $this->fileLoader = new PhpFileLoader(new FileLocator($paths));
@@ -53,6 +58,10 @@ final class ApiLoader extends Loader
      */
     public function load(mixed $data, ?string $type = null): RouteCollection
     {
+        if (self::TYPE_WELL_KNOWN === $type) {
+            return $this->loadWellKnownRoutes();
+        }
+
         $notExposedOnly = self::TYPE_IRIS === $type;
 
         $routeCollection = new RouteCollection();
@@ -162,7 +171,18 @@ final class ApiLoader extends Loader
      */
     public function supports(mixed $resource, ?string $type = null): bool
     {
-        return self::TYPE === $type || self::TYPE_IRIS === $type;
+        return self::TYPE === $type || self::TYPE_IRIS === $type || self::TYPE_WELL_KNOWN === $type;
+    }
+
+    private function loadWellKnownRoutes(): RouteCollection
+    {
+        $routeCollection = new RouteCollection();
+
+        if ($this->apiCatalogEnabled) {
+            $routeCollection->addCollection($this->fileLoader->load('api_catalog.php'));
+        }
+
+        return $routeCollection;
     }
 
     /**

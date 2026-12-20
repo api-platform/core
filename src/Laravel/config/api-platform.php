@@ -55,6 +55,11 @@ return [
     // collections are not iterated. Set to false to process HEAD like GET.
     'enable_head_request_optimization' => true,
 
+    // When true (default), the API catalog (RFC 9727) listing the collections and
+    // the documentation is served at "/.well-known/api-catalog". It is only
+    // available with symfony/web-link 8.2 or later.
+    'enable_api_catalog' => true,
+
     'docs_formats' => [
         'jsonld' => ['application/ld+json'],
         // 'jsonapi' => ['application/vnd.api+json'],

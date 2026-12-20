@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Laravel;
 
+use ApiPlatform\Documentation\Action\ApiCatalogAction;
+use ApiPlatform\Documentation\ApiCatalogFactory;
 use ApiPlatform\GraphQl\Error\ErrorHandler as GraphQlErrorHandler;
 use ApiPlatform\GraphQl\Error\ErrorHandlerInterface;
 use ApiPlatform\GraphQl\Executor;
@@ -255,6 +257,7 @@ use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 use Symfony\Component\Serializer\Serializer;
 use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\WebLink\HttpHeaderSerializer;
+use Symfony\Component\WebLink\JsonLinksetSerializer;
 use Symfony\Contracts\Service\ResetInterface;
 
 class ApiPlatformProvider extends ServiceProvider
@@ -960,11 +963,29 @@ class ApiPlatformProvider extends ServiceProvider
             );
         });
 
+        $this->app->singleton(ApiCatalogFactory::class, static function (Application $app) {
+            /** @var ConfigRepository */
+            $config = $app['config'];
+
+            return new ApiCatalogFactory(
+                $app->make(ResourceNameCollectionFactoryInterface::class),
+                $app->make(ResourceMetadataCollectionFactoryInterface::class),
+                $app->make(IriConverterInterface::class),
+                $app->make(UrlGeneratorInterface::class),
+                $config->get('api-platform.docs_formats'),
+                $config->get('api-platform.enable_docs', true),
+            );
+        });
+
+        $this->app->singleton(ApiCatalogAction::class, static function (Application $app) {
+            return new ApiCatalogAction($app->make(ApiCatalogFactory::class));
+        });
+
         $this->app->singleton(EntrypointController::class, static function (Application $app) {
             /** @var ConfigRepository */
             $config = $app['config'];
 
-            return new EntrypointController($app->make(ResourceNameCollectionFactoryInterface::class), $app->make(ProviderInterface::class), $app->make(ProcessorInterface::class), $config->get('api-platform.docs_formats'));
+            return new EntrypointController($app->make(ResourceNameCollectionFactoryInterface::class), $app->make(ProviderInterface::class), $app->make(ProcessorInterface::class), $config->get('api-platform.docs_formats'), self::isApiCatalogEnabled($config) ? $app->make(ApiCatalogFactory::class) : null);
         });
 
         $this->app->singleton(Pagination::class, static function (Application $app) {
@@ -1791,6 +1812,14 @@ class ApiPlatformProvider extends ServiceProvider
         });
 
         $this->loadRoutesFrom(__DIR__.'/routes/api.php');
+    }
+
+    /**
+     * The API catalog (RFC 9727) requires symfony/web-link 8.2 or later.
+     */
+    private static function isApiCatalogEnabled(ConfigRepository $config): bool
+    {
+        return $config->get('api-platform.enable_api_catalog', true) && class_exists(JsonLinksetSerializer::class);
     }
 
     private static function getSubtypeResolver(Application $app): ?SubtypeResolverInterface
