@@ -17,6 +17,7 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\DenormalizationViolationFactoryInterface;
 use ApiPlatform\State\Exception\UnprocessableValueException;
 use ApiPlatform\Validator\Exception\ValidationException;
+use Psr\Container\ContainerInterface;
 use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use Symfony\Component\Serializer\Exception\PartialDenormalizationException;
 use Symfony\Component\Validator\Constraint;
@@ -63,6 +64,7 @@ final class DenormalizationViolationFactory implements DenormalizationViolationF
     public function __construct(
         private readonly MetadataFactoryInterface $metadataFactory,
         ?TranslatorInterface $translator = null,
+        private readonly ?ContainerInterface $validationGroupsGenerators = null,
     ) {
         if (null === $translator) {
             $translator = new class implements TranslatorInterface, LocaleAwareInterface {
@@ -190,6 +192,11 @@ final class DenormalizationViolationFactory implements DenormalizationViolationF
         }
 
         if (\is_string($validationGroups)) {
+            // a generator needs the denormalized object, which is not available here
+            if ($this->validationGroupsGenerators?->has($validationGroups)) {
+                return null;
+            }
+
             return [$validationGroups];
         }
 
