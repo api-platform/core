@@ -102,13 +102,7 @@ SELECT o
 FROM ApiPlatform\Tests\Fixtures\TestBundle\Entity\Dummy o
     INNER JOIN o.relatedDummy relatedDummy_a1
     INNER JOIN relatedDummy_a1.thirdLevel thirdLevel_a2
-WHERE o IN(
-        SELECT o_a3
-        FROM ApiPlatform\Tests\Fixtures\TestBundle\Entity\Dummy o_a3
-            INNER JOIN o_a3.relatedDummy relatedDummy_a4
-            INNER JOIN relatedDummy_a4.thirdLevel thirdLevel_a5
-        WHERE thirdLevel_a5.level = :level_p1
-    )
+WHERE thirdLevel_a2.level = :level_p1
 ORDER BY o.id ASC
 DQL);
     }
