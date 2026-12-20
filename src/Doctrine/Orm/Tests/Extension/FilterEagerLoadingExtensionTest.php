@@ -545,6 +545,41 @@ SQL;
         $this->assertSame($this->toDQLString($expected), $qb->getDQL());
     }
 
+    public function testApplyCollectionReplacesAliasWithoutPropertyPath(): void
+    {
+        $em = $this->prophesize(EntityManager::class);
+        $em->getExpressionBuilder()->shouldBeCalled()->willReturn(new Expr());
+        $em->getClassMetadata(DummyCar::class)->shouldBeCalled()->willReturn(new ClassMetadata(DummyCar::class));
+
+        $qb = new QueryBuilder($em->reveal());
+
+        $qb->select('o')
+            ->from(DummyCar::class, 'o')
+            ->innerJoin('o.colors', 'colors_p1')
+            ->where('colors_p1 IN (:colors_p1)')
+            ->setParameter('colors_p1', [1]);
+
+        $queryNameGenerator = $this->prophesize(QueryNameGeneratorInterface::class);
+        $queryNameGenerator->generateJoinAlias('colors')->shouldBeCalled()->willReturn('colors_2');
+        $queryNameGenerator->generateJoinAlias('o')->shouldBeCalled()->willReturn('o_2');
+
+        $filterEagerLoadingExtension = new FilterEagerLoadingExtension(true);
+        $filterEagerLoadingExtension->applyToCollection($qb, $queryNameGenerator->reveal(), DummyCar::class, new Get(name: 'get'));
+
+        $expected = <<<'SQL'
+SELECT o
+FROM ApiPlatform\Doctrine\Orm\Tests\Fixtures\Entity\DummyCar o
+INNER JOIN o.colors colors_p1
+WHERE o IN(
+  SELECT o_2 FROM ApiPlatform\Doctrine\Orm\Tests\Fixtures\Entity\DummyCar o_2
+  INNER JOIN o_2.colors colors_2
+  WHERE colors_2 IN (:colors_p1)
+)
+SQL;
+
+        $this->assertSame($this->toDQLString($expected), $qb->getDQL());
+    }
+
     private function toDQLString(string $dql): string
     {
         return preg_replace(['/\s+/', '/\(\s/', '/\s\)/'], [' ', '(', ')'], $dql);

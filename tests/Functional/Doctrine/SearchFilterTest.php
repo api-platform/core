@@ -128,6 +128,28 @@ final class SearchFilterTest extends ApiTestCase
         $this->assertSame('blue', $data['hydra:member'][0]['colors'][1]['prop']);
     }
 
+    public function testIriFilterOnRelatedCollectionKeepsCollectionComplete(): void
+    {
+        if ($this->isMongoDB()) {
+            $this->markTestSkipped('DummyCar/Color is ORM only in this scenario.');
+        }
+        $this->recreateSchema([DummyCar::class, DummyCarColor::class]);
+        $this->createDummyCarWithColors();
+        $this->getManager()->clear();
+
+        $response = self::createClient()->request('GET', '/dummy_cars?colors=/dummy_car_colors/1', [
+            'headers' => ['Accept' => 'application/ld+json'],
+        ]);
+
+        $this->assertResponseIsSuccessful();
+        $data = $response->toArray();
+        $this->assertSame(1, $data['hydra:totalItems']);
+        $this->assertSame('/dummy_cars/1', $data['hydra:member'][0]['@id']);
+        $this->assertCount(2, $data['hydra:member'][0]['colors']);
+        $this->assertSame('red', $data['hydra:member'][0]['colors'][0]['prop']);
+        $this->assertSame('blue', $data['hydra:member'][0]['colors'][1]['prop']);
+    }
+
     public function testSearchByNamePartial(): void
     {
         $resource = $this->dummyClass();
