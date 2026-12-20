@@ -15,6 +15,7 @@ namespace ApiPlatform\Tests\Functional;
 
 use ApiPlatform\Test\ApiTestCase;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpAppExample;
+use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpDeserializeTool;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpResourceExample;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpToolAttribute;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpTools;
@@ -46,6 +47,7 @@ class McpTest extends ApiTestCase
             McpWithMarkdown::class,
             McpResourceExample::class,
             McpAppExample::class,
+            McpDeserializeTool::class,
         ];
     }
 
@@ -182,6 +184,38 @@ class McpTest extends ApiTestCase
         }
         self::assertResponseIsSuccessful();
         self::assertArrayHasKey('result', $result);
+    }
+
+    public function testToolDeserializesArgumentsWithItsDenormalizationContext(): void
+    {
+        if (!class_exists(McpBundle::class)) {
+            $this->markTestSkipped('MCP bundle is not installed');
+        }
+
+        if ($this->isMongoDB()) {
+            $this->markTestSkipped('MCP is not supported with MongoDB');
+        }
+
+        if (!$this->isPsr17FactoryAvailable()) {
+            $this->markTestSkipped('PSR-17 HTTP factory implementation not available (required for MCP)');
+        }
+
+        $client = self::createClient();
+        $sessionId = $this->initializeMcpSession($client);
+
+        $res = $this->callTool($client, $sessionId, 'deserialize_tool', [
+            'title' => 'New title',
+            'status' => 'published',
+            'publishedAt' => '2026-01-02T03:04:05+00:00',
+        ]);
+
+        $result = $res->toArray(false);
+        self::assertArrayNotHasKey('error', $result);
+        self::assertFalse($result['result']['isError']);
+        self::assertSame('New title', $result['result']['structuredContent']['title']);
+        self::assertSame('2026-01-02T03:04:05+00:00', $result['result']['structuredContent']['publishedAt']);
+        // "status" is not in the denormalization groups of the tool
+        self::assertNull($result['result']['structuredContent']['status']);
     }
 
     public function testCustomResultWithoutMetadata(): void

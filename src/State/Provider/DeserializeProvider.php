@@ -24,6 +24,7 @@ use Symfony\Component\HttpKernel\Exception\UnsupportedMediaTypeHttpException;
 use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use Symfony\Component\Serializer\Exception\PartialDenormalizationException;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
+use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 final class DeserializeProvider implements ProviderInterface, StopwatchAwareInterface
@@ -53,8 +54,11 @@ final class DeserializeProvider implements ProviderInterface, StopwatchAwareInte
 
         $this->stopwatch?->start('api_platform.provider.deserialize');
 
+        // An MCP tool call carries its input as the tool arguments, not as the HTTP request content.
+        $isMcpTool = \array_key_exists('mcp_data', $context) && $this->serializer instanceof DenormalizerInterface;
+
         $contentType = $request->headers->get('CONTENT_TYPE');
-        if (null === $contentType || '' === $contentType) {
+        if (!$isMcpTool && (null === $contentType || '' === $contentType)) {
             throw new UnsupportedMediaTypeHttpException('The "Content-Type" header must exist.');
         }
 
@@ -65,7 +69,8 @@ final class DeserializeProvider implements ProviderInterface, StopwatchAwareInte
 
         $serializerContext['uri_variables'] = $uriVariables;
 
-        if (!$format = $request->attributes->get('input_format') ?? null) {
+        $format = $isMcpTool ? array_key_first($operation->getInputFormats() ?? ['json' => ['application/json']]) : $request->attributes->get('input_format');
+        if (!$format) {
             throw new UnsupportedMediaTypeHttpException('Format not supported.');
         }
 
@@ -76,7 +81,10 @@ final class DeserializeProvider implements ProviderInterface, StopwatchAwareInte
         unset($serializerContext[SerializerContextBuilderInterface::ASSIGN_OBJECT_TO_POPULATE]);
 
         try {
-            $data = $this->serializer->deserialize((string) $request->getContent(), $serializerContext['deserializer_type'] ?? $operation->getClass(), $format, $serializerContext);
+            $type = $serializerContext['deserializer_type'] ?? $operation->getClass();
+            $data = $isMcpTool
+                ? $this->serializer->denormalize($context['mcp_data'], $type, $format, $serializerContext)
+                : $this->serializer->deserialize((string) $request->getContent(), $type, $format, $serializerContext);
         } catch (PartialDenormalizationException|NotNormalizableValueException $e) {
             $this->violationFactory?->handle($e, $operation);
 

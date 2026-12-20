@@ -153,7 +153,8 @@ final class Handler implements RequestHandlerInterface
         }
 
         if (null === $operation->canRead()) {
-            $operation = $operation->withRead(true);
+            // The default provider maps the arguments itself, a tool that deserializes them must not go through it.
+            $operation = $operation->withRead(!$operation->canDeserialize() || null !== $operation->getProvider());
         }
 
         if (null === $operation->getProvider()) {

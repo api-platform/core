@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace ApiPlatform\State\Tests\Provider;
 
 use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\McpTool;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\State\DenormalizationViolationFactoryInterface;
 use ApiPlatform\State\Provider\DeserializeProvider;
@@ -26,6 +27,7 @@ use Symfony\Component\HttpKernel\Exception\UnsupportedMediaTypeHttpException;
 use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use Symfony\Component\Serializer\Exception\PartialDenormalizationException;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
+use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 class DeserializeProviderTest extends TestCase
@@ -80,6 +82,26 @@ class DeserializeProviderTest extends TestCase
         $request = new Request(content: 'test');
         $request->headers->set('CONTENT_TYPE', 'ok');
         $provider->provide($operation, ['id' => 1], ['request' => $request]);
+    }
+
+    public function testDeserializeMcpToolArguments(): void
+    {
+        $operation = new McpTool(name: 'tool', deserialize: true, class: \stdClass::class);
+        $decorated = $this->createStub(ProviderInterface::class);
+        $decorated->method('provide')->willReturn(null);
+
+        $serializerContextBuilder = $this->createMock(SerializerContextBuilderInterface::class);
+        $serializerContextBuilder->expects($this->once())->method('createFromRequest')->willReturn(['groups' => ['write']]);
+        $data = new \stdClass();
+        $serializer = $this->createMockForIntersectionOfInterfaces([SerializerInterface::class, DenormalizerInterface::class]);
+        $serializer->expects($this->never())->method('deserialize');
+        $serializer->expects($this->once())->method('denormalize')->with(['title' => 'foo'], \stdClass::class, 'json', ['groups' => ['write'], 'uri_variables' => []])->willReturn($data);
+
+        $provider = new DeserializeProvider($decorated, $serializer, $serializerContextBuilder);
+        $request = new Request(content: '{"jsonrpc":"2.0","method":"tools/call"}');
+
+        $this->assertSame($data, $provider->provide($operation, [], ['request' => $request, 'mcp_data' => ['title' => 'foo']]));
+        $this->assertSame($data, $request->attributes->get('data'));
     }
 
     public function testDeserializeWithContextClass(): void
