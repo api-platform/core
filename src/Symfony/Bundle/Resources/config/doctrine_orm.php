@@ -182,6 +182,7 @@ return function (ContainerConfigurator $container) {
         ->args([
             '%api_platform.eager_loading.force_eager%',
             service('api_platform.resource_class_resolver'),
+            service('doctrine'),
         ])
         ->tag('api_platform.doctrine.orm.query_extension.collection', ['priority' => -17]);
 
