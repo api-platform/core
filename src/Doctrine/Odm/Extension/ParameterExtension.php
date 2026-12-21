@@ -18,12 +18,10 @@ use ApiPlatform\Doctrine\Common\ParameterExtensionTrait;
 use ApiPlatform\Doctrine\Odm\Filter\FilterInterface; // Explicitly import PropertyAwareFilterInterface
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ParameterNotFound;
-use ApiPlatform\State\Util\RequestParser;
 use Doctrine\Bundle\MongoDBBundle\ManagerRegistry;
 use Doctrine\ODM\MongoDB\Aggregation\Builder;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 
 /**
@@ -100,15 +98,9 @@ final class ParameterExtension implements AggregationCollectionExtensionInterfac
             return [];
         }
 
-        $request = $context['request'] ?? null;
-        $queryString = $request instanceof Request ? RequestParser::getQueryString($request) : null;
-        if (null === $queryString) {
+        $positions = $this->getParameterPositions($context);
+        if (null === $positions) {
             return $parameters;
-        }
-
-        $positions = [];
-        foreach (explode('&', $queryString) as $i => $pair) {
-            $positions[urldecode(explode('=', $pair, 2)[0])] ??= $i;
         }
 
         $requested = [];

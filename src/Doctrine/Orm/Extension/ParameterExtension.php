@@ -18,12 +18,10 @@ use ApiPlatform\Doctrine\Orm\Filter\FilterInterface;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ParameterNotFound;
-use ApiPlatform\State\Util\RequestParser;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 
 /**
@@ -87,15 +85,9 @@ final class ParameterExtension implements QueryCollectionExtensionInterface, Que
             return [];
         }
 
-        $request = $context['request'] ?? null;
-        $queryString = $request instanceof Request ? RequestParser::getQueryString($request) : null;
-        if (null === $queryString) {
+        $positions = $this->getParameterPositions($context);
+        if (null === $positions) {
             return $parameters;
-        }
-
-        $positions = [];
-        foreach (explode('&', $queryString) as $i => $pair) {
-            $positions[urldecode(explode('=', $pair, 2)[0])] ??= $i;
         }
 
         $requested = [];
