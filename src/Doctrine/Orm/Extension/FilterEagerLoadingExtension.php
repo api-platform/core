@@ -194,9 +194,6 @@ final class FilterEagerLoadingExtension implements QueryCollectionExtensionInter
         return $queryBuilderClone;
     }
 
-    /**
-     * Matches an alias, but not a parameter, property or namespace segment of the same name.
-     */
     private function buildReplacePatterns(array $aliases): array
     {
         return array_map(static fn (string $alias): string => '/(?<![\w.:\\\\])'.preg_quote($alias, '/').'\b/', $aliases);
