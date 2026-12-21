@@ -67,7 +67,6 @@ final class FilterEagerLoadingExtension implements QueryCollectionExtensionInter
             return;
         }
 
-        // Only joined to-many associations can lose items because of a filter
         if (null !== $this->managerRegistry && !QueryChecker::hasJoinedToManyAssociation($queryBuilder, $this->managerRegistry)) {
             return;
         }

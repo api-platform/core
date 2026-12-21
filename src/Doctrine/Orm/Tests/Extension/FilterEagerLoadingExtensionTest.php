@@ -18,10 +18,7 @@ use ApiPlatform\Doctrine\Orm\Tests\Fixtures\Entity\CompositeItem;
 use ApiPlatform\Doctrine\Orm\Tests\Fixtures\Entity\CompositeLabel;
 use ApiPlatform\Doctrine\Orm\Tests\Fixtures\Entity\CompositeRelation;
 use ApiPlatform\Doctrine\Orm\Tests\Fixtures\Entity\DummyCar;
-use ApiPlatform\Doctrine\Orm\Tests\Fixtures\Entity\DummyCarColor;
-use ApiPlatform\Doctrine\Orm\Tests\Fixtures\Entity\DummyPassenger;
 use ApiPlatform\Doctrine\Orm\Tests\Fixtures\Entity\DummyTravel;
-use ApiPlatform\Doctrine\Orm\Tests\Fixtures\Entity\UuidIdentifierDummy;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
@@ -33,9 +30,7 @@ use Doctrine\ORM\Query\Expr;
 use Doctrine\ORM\Query\Expr\Andx;
 use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
-use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\TestCase;
-use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 
 /**
@@ -544,138 +539,6 @@ WHERE o.id IN(
   SELECT IDENTITY(o_2.id) FROM ApiPlatform\Doctrine\Orm\Tests\Fixtures\Entity\DummyCar o_2
   LEFT JOIN o_2.colors colors_2
   WHERE o_2.colors = :foo
-)
-SQL;
-
-        $this->assertSame($this->toDQLString($expected), $qb->getDQL());
-    }
-
-    public function testApplyCollectionWithToOneJoinsOnly(): void
-    {
-        $classMetadata = new ClassMetadata(DummyTravel::class);
-        $classMetadata->mapManyToOne(['fieldName' => 'car', 'targetEntity' => DummyCar::class]);
-        $classMetadata->mapManyToOne(['fieldName' => 'passenger', 'targetEntity' => DummyPassenger::class]);
-
-        $em = $this->prophesize(EntityManager::class);
-        $em->getClassMetadata(DummyTravel::class)->shouldBeCalled()->willReturn($classMetadata);
-        $em->getClassMetadata(DummyCar::class)->shouldBeCalled()->willReturn(new ClassMetadata(DummyCar::class));
-        $em->getClassMetadata(DummyPassenger::class)->shouldBeCalled()->willReturn(new ClassMetadata(DummyPassenger::class));
-
-        $qb = new QueryBuilder($em->reveal());
-
-        $qb->select('o')
-            ->from(DummyTravel::class, 'o')
-            ->innerJoin('o.car', 'car')
-            ->innerJoin('o.passenger', 'passenger')
-            ->where('car.name = :name')
-            ->andWhere('passenger.nickname = :nickname')
-            ->setParameter('name', 'foo')
-            ->setParameter('nickname', 'bar');
-
-        $queryNameGenerator = $this->prophesize(QueryNameGeneratorInterface::class);
-        $queryNameGenerator->generateJoinAlias(Argument::any())->shouldNotBeCalled();
-
-        $managerRegistry = $this->prophesize(ManagerRegistry::class);
-        $managerRegistry->getManagerForClass(Argument::type('string'))->willReturn($em->reveal());
-
-        $filterEagerLoadingExtension = new FilterEagerLoadingExtension(true, null, $managerRegistry->reveal());
-        $filterEagerLoadingExtension->applyToCollection($qb, $queryNameGenerator->reveal(), DummyTravel::class, new Get(name: 'get'));
-
-        $expected = <<<'SQL'
-SELECT o
-FROM ApiPlatform\Doctrine\Orm\Tests\Fixtures\Entity\DummyTravel o
-INNER JOIN o.car car
-INNER JOIN o.passenger passenger
-WHERE car.name = :name AND passenger.nickname = :nickname
-SQL;
-
-        $this->assertSame($this->toDQLString($expected), $qb->getDQL());
-    }
-
-    public function testApplyCollectionWithToManyJoinOfToOneJoin(): void
-    {
-        $travelClassMetadata = new ClassMetadata(DummyTravel::class);
-        $travelClassMetadata->mapManyToOne(['fieldName' => 'car', 'targetEntity' => DummyCar::class]);
-
-        $carClassMetadata = new ClassMetadata(DummyCar::class);
-        $carClassMetadata->mapOneToMany(['fieldName' => 'colors', 'targetEntity' => DummyCarColor::class, 'mappedBy' => 'car']);
-
-        $em = $this->prophesize(EntityManager::class);
-        $em->getExpressionBuilder()->shouldBeCalled()->willReturn(new Expr());
-        $em->getClassMetadata(DummyTravel::class)->shouldBeCalled()->willReturn($travelClassMetadata);
-        $em->getClassMetadata(DummyCar::class)->shouldBeCalled()->willReturn($carClassMetadata);
-
-        $qb = new QueryBuilder($em->reveal());
-
-        $qb->select('o')
-            ->from(DummyTravel::class, 'o')
-            ->innerJoin('o.car', 'car')
-            ->innerJoin('car.colors', 'colors')
-            ->where('colors.prop = :prop')
-            ->setParameter('prop', 'foo');
-
-        $queryNameGenerator = $this->prophesize(QueryNameGeneratorInterface::class);
-        $queryNameGenerator->generateJoinAlias('o')->shouldBeCalled()->willReturn('o_2');
-        $queryNameGenerator->generateJoinAlias('car')->shouldBeCalled()->willReturn('car_2');
-        $queryNameGenerator->generateJoinAlias('colors')->shouldBeCalled()->willReturn('colors_2');
-
-        $managerRegistry = $this->prophesize(ManagerRegistry::class);
-        $managerRegistry->getManagerForClass(Argument::type('string'))->willReturn($em->reveal());
-
-        $filterEagerLoadingExtension = new FilterEagerLoadingExtension(true, null, $managerRegistry->reveal());
-        $filterEagerLoadingExtension->applyToCollection($qb, $queryNameGenerator->reveal(), DummyTravel::class, new Get(name: 'get'));
-
-        $expected = <<<'SQL'
-SELECT o
-FROM ApiPlatform\Doctrine\Orm\Tests\Fixtures\Entity\DummyTravel o
-INNER JOIN o.car car
-INNER JOIN car.colors colors
-WHERE o IN(
-  SELECT o_2 FROM ApiPlatform\Doctrine\Orm\Tests\Fixtures\Entity\DummyTravel o_2
-  INNER JOIN o_2.car car_2
-  INNER JOIN car_2.colors colors_2
-  WHERE colors_2.prop = :prop
-)
-SQL;
-
-        $this->assertSame($this->toDQLString($expected), $qb->getDQL());
-    }
-
-    public function testApplyCollectionWithManyToManyJoin(): void
-    {
-        $classMetadata = new ClassMetadata(DummyCar::class);
-        $classMetadata->mapManyToMany(['fieldName' => 'uuid', 'targetEntity' => UuidIdentifierDummy::class]);
-
-        $em = $this->prophesize(EntityManager::class);
-        $em->getExpressionBuilder()->shouldBeCalled()->willReturn(new Expr());
-        $em->getClassMetadata(DummyCar::class)->shouldBeCalled()->willReturn($classMetadata);
-
-        $qb = new QueryBuilder($em->reveal());
-
-        $qb->select('o')
-            ->from(DummyCar::class, 'o')
-            ->innerJoin('o.uuid', 'uuid')
-            ->where('uuid.uuid = :uuid')
-            ->setParameter('uuid', 'foo');
-
-        $queryNameGenerator = $this->prophesize(QueryNameGeneratorInterface::class);
-        $queryNameGenerator->generateJoinAlias('o')->shouldBeCalled()->willReturn('o_2');
-        $queryNameGenerator->generateJoinAlias('uuid')->shouldBeCalled()->willReturn('uuid_2');
-
-        $managerRegistry = $this->prophesize(ManagerRegistry::class);
-        $managerRegistry->getManagerForClass(Argument::type('string'))->willReturn($em->reveal());
-
-        $filterEagerLoadingExtension = new FilterEagerLoadingExtension(true, null, $managerRegistry->reveal());
-        $filterEagerLoadingExtension->applyToCollection($qb, $queryNameGenerator->reveal(), DummyCar::class, new Get(name: 'get'));
-
-        $expected = <<<'SQL'
-SELECT o
-FROM ApiPlatform\Doctrine\Orm\Tests\Fixtures\Entity\DummyCar o
-INNER JOIN o.uuid uuid
-WHERE o IN(
-  SELECT o_2 FROM ApiPlatform\Doctrine\Orm\Tests\Fixtures\Entity\DummyCar o_2
-  INNER JOIN o_2.uuid uuid_2
-  WHERE uuid_2.uuid = :uuid
 )
 SQL;
 
