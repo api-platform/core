@@ -1211,6 +1211,11 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
                 unset($context['resource_class'], $context['uri_variables']);
 
                 try {
+                    // The serializer reports neither the path nor the expected type when no denormalizer supports the value.
+                    if (!\is_array($value) && !$this->serializer->supportsDenormalization($value, $className.'[]', $format, $context)) {
+                        throw NotNormalizableValueException::createForUnexpectedDataType(\sprintf('The type of the "%s" attribute must be "array", "%s" given.', $attribute, \gettype($value)), $value, ['array'], $context['deserialization_path'] ?? null);
+                    }
+
                     return $this->serializer->denormalize($value, $className.'[]', $format, $context);
                 } catch (NotNormalizableValueException $e) {
                     // union/intersect types: try the next type, if not valid, an exception will be thrown at the end
