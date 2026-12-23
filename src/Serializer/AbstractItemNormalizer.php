@@ -898,17 +898,21 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer
             return $options + $this->localFactoryOptionsCache[$operationCacheKey.$suffix];
         }
 
+        // Only what depends on the operation is cached: "serializer_groups" and "api_allow_update" belong to the current
+        // context, and would otherwise be applied to later calls sharing the same key without having groups.
+        $operationOptions = [];
+
         // This is a hot spot
         if (isset($context['resource_class'])) {
             // Note that the groups need to be read on the root operation
             if ($operation = ($context['root_operation'] ?? null)) {
-                $options['normalization_groups'] = $operation->getNormalizationContext()['groups'] ?? null;
-                $options['denormalization_groups'] = $operation->getDenormalizationContext()['groups'] ?? null;
-                $options['operation_name'] = $operation->getName();
+                $operationOptions['normalization_groups'] = $operation->getNormalizationContext()['groups'] ?? null;
+                $operationOptions['denormalization_groups'] = $operation->getDenormalizationContext()['groups'] ?? null;
+                $operationOptions['operation_name'] = $operation->getName();
             }
         }
 
-        return $options + $this->localFactoryOptionsCache[$operationCacheKey.$suffix] = $options;
+        return $options + $this->localFactoryOptionsCache[$operationCacheKey.$suffix] = $operationOptions;
     }
 
     /**
