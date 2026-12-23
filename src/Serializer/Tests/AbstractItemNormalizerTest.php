@@ -96,6 +96,35 @@ class AbstractItemNormalizerTest extends TestCase
         $this->assertSame(['object' => false], $normalizer->getSupportedTypes('any'));
     }
 
+    public function testSerializerGroupsAreNotKeptForLaterCallsWithoutGroups(): void
+    {
+        $dummy = new Dummy();
+        $dummy->setName('foo');
+        $dummy->setAlias('bar');
+
+        $propertyNameCollectionFactory = $this->createStub(PropertyNameCollectionFactoryInterface::class);
+        $propertyNameCollectionFactory->method('create')->willReturnCallback(
+            static fn (string $class, array $options): PropertyNameCollection => new PropertyNameCollection(isset($options['serializer_groups']) ? ['name'] : ['name', 'alias'])
+        );
+
+        $propertyMetadataFactory = $this->createStub(PropertyMetadataFactoryInterface::class);
+        $propertyMetadataFactory->method('create')->willReturn((new ApiProperty())->withReadable(true));
+
+        $iriConverter = $this->createStub(IriConverterInterface::class);
+        $iriConverter->method('getIriFromResource')->willReturn('/dummies/1');
+
+        $resourceClassResolver = $this->createStub(ResourceClassResolverInterface::class);
+        $resourceClassResolver->method('getResourceClass')->willReturn(Dummy::class);
+        $resourceClassResolver->method('isResourceClass')->willReturnCallback(static fn (string $class): bool => Dummy::class === $class);
+
+        $normalizer = new class($propertyNameCollectionFactory, $propertyMetadataFactory, $iriConverter, $resourceClassResolver, new PropertyAccessor(), null, null, [], null, null) extends AbstractItemNormalizer {};
+        $normalizer->setSerializer(new Serializer([$normalizer]));
+
+        $this->assertSame(['name' => 'foo'], $normalizer->normalize($dummy, null, ['resource_class' => Dummy::class, 'groups' => ['read']]));
+        // The same normalizer instance serves the next request in worker mode (FrankenPHP, Swoole...).
+        $this->assertSame(['name' => 'foo', 'alias' => 'bar'], $normalizer->normalize($dummy, null, ['resource_class' => Dummy::class]));
+    }
+
     public function testNormalize(): void
     {
         $relatedDummy = new RelatedDummy();
@@ -2453,7 +2482,7 @@ class AbstractItemNormalizerTest extends TestCase
 
         $operationCacheKey = (new \ReflectionClass($normalizer))->getProperty('localFactoryOptionsCache')->getValue($normalizer);
         $this->assertEquals(array_keys($operationCacheKey), [\sprintf('%s%s%s%s', Dummy::class, 'operation_name', 'root_operation_name', 'n')]);
-        $this->assertEquals(current($operationCacheKey), ['serializer_groups' => ['group'], 'api_allow_update' => false]);
+        $this->assertSame([], current($operationCacheKey));
     }
 
     public function testSupportsDenormalizationWithApiPlatformInputContext(): void
