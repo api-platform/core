@@ -304,6 +304,11 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
         $previousObject = $this->clone($objectToPopulate);
         $object = parent::denormalize($data, $type, $format, $context);
 
+        // The deserialization is going to fail, and the security expressions may read a property that was not initialized
+        if (\count($context['not_normalizable_value_exceptions'] ?? []) > 0) {
+            return $object;
+        }
+
         $options = $this->getFactoryOptions($context);
         $propertyNames = iterator_to_array($this->propertyNameCollectionFactory->create($resourceClass, $options));
 
