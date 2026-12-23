@@ -55,6 +55,7 @@ final class ItemDenormalizer extends AbstractItemNormalizer
         ?OperationResourceClassResolverInterface $operationResourceResolver = null,
         private readonly bool $useIriAsId = true,
         ?SubtypeResolverInterface $subtypeResolver = null,
+        private readonly bool $writeIdAsIris = false,
     ) {
         parent::__construct($propertyNameCollectionFactory, $propertyMetadataFactory, $iriConverter, $resourceClassResolver, $propertyAccessor, $nameConverter, $classMetadataFactory, $defaultContext, $resourceMetadataCollectionFactory, $resourceAccessChecker, $tagCollector, $operationResourceResolver, $subtypeResolver);
     }

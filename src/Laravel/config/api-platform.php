@@ -91,6 +91,10 @@ return [
         // is the resource IRI.
         'use_iri_as_id' => false,
 
+        // When true and `use_iri_as_id` is false, requests may also send IRIs
+        // as `data.id` and relationship ids. Plain identifiers keep working.
+        'write_id_as_iris' => false,
+
         // Allow client-generated IDs on JSON:API POST per
         // https://jsonapi.org/format/#crud-creating-client-ids. Off by default
         // to avoid id spoofing on public endpoints.

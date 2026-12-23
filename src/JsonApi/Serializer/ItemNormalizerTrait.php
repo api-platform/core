@@ -80,7 +80,7 @@ trait ItemNormalizerTrait
                 if ($this->useIriAsId) {
                     $context[AbstractItemNormalizer::OBJECT_TO_POPULATE] = $this->iriConverter->getResourceFromIri($data['data']['id'], $context);
                 } elseif ($operation instanceof HttpOperation) {
-                    $iri = $this->reconstructIri($type, (string) $data['data']['id'], $operation);
+                    $iri = $this->resolveIri($type, (string) $data['data']['id'], $operation);
                     $context[AbstractItemNormalizer::OBJECT_TO_POPULATE] = $this->iriConverter->getResourceFromIri($iri, $context);
                 }
             }
@@ -137,7 +137,7 @@ trait ItemNormalizerTrait
         } elseif (\count($operation->getUriVariables() ?? []) > 1) {
             return;
         } else {
-            $requested = $this->reconstructIri($resourceClass, $id, $operation);
+            $requested = $this->resolveIri($resourceClass, $id, $operation);
             $actual = $this->iriConverter->getIriFromResource($object, UrlGeneratorInterface::ABS_PATH, $operation);
         }
 
@@ -203,9 +203,18 @@ trait ItemNormalizerTrait
 
         /** @var HttpOperation $getOperation */
         $getOperation = $this->resourceMetadataCollectionFactory->create($className)->getOperation(httpOperation: true);
-        $iri = $this->reconstructIri($className, (string) $value['id'], $getOperation);
+        $iri = $this->resolveIri($className, (string) $value['id'], $getOperation);
 
         return $this->getResourceFromIri($iri, $context, $className);
+    }
+
+    private function resolveIri(string $resourceClass, string $id, HttpOperation $operation): string
+    {
+        if ($this->writeIdAsIris && str_starts_with($id, '/')) {
+            return $id;
+        }
+
+        return $this->reconstructIri($resourceClass, $id, $operation);
     }
 
     /**
