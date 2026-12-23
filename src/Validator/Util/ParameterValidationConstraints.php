@@ -22,6 +22,7 @@ use Symfony\Component\TypeInfo\Type\UnionType;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints\All;
 use Symfony\Component\Validator\Constraints\AtLeastOneOf;
+use Symfony\Component\Validator\Constraints\Blank;
 use Symfony\Component\Validator\Constraints\Choice;
 use Symfony\Component\Validator\Constraints\Count;
 use Symfony\Component\Validator\Constraints\DivisibleBy;
@@ -147,14 +148,21 @@ trait ParameterValidationConstraints
         }
 
         if (isset($schema['type']) && $parameter->getCastToNativeType() && !$castsToEnum) {
-            $assertion = match ($schema['type']) {
-                'boolean', 'integer' => new Type(type: $schema['type']),
-                'number' => new Type(type: 'float'),
+            $type = match ($schema['type']) {
+                'boolean', 'integer' => $schema['type'],
+                'number' => 'float',
                 default => null,
             };
 
-            if ($assertion) {
-                $assertions[] = $assertion;
+            if ($type && ($parameter->getExtraProperties()['native_type_schema'] ?? false)) {
+                $typeOrBlank = [new Type(type: $type), new Blank()];
+                $assertions[] = new AtLeastOneOf(
+                    constraints: [...$typeOrBlank, new All([new AtLeastOneOf($typeOrBlank)])],
+                    message: \sprintf('This value should be of type %s.', $type),
+                    includeInternalMessages: false,
+                );
+            } elseif ($type) {
+                $assertions[] = new Type(type: $type);
             }
         }
 

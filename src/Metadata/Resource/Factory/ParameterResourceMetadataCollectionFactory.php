@@ -41,7 +41,9 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 use Symfony\Component\TypeInfo\Type;
 use Symfony\Component\TypeInfo\Type\BackedEnumType;
+use Symfony\Component\TypeInfo\Type\BuiltinType;
 use Symfony\Component\TypeInfo\Type\CollectionType;
+use Symfony\Component\TypeInfo\Type\NullableType;
 use Symfony\Component\TypeInfo\TypeIdentifier;
 
 /**
@@ -406,24 +408,53 @@ final class ParameterResourceMetadataCollectionFactory implements ResourceMetada
 
     private function addNativeTypeSchema(Parameter $parameter): Parameter
     {
-        if (!($nativeType = $parameter->getNativeType()) || !($enumType = ValueCaster::resolveEnumType($nativeType))) {
+        if (!$nativeType = $parameter->getNativeType()) {
             return $parameter;
         }
 
-        if (!$enumType instanceof BackedEnumType) {
-            throw new RuntimeException(\sprintf('The parameter "%s" declares the enum "%s" as native type, only backed enums are supported.', $parameter->getKey(), $enumType->getClassName()));
-        }
+        if ($enumType = ValueCaster::resolveEnumType($nativeType)) {
+            if (!$enumType instanceof BackedEnumType) {
+                throw new RuntimeException(\sprintf('The parameter "%s" declares the enum "%s" as native type, only backed enums are supported.', $parameter->getKey(), $enumType->getClassName()));
+            }
 
-        $schema = [
-            'type' => $enumType->getBackingType()->isIdentifiedBy(TypeIdentifier::INT) ? 'integer' : 'string',
-            'enum' => array_column($enumType->getClassName()::cases(), 'value'),
-        ];
+            $schema = [
+                'type' => $enumType->getBackingType()->isIdentifiedBy(TypeIdentifier::INT) ? 'integer' : 'string',
+                'enum' => array_column($enumType->getClassName()::cases(), 'value'),
+            ];
+        } elseif (!isset($parameter->getSchema()['type']) && null === $parameter->getCastFn() && $schemaType = $this->getSchemaType($nativeType)) {
+            $schema = ['type' => $schemaType];
+            $parameter = $parameter->withExtraProperties([...$parameter->getExtraProperties(), 'native_type_schema' => true]);
+        } else {
+            return $parameter;
+        }
 
         if ($nativeType->isSatisfiedBy(static fn (Type $t): bool => $t instanceof CollectionType)) {
             $schema = ['type' => 'array', 'items' => $schema];
         }
 
         return $parameter->withSchema([...$schema, ...($parameter->getSchema() ?? [])]);
+    }
+
+    private function getSchemaType(Type $nativeType): ?string
+    {
+        if ($nativeType instanceof NullableType) {
+            $nativeType = $nativeType->getWrappedType();
+        }
+
+        if ($nativeType instanceof CollectionType) {
+            $nativeType = $nativeType->getCollectionValueType();
+        }
+
+        if (!$nativeType instanceof BuiltinType) {
+            return null;
+        }
+
+        return match ($nativeType->getTypeIdentifier()) {
+            TypeIdentifier::BOOL => 'boolean',
+            TypeIdentifier::INT => 'integer',
+            TypeIdentifier::FLOAT => 'number',
+            default => null,
+        };
     }
 
     /**
