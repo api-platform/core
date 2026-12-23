@@ -67,4 +67,37 @@ class JsonApiUseIriAsIdTest extends TestCase
             ],
         ], $response->json());
     }
+
+    public function testUpdateBookAcceptsScalarId(): void
+    {
+        BookFactory::new()->has(AuthorFactory::new())->create();
+        $book = Book::first();
+        $iri = $this->getIriFromResource($book);
+        $response = $this->putJson(
+            $iri,
+            [
+                'data' => [
+                    'type' => 'Book',
+                    'id' => (string) $book->getKey(),
+                    'attributes' => [
+                        'name' => 'updated title',
+                    ],
+                ],
+            ],
+            [
+                'accept' => 'application/vnd.api+json',
+                'content_type' => 'application/vnd.api+json',
+            ]
+        );
+        $response->assertStatus(200);
+        $this->assertJsonContains([
+            'data' => [
+                'id' => $book->getKey(),
+                'attributes' => [
+                    'name' => 'updated title',
+                ],
+            ],
+        ], $response->json());
+        $this->assertSame('updated title', Book::find($book->getKey())->name);
+    }
 }

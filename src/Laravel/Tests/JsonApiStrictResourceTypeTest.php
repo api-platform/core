@@ -62,7 +62,7 @@ class JsonApiStrictResourceTypeTest extends TestCase
         $this->postBook([
             'type' => 'Book',
             'attributes' => ['name' => 'Don Quichotte', 'isbn' => '9781234567897'],
-            'relationships' => ['author' => ['data' => ['type' => 'Author', 'id' => $this->getIriFromResource(Author::find(1))]]],
+            'relationships' => ['author' => ['data' => ['type' => 'Author', 'id' => (string) Author::find(1)->getKey()]]],
         ])->assertStatus(201);
     }
 

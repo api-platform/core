@@ -1160,6 +1160,7 @@ class ApiPlatformProvider extends ServiceProvider
             $defaultContext[JsonApiItemNormalizer::ALLOW_CLIENT_GENERATED_ID] = (bool) $config->get('api-platform.jsonapi.allow_client_generated_id', false);
             $defaultContext[JsonApiItemNormalizer::STRICT_RESOURCE_TYPE] = (bool) $config->get('api-platform.jsonapi.strict_resource_type', false);
             $useIriAsId = (bool) $config->get('api-platform.jsonapi.use_iri_as_id', false);
+            $writeIdAsIris = (bool) $config->get('api-platform.jsonapi.write_id_as_iris', false);
 
             return new JsonApiItemNormalizer(
                 $app->make(PropertyNameCollectionFactoryInterface::class),
@@ -1178,6 +1179,7 @@ class ApiPlatformProvider extends ServiceProvider
                 useIriAsId: $useIriAsId,
                 subtypeResolver: self::getSubtypeResolver($app),
                 viewResolverFactory: $app->make(ViewResolverFactoryInterface::class),
+                writeIdAsIris: $writeIdAsIris,
             );
         });
 
@@ -1185,6 +1187,8 @@ class ApiPlatformProvider extends ServiceProvider
             $config = $app['config'];
             $defaultContext = $config->get('api-platform.serializer', []);
             $defaultContext[JsonApiItemNormalizer::STRICT_RESOURCE_TYPE] = (bool) $config->get('api-platform.jsonapi.strict_resource_type', false);
+            $useIriAsId = (bool) $config->get('api-platform.jsonapi.use_iri_as_id', false);
+            $writeIdAsIris = (bool) $config->get('api-platform.jsonapi.write_id_as_iris', false);
 
             return new JsonApiItemDenormalizer(
                 $app->make(PropertyNameCollectionFactoryInterface::class),
@@ -1197,7 +1201,9 @@ class ApiPlatformProvider extends ServiceProvider
                 $defaultContext,
                 $app->make(ResourceMetadataCollectionFactoryInterface::class),
                 $app->make(ResourceAccessCheckerInterface::class),
+                useIriAsId: $useIriAsId,
                 subtypeResolver: self::getSubtypeResolver($app),
+                writeIdAsIris: $writeIdAsIris,
             );
         });
 
