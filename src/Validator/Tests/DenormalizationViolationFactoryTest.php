@@ -17,6 +17,7 @@ use ApiPlatform\Metadata\Post;
 use ApiPlatform\Validator\DenormalizationViolationFactory;
 use ApiPlatform\Validator\Exception\ValidationException;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
 use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use Symfony\Component\Serializer\Exception\PartialDenormalizationException;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -219,6 +220,29 @@ final class DenormalizationViolationFactoryTest extends TestCase
 
         try {
             $this->factory->handle($exception, $operation);
+            $this->fail('Expected ValidationException');
+        } catch (ValidationException $e) {
+            $this->assertSame((string) NotBlank::IS_BLANK_ERROR, $e->getConstraintViolationList()[0]->getCode());
+        }
+    }
+
+    public function testValidationGroupsGeneratorFallsBackToDefaultGroupWithoutBeingCalled(): void
+    {
+        $generators = $this->createMock(ContainerInterface::class);
+        $generators->method('has')->willReturnCallback(static fn (string $id): bool => 'app.group_generator' === $id);
+        $generators->expects($this->never())->method('get');
+
+        $factory = new DenormalizationViolationFactory(
+            new LazyLoadingMetadataFactory(new AttributeLoader()),
+            null,
+            $generators,
+        );
+
+        $operation = (new Post(class: DenormHandlerFixture::class))
+            ->withValidationContext(['groups' => 'app.group_generator']);
+
+        try {
+            $factory->handle(NotNormalizableValueException::createForUnexpectedDataType('Type error.', null, ['string'], 'name'), $operation);
             $this->fail('Expected ValidationException');
         } catch (ValidationException $e) {
             $this->assertSame((string) NotBlank::IS_BLANK_ERROR, $e->getConstraintViolationList()[0]->getCode());
