@@ -104,7 +104,7 @@ class PolicyAllowTest extends TestCase
                     'relationships' => [
                         'author' => [
                             'data' => [
-                                'id' => $this->getIriFromResource($author),
+                                'id' => (string) $author->getKey(),
                                 'type' => 'Author',
                             ],
                         ],
