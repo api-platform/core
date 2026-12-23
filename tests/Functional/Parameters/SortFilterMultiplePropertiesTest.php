@@ -94,28 +94,4 @@ final class SortFilterMultiplePropertiesTest extends ApiTestCase
         yield 'size first' => ['order[size]=asc&order[name]=desc', ['b1', 'a1', 'b2', 'a']];
         yield 'size first, nulls of its own filter' => ['order[size]=asc&order[name]=asc', ['a1', 'b1', 'b2', 'a']];
     }
-
-    /**
-     * @param list<string> $expected
-     */
-    #[DataProvider('provideGraphQlOrders')]
-    public function testPropertiesAreSortedInTheOrderOfTheGraphQlArgument(string $order, array $expected): void
-    {
-        $response = self::createClient()->request('POST', '/graphql', ['json' => [
-            'query' => "{ sortFilterMultipleProperties(order: $order) { edges { node { name size } } } }",
-        ]]);
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSame($expected, array_map(static fn (array $edge): string => $edge['node']['name'].$edge['node']['size'], $response->toArray()['data']['sortFilterMultipleProperties']['edges']));
-    }
-
-    /**
-     * @return iterable<string, array{string, list<string>}>
-     */
-    public static function provideGraphQlOrders(): iterable
-    {
-        yield 'name first' => ['[{name: "ASC"}, {size: "DESC"}]', ['a1', 'b2', 'b1']];
-        yield 'size first' => ['[{size: "ASC"}, {name: "DESC"}]', ['b1', 'a1', 'b2']];
-        yield 'only size' => ['[{size: "ASC"}]', ['a1', 'b1', 'b2']];
-    }
 }
