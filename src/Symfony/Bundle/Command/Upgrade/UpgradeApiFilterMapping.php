@@ -26,6 +26,7 @@ final readonly class UpgradeApiFilterMapping
         public ?string $nativeType = null,
         public bool $caseSensitive = false,
         public ?string $enumClass = null,
+        public bool $scalarOrList = false,
     ) {
     }
 }

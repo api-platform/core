@@ -187,6 +187,19 @@ trait ParameterValidationConstraints
                     new All([new Ulid()]),
                 ]);
             }
+
+            foreach (['integer' => 'integer', 'number' => 'float', 'boolean' => 'bool'] as $jsonType => $phpType) {
+                if (
+                    $parameter->getCastToNativeType()
+                    && isset($oneOfIndexByType[$jsonType])
+                    && $jsonType === ($oneOfIndexByType['array']['items']['type'] ?? null)
+                ) {
+                    $assertions[] = new AtLeastOneOf([
+                        new Type(type: $phpType),
+                        new All([new Type(type: $phpType)]),
+                    ]);
+                }
+            }
         }
 
         return $assertions;
