@@ -126,7 +126,7 @@ final class PotentialActionResolver
 
     private function isGranted(HttpOperation $actionOperation, ?object $item, array $context): bool
     {
-        if (null === $this->resourceAccessChecker || null === $security = $actionOperation->getSecurity()) {
+        if (null === $this->resourceAccessChecker || null === $security = ($actionOperation->getSecurity() ?? $actionOperation->getPolicy())) {
             return true;
         }
 
