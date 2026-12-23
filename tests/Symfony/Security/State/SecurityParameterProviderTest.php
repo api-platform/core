@@ -23,6 +23,7 @@ use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
 use ApiPlatform\State\Provider\SecurityParameterProvider;
 use ApiPlatform\State\ProviderInterface;
 use ApiPlatform\Symfony\Security\AccessDecisionAwareResourceAccessCheckerInterface;
+use ApiPlatform\Symfony\Security\ObjectVariableCheckerInterface;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Security\Core\Authorization\AccessDecision;
@@ -72,6 +73,59 @@ final class SecurityParameterProviderTest extends TestCase
         }
     }
 
+    public function testPreReadChecksTheLinkBeforeCallingTheDecoratedProvider(): void
+    {
+        $decorated = $this->createMock(ProviderInterface::class);
+        $decorated->expects($this->never())->method('provide');
+        $checker = $this->createStub(SecurityParameterResourceAccessCheckerWithObjectVariableInterface::class);
+        $checker->method('usesObjectVariable')->willReturn(false);
+        $checker->method('isGranted')->willReturn(false);
+
+        $this->expectException(AccessDeniedException::class);
+        (new SecurityParameterProvider($decorated, $checker, 'pre_read'))->provide($this->createOperationWithSecuredLink(), ['parentId' => 1]);
+    }
+
+    public function testPreReadSkipsTheLinkWhenObjectVariableIsUsed(): void
+    {
+        $decorated = $this->createMock(ProviderInterface::class);
+        $decorated->expects($this->once())->method('provide')->willReturn([]);
+        $checker = $this->createMock(SecurityParameterResourceAccessCheckerWithObjectVariableInterface::class);
+        $checker->method('usesObjectVariable')->willReturn(true);
+        $checker->expects($this->never())->method('isGranted');
+
+        $this->assertSame([], (new SecurityParameterProvider($decorated, $checker, 'pre_read'))->provide($this->createOperationWithSecuredLink(), ['parentId' => 1]));
+    }
+
+    public function testPreReadSkipsTheLinkWhenObjectVariableUsageIsUnknown(): void
+    {
+        $decorated = $this->createMock(ProviderInterface::class);
+        $decorated->expects($this->once())->method('provide')->willReturn([]);
+        $checker = $this->createMock(ResourceAccessCheckerInterface::class);
+        $checker->expects($this->never())->method('isGranted');
+
+        $this->assertSame([], (new SecurityParameterProvider($decorated, $checker, 'pre_read'))->provide($this->createOperationWithSecuredLink(), ['parentId' => 1]));
+    }
+
+    public function testPreReadSkipsParametersThatAreNotLinks(): void
+    {
+        $parameter = (new QueryParameter(key: 'owner', security: 'is_granted("VIEW")'))->withValue('1');
+        $operation = new GetCollection(class: \stdClass::class, parameters: new Parameters(['owner' => $parameter]));
+        $decorated = $this->createMock(ProviderInterface::class);
+        $decorated->expects($this->once())->method('provide')->willReturn([]);
+        $checker = $this->createMock(SecurityParameterResourceAccessCheckerWithObjectVariableInterface::class);
+        $checker->method('usesObjectVariable')->willReturn(false);
+        $checker->expects($this->never())->method('isGranted');
+
+        $this->assertSame([], (new SecurityParameterProvider($decorated, $checker, 'pre_read'))->provide($operation, [], ['resource_class' => \stdClass::class]));
+    }
+
+    private function createOperationWithSecuredLink(): GetCollection
+    {
+        return new GetCollection(class: \stdClass::class, uriVariables: [
+            'parentId' => new Link(fromClass: \stdClass::class, security: 'is_granted("VIEW")'),
+        ]);
+    }
+
     private function deniedDecision(?string $reason): AccessDecision
     {
         $decision = new AccessDecision();
@@ -89,5 +143,9 @@ final class SecurityParameterProviderTest extends TestCase
 }
 
 interface SecurityParameterResourceAccessCheckerWithDecisionInterface extends ResourceAccessCheckerInterface, AccessDecisionAwareResourceAccessCheckerInterface
+{
+}
+
+interface SecurityParameterResourceAccessCheckerWithObjectVariableInterface extends ResourceAccessCheckerInterface, ObjectVariableCheckerInterface
 {
 }
