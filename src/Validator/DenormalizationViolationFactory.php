@@ -20,6 +20,7 @@ use ApiPlatform\Validator\Exception\ValidationException;
 use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use Symfony\Component\Serializer\Exception\PartialDenormalizationException;
 use Symfony\Component\Validator\Constraint;
+use Symfony\Component\Validator\Constraints\DateTime;
 use Symfony\Component\Validator\Constraints\GroupSequence;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\NotNull;
@@ -46,6 +47,9 @@ use Symfony\Contracts\Translation\TranslatorTrait;
  * | any wrong type           | Type                 | Type::INVALID_TYPE_ERROR + constraint message     |
  * | any wrong type           | any other constraint | generic Type violation @ 422                      |
  * | any wrong type           | (no constraint)      | none — single-error path rethrows → 400           |
+ *
+ * When the generic violation is caused by an invalid value of an accepted type, its code is
+ * UnprocessableValueException::INVALID_VALUE_ERROR, or DateTime::INVALID_FORMAT_ERROR for a malformed date.
  *
  * A backed enum is the exception to the last row: its type already restricts the accepted
  * values, so a denormalization error on such a property emits a generic Type violation (422)
@@ -115,11 +119,11 @@ final class DenormalizationViolationFactory implements DenormalizationViolationF
 
         $path = $exception->getPath();
         if (null === $path || '' === $path) {
-            return $generic ? $this->emitViolation($exception, null, (string) Type::INVALID_TYPE_ERROR) : null;
+            return $generic ? $this->emitViolation($exception) : null;
         }
 
         if ($generic) {
-            return $this->emitViolation($exception, null, (string) Type::INVALID_TYPE_ERROR);
+            return $this->emitViolation($exception);
         }
 
         return $this->buildConstraintViolation($exception, $operation, $path)
@@ -169,7 +173,7 @@ final class DenormalizationViolationFactory implements DenormalizationViolationF
         }
 
         // Property has constraints but none match by class → still 422 with a generic Type message.
-        return $this->emitViolation($exception, new Type([]), (string) Type::INVALID_TYPE_ERROR);
+        return $this->emitViolation($exception);
     }
 
     /**
@@ -232,7 +236,7 @@ final class DenormalizationViolationFactory implements DenormalizationViolationF
             return null;
         }
 
-        return $this->emitViolation($exception, null, (string) Type::INVALID_TYPE_ERROR);
+        return $this->emitViolation($exception);
     }
 
     private function isBackedEnumException(NotNormalizableValueException $exception): bool
@@ -273,14 +277,22 @@ final class DenormalizationViolationFactory implements DenormalizationViolationF
         return $constraints;
     }
 
-    private function emitViolation(NotNormalizableValueException $exception, ?Constraint $constraint, string $code): ConstraintViolation
+    private function emitViolation(NotNormalizableValueException $exception, ?Constraint $constraint = null, ?string $code = null): ConstraintViolation
     {
         $parameters = [];
         if ($exception->canUseMessageForUser()) {
             $parameters['hint'] = $exception->getMessage();
         }
 
+        if (null === $constraint && $this->isMalformedDateException($exception)) {
+            $message = (new DateTime())->message;
+
+            return new ConstraintViolation($this->translator->trans($message, [], 'validators'), $message, $parameters, null, $exception->getPath(), null, null, DateTime::INVALID_FORMAT_ERROR);
+        }
+
         $expectedTypes = $this->normalizeExpectedTypes($exception->getExpectedTypes());
+        $isInvalidValue = $expectedTypes ? \in_array($exception->getCurrentType(), $expectedTypes, true) : $exception->canUseMessageForUser();
+        $code ??= $isInvalidValue ? UnprocessableValueException::INVALID_VALUE_ERROR : Type::INVALID_TYPE_ERROR;
 
         // No constraint + no expected types + user-friendly message → use the exception message verbatim.
         if (null === $constraint && !$expectedTypes && $exception->canUseMessageForUser()) {
@@ -289,7 +301,7 @@ final class DenormalizationViolationFactory implements DenormalizationViolationF
             return new ConstraintViolation($message, $message, $parameters, null, $exception->getPath(), null, null, $code);
         }
 
-        $message = $this->resolveMessage($constraint, $expectedTypes);
+        $message = $this->resolveMessage($constraint, $expectedTypes, $exception->getCurrentType());
         $renderedMessage = $message;
         $translationParameters = [];
         if (str_contains($message, '{{ type }}')) {
@@ -316,13 +328,29 @@ final class DenormalizationViolationFactory implements DenormalizationViolationF
     /**
      * @param string[] $expectedTypes
      */
-    private function resolveMessage(?Constraint $constraint, array $expectedTypes): string
+    private function resolveMessage(?Constraint $constraint, array $expectedTypes, ?string $currentType): string
     {
         if ($constraint instanceof NotBlank || $constraint instanceof NotNull || $constraint instanceof Type) {
             return $constraint->message;
         }
 
+        // The type is accepted but the value is not, e.g. a string that cannot be parsed as a date.
+        if (\in_array($currentType, $expectedTypes, true)) {
+            return 'This value is not valid.';
+        }
+
         return (new Type($expectedTypes))->message;
+    }
+
+    private function isMalformedDateException(\Throwable $exception): bool
+    {
+        for ($e = $exception; $e instanceof \Throwable; $e = $e->getPrevious()) {
+            if ($e instanceof \DateMalformedStringException) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
