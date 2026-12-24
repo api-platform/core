@@ -17,7 +17,6 @@ use ApiPlatform\Test\ApiTestCase;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\MergePatchMapFormats;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\Settings;
 use ApiPlatform\Tests\SetupClassResourcesTrait;
-use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 
 final class MergePatchMapsTest extends ApiTestCase
 {
@@ -52,18 +51,28 @@ final class MergePatchMapsTest extends ApiTestCase
         $this->assertJsonContains(['violations' => [['propertyPath' => 'settings']]]);
     }
 
-    #[IgnoreDeprecations]
     public function testMergePatchReplacesMapWithoutOptIn(): void
     {
-        $this->expectUserDeprecationMessage(\sprintf('Since api-platform/core 5.2: Not setting the "api_merge_patch_maps" denormalization context option is deprecated when a merge-patch request updates the string-keyed map "%s::$settings". Set it to "true" to merge the map, it will be the default in 6.0, or to "false" to keep replacing it, in the operation\'s denormalizationContext or the serializer default context.', Settings::class));
+        $client = self::createClient();
+        $deprecations = [];
+        set_error_handler(static function (int $type, string $message) use (&$deprecations): bool {
+            $deprecations[] = $message;
 
-        $response = self::createClient()->request('PATCH', '/merge_patch_settings/1/replace', [
-            'headers' => ['Content-Type' => 'application/merge-patch+json'],
-            'json' => ['settings' => ['b' => null, 'c' => ['d' => 1]]],
-        ]);
+            return true;
+        }, \E_USER_DEPRECATED);
+
+        try {
+            $response = $client->request('PATCH', '/merge_patch_settings/1/replace', [
+                'headers' => ['Content-Type' => 'application/merge-patch+json'],
+                'json' => ['settings' => ['b' => null, 'c' => ['d' => 1]]],
+            ]);
+        } finally {
+            restore_error_handler();
+        }
 
         $this->assertResponseStatusCodeSame(200);
         $this->assertSame(['b' => null, 'c' => ['d' => 1]], $response->toArray()['settings']);
+        $this->assertContains(\sprintf('Since api-platform/core 5.2: Not setting the "api_merge_patch_maps" denormalization context option is deprecated when a merge-patch request updates the string-keyed map "%s::$settings". Set it to "true" to merge the map, it will be the default in 6.0, or to "false" to keep replacing it, in the operation\'s denormalizationContext or the serializer default context.', Settings::class), $deprecations);
     }
 
     public function testMapIsReplacedWhenContentTypeIsNotMergePatch(): void
