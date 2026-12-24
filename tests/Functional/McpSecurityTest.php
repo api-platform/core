@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace ApiPlatform\Tests\Functional;
 
 use ApiPlatform\Test\ApiTestCase;
+use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\LinkSecurityOrder\Project;
+use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\LinkSecurityOrder\Thing;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpSecuredReference;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpSecuredTools;
 use ApiPlatform\Tests\RecreateSchemaTrait;
@@ -40,7 +42,7 @@ final class McpSecurityTest extends ApiTestCase
      */
     public static function getResources(): array
     {
-        return [McpSecuredTools::class, McpSecuredReference::class];
+        return [McpSecuredTools::class, McpSecuredReference::class, Project::class, Thing::class];
     }
 
     /**
@@ -84,6 +86,18 @@ final class McpSecurityTest extends ApiTestCase
 
         self::assertArrayNotHasKey('error', $result, 'MCP error: '.json_encode($result['error'] ?? null));
         self::assertStringContainsString('Secured: hello', $result['result']['content'][0]['text'] ?? '');
+    }
+
+    public function testLinkSecurityIsCheckedBeforeTheToolProvider(): void
+    {
+        $this->skipUnlessMcpIsAvailable();
+
+        $client = self::createClient();
+        $result = $this->callTool($client, $this->initializeMcpSession($client), 'link_security_order_tool', ['id' => null, 'public' => false, 'projectId' => 'secret'])->toArray(false);
+
+        self::assertArrayNotHasKey('error', $result, 'MCP error: '.json_encode($result['error'] ?? null));
+        self::assertTrue($result['result']['isError'] ?? null);
+        self::assertSame([['type' => 'text', 'text' => 'No access to the project.']], $result['result']['content'] ?? null);
     }
 
     public function testAnonymousCannotDiscoverToolsItCannotCall(): void
