@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Hal\Serializer;
 
-use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
@@ -219,7 +218,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
                     continue;
                 }
 
-                $relation = ['name' => $attribute, 'cardinality' => $isOne ? 'one' : 'many', 'operation' => null];
+                $relation = ['name' => $attribute, 'cardinality' => $isOne ? 'one' : 'many', 'operation' => null, 'queryParameters' => $propertyMetadata->getQueryParameters()];
 
                 // if we specify the uriTemplate, the link targets its operation
                 // @see ApiPlatform\Serializer\AbstractItemNormalizer:getAttributeValue logic for intentional duplicate content
@@ -283,9 +282,18 @@ final class ItemNormalizer extends AbstractItemNormalizer
             }
 
             // if we specify the uriTemplate, then the link takes the uriTemplate defined.
-            if ('links' === $type && $relation['operation'] && $iri = $this->getUriTemplateIri($object, $relation, $format, $context)) {
-                $data[$key][$relationName]['href'] = $iri;
-                continue;
+            if ('links' === $type && $relation['operation']) {
+                $iriContext = $this->createChildContext($context, $relation['name'], $format);
+                unset($iriContext['iri'], $iriContext['uri_variables'], $iriContext['resource_class'], $iriContext['operation'], $iriContext['operation_name']);
+
+                if ($iri = $this->getUriTemplateIri($object, $relation['operation'], $relation['queryParameters'], $iriContext)) {
+                    $data[$key][$relationName]['href'] = $iri;
+                    continue;
+                }
+
+                if ($relation['queryParameters']) {
+                    continue;
+                }
             }
 
             $childContext = $this->createChildContext($context, $relationName, $format);
@@ -326,19 +334,6 @@ final class ItemNormalizer extends AbstractItemNormalizer
         }
 
         return $data;
-    }
-
-    /**
-     * Gets the IRI of a relation declaring a uriTemplate, without reading the relation.
-     *
-     * @param array{name: string, cardinality: 'one'|'many', operation: HttpOperation} $relation
-     */
-    private function getUriTemplateIri(object $object, array $relation, ?string $format, array $context): ?string
-    {
-        $childContext = $this->createChildContext($context, $relation['name'], $format);
-        unset($childContext['iri'], $childContext['uri_variables'], $childContext['resource_class'], $childContext['operation'], $childContext['operation_name']);
-
-        return $this->iriConverter->getIriFromResource($object, UrlGeneratorInterface::ABS_PATH, $relation['operation'], $childContext);
     }
 
     /**
