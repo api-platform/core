@@ -36,19 +36,21 @@ final class ObjectMapperOutputProcessor implements ProcessorInterface
 
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): object|array|null
     {
+        $class = $operation->getClass();
         if (
             $data instanceof Response
             || !$this->objectMapper
             || !($operation->canWrite() ?? true)
             || null === $data
             || !$operation->canMap()
+            || (null !== $class && $data instanceof $class)
         ) {
             return $this->decorated ? $this->decorated->process($data, $operation, $uriVariables, $context) : $data;
         }
 
         $request = $context['request'] ?? null;
         $request?->attributes->set('persisted_data', $data);
-        $dto = $this->objectMapper->map($data, $operation->getClass());
+        $dto = $this->objectMapper->map($data, $class);
 
         return $this->decorated ? $this->decorated->process($dto, $operation, $uriVariables, $context) : $dto;
     }

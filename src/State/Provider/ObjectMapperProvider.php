@@ -78,11 +78,11 @@ final class ObjectMapperProvider implements ProviderInterface
             );
         } elseif (\is_array($data)) {
             foreach ($data as &$v) {
-                if (\is_object($v)) {
+                if (\is_object($v) && !$v instanceof $class) {
                     $v = $this->objectMapper->map($v, $class);
                 }
             }
-        } else {
+        } elseif (!$data instanceof $class) {
             $data = $this->objectMapper->map($data, $class);
         }
 
