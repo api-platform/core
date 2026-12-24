@@ -57,9 +57,18 @@ trait ParameterValidationConstraints
         $required ??= $parameter->getRequired() ?? false;
         $openApi ??= $parameter->getOpenApi();
 
-        // When it's an array of openapi parameters take the first one as it's probably just a variant of the query parameter,
-        // only getAllowEmptyValue is used here anyways
+        // Filters can expose both "name" and "name[]" even when the inferred native type is scalar.
+        $hasArrayVariant = false;
         if (\is_array($openApi)) {
+            foreach ($openApi as $variant) {
+                if ($openApi[0]->getName() === $parameter->getKey()
+                    && $variant->getName() === $parameter->getKey().'[]'
+                    && 'array' === ($variant->getSchema()['type'] ?? null)) {
+                    $hasArrayVariant = true;
+                    break;
+                }
+            }
+
             $openApi = $openApi[0];
         } elseif (false === $openApi) {
             $openApi = null;
@@ -123,11 +132,16 @@ trait ParameterValidationConstraints
             }
         }
 
-        if ($isCollection) {
+        if ($isCollection || $hasArrayVariant) {
             if (true === ($parameter->getCastToArray() ?? false)) {
                 $assertions = $assertions ? [new All($assertions)] : [];
             } else {
-                $assertions = $assertions ? [new AtLeastOneOf([new Sequentially($assertions), new All($assertions)])] : [];
+                // Without the guard an array passes comparisons such as GreaterThanOrEqual in the scalar branch.
+                // Objects are allowed for values cast to backed enums.
+                $assertions = $assertions ? [new AtLeastOneOf([
+                    new Sequentially([new Type(type: ['scalar', 'object']), ...$assertions]),
+                    new All($assertions),
+                ])] : [];
             }
         }
 
