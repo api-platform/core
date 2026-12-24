@@ -22,7 +22,7 @@ namespace ApiPlatform\Metadata\Util;
  */
 final class CompositeIdentifierParser
 {
-    public const COMPOSITE_IDENTIFIER_REGEXP = '/(\w+)=(?<=\w=)(.*?)(?=;\w+=)|(\w+)=([^;]*);?$/';
+    public const COMPOSITE_IDENTIFIER_REGEXP = '/(\w+)=(?<=\w=)(.*?)(?=;\w+=)|(\w+)=(.*?);?$/sD';
 
     private function __construct()
     {
