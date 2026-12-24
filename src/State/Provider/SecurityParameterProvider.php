@@ -88,7 +88,6 @@ final class SecurityParameterProvider implements ProviderInterface
                 continue;
             }
 
-            // The value of the other parameters is not validated yet, the expression may rely on their constraints
             if ('pre_read' === $this->event && !$parameter instanceof Link) {
                 continue;
             }
@@ -127,7 +126,6 @@ final class SecurityParameterProvider implements ProviderInterface
                 $securityContext[$securityObjectName] = $request?->attributes->get($securityObjectName);
             }
 
-            // Skip pre_read when object is used (or usage is not predictable), it is not available yet
             if (
                 'pre_read' === $this->event
                 && (
