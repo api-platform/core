@@ -153,6 +153,28 @@ final class CompositeIdentifierTest extends ApiTestCase
         $this->assertResponseStatusCodeSame(404);
     }
 
+    public function testReplaceCompositeRelationWithPut(): void
+    {
+        self::createClient()->request('PUT', '/composite_relations/compositeItem=1;compositeLabel=1', [
+            'headers' => ['Content-Type' => 'application/ld+json'],
+            'json' => ['value' => 'replaced'],
+        ]);
+
+        $this->assertResponseStatusCodeSame(200);
+        $this->assertJsonEquals([
+            '@context' => '/contexts/CompositeRelation',
+            '@id' => '/composite_relations/compositeItem=1;compositeLabel=1',
+            '@type' => 'CompositeRelation',
+            'value' => 'replaced',
+            'compositeItem' => '/composite_items/1',
+            'compositeLabel' => '/composite_labels/1',
+        ]);
+
+        self::createClient()->request('GET', '/composite_relations');
+
+        $this->assertJsonContains(['hydra:totalItems' => 4]);
+    }
+
     public function testGetCompositeItem(): void
     {
         self::createClient()->request('GET', '/composite_items/1');
