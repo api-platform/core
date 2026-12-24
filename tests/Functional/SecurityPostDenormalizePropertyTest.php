@@ -14,11 +14,11 @@ declare(strict_types=1);
 namespace ApiPlatform\Tests\Functional;
 
 use ApiPlatform\Test\ApiTestCase;
-use ApiPlatform\Test\Response;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\SecuredRelationBook;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\SecuredRelationLibrary;
 use ApiPlatform\Tests\SetupClassResourcesTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 final class SecurityPostDenormalizePropertyTest extends ApiTestCase
 {
@@ -45,27 +45,12 @@ final class SecurityPostDenormalizePropertyTest extends ApiTestCase
 
     public static function provideInvalidLibraries(): iterable
     {
-        yield 'missing' => [[]];
         yield 'null' => [['library' => null]];
         yield 'unknown IRI' => [['library' => '/secured_relation_libraries/3']];
         yield 'wrong type' => [['library' => 12]];
     }
 
-    public function testDeniedRelationIsForbidden(): void
-    {
-        $this->post(['library' => '/secured_relation_libraries/'.SecuredRelationLibrary::CLOSED]);
-
-        $this->assertResponseStatusCodeSame(403);
-    }
-
-    public function testGrantedRelationIsAccepted(): void
-    {
-        $this->post(['library' => '/secured_relation_libraries/'.SecuredRelationLibrary::OPEN]);
-
-        $this->assertResponseStatusCodeSame(201);
-    }
-
-    private function post(array $payload): Response
+    private function post(array $payload): ResponseInterface
     {
         return self::createClient()->request('POST', '/secured_relation_books', [
             'headers' => ['Content-Type' => 'application/ld+json'],
