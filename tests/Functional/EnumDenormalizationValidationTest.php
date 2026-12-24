@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Tests\Functional;
 
+use ApiPlatform\State\Exception\UnprocessableValueException;
 use ApiPlatform\Test\ApiTestCase;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\EnumValidationResource;
 use ApiPlatform\Tests\SetupClassResourcesTrait;
@@ -63,6 +64,7 @@ final class EnumDenormalizationValidationTest extends ApiTestCase
 
         $genderViolation = $this->findViolation($content['violations'], 'gender');
         $this->assertNotNull($genderViolation, 'Expected a constraint violation on "gender" property.');
+        $this->assertSame(UnprocessableValueException::INVALID_VALUE_ERROR, $genderViolation['code'] ?? null);
     }
 
     /**
@@ -82,7 +84,9 @@ final class EnumDenormalizationValidationTest extends ApiTestCase
         $this->assertResponseHeaderSame('content-type', 'application/problem+json');
 
         $content = $response->toArray(false);
-        $this->assertNotNull($this->findViolation($content['violations'] ?? [], 'genderWithoutConstraint'));
+        $violation = $this->findViolation($content['violations'] ?? [], 'genderWithoutConstraint');
+        $this->assertNotNull($violation);
+        $this->assertSame(UnprocessableValueException::INVALID_VALUE_ERROR, $violation['code'] ?? null);
     }
 
     public function testInvalidBackedEnumValueWithCollectDenormalizationErrors(): void

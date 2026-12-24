@@ -13,9 +13,13 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Tests\Functional;
 
+use ApiPlatform\State\Exception\UnprocessableValueException;
 use ApiPlatform\Test\ApiTestCase;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\DenormalizationValidationResource;
 use ApiPlatform\Tests\SetupClassResourcesTrait;
+use PHPUnit\Framework\Attributes\RequiresPhp;
+use PHPUnit\Framework\Attributes\TestWith;
+use Symfony\Component\Validator\Constraints\DateTime;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\NotNull;
 use Symfony\Component\Validator\Constraints\Type;
@@ -77,6 +81,34 @@ final class DenormalizationValidationTest extends ApiTestCase
         $violation = $this->findViolation($content['violations'] ?? [], 'score');
         $this->assertNotNull($violation, 'Expected a violation on "score".');
         $this->assertSame((string) Type::INVALID_TYPE_ERROR, $violation['code'] ?? null);
+    }
+
+    #[RequiresPhp('>= 8.3.0')]
+    public function testMalformedDateProduces422WithDatetimeViolation(): void
+    {
+        $this->assertDateViolation('This value is not a valid datetime.', DateTime::INVALID_FORMAT_ERROR, 'date', '2026-31-12T00:00:00');
+    }
+
+    #[TestWith(['This value is not valid.', UnprocessableValueException::INVALID_VALUE_ERROR, 'date', ''])]
+    #[TestWith(['This value is not valid.', UnprocessableValueException::INVALID_VALUE_ERROR, 'dateWithFormat', '2021-01-01T05:31+01:00'])]
+    #[TestWith(['This value should be of type string|null.', Type::INVALID_TYPE_ERROR, 'date', 5])]
+    public function testInvalidDateProduces422WithAMatchingViolation(string $expectedMessage, string $expectedCode, string $property, string|int $value): void
+    {
+        $this->assertDateViolation($expectedMessage, $expectedCode, $property, $value);
+    }
+
+    private function assertDateViolation(string $expectedMessage, string $expectedCode, string $property, string|int $value): void
+    {
+        $response = static::createClient()->request('POST', '/denormalization_validation_resources', [
+            'headers' => ['Content-Type' => 'application/ld+json'],
+            'json' => [$property => $value],
+        ]);
+
+        $this->assertResponseStatusCodeSame(422);
+        $violation = $this->findViolation($response->toArray(false)['violations'] ?? [], $property);
+        $this->assertNotNull($violation, \sprintf('Expected a violation on "%s".', $property));
+        $this->assertSame($expectedMessage, $violation['message']);
+        $this->assertSame($expectedCode, $violation['code'] ?? null);
     }
 
     public function testWrongTypeWithoutConstraintProduces400(): void

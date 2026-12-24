@@ -16,6 +16,8 @@ namespace ApiPlatform\Tests\Fixtures\TestBundle\ApiResource;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Post;
+use Symfony\Component\Serializer\Attribute\Context;
+use Symfony\Component\Serializer\Normalizer\DateTimeNormalizer;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ApiResource(
@@ -43,6 +45,13 @@ class DenormalizationValidationResource
 
     #[Assert\Type('numeric')]
     public float $score = 0.0;
+
+    #[Assert\LessThan('2100-01-01')]
+    public ?\DateTimeImmutable $date = null;
+
+    #[Assert\LessThan('2100-01-01')]
+    #[Context([DateTimeNormalizer::FORMAT_KEY => '!Y-m-d'])]
+    public ?\DateTimeImmutable $dateWithFormat = null;
 
     public float $rawFloat = 0.0;
 

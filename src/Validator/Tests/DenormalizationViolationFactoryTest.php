@@ -14,12 +14,15 @@ declare(strict_types=1);
 namespace ApiPlatform\Validator\Tests;
 
 use ApiPlatform\Metadata\Post;
+use ApiPlatform\State\Exception\UnprocessableValueException;
 use ApiPlatform\Validator\DenormalizationViolationFactory;
 use ApiPlatform\Validator\Exception\ValidationException;
+use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use Symfony\Component\Serializer\Exception\PartialDenormalizationException;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Constraints\DateTime;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\NotNull;
 use Symfony\Component\Validator\Constraints\Type;
@@ -87,6 +90,77 @@ final class DenormalizationViolationFactoryTest extends TestCase
         }
     }
 
+    public function testInvalidValueOfAnExpectedTypeIsNotReportedAsAWrongType(): void
+    {
+        $exception = NotNormalizableValueException::createForUnexpectedDataType('Parsing datetime string failed.', '2026-31-12', ['string'], 'date');
+
+        try {
+            $this->factory->handle($exception, $this->operation());
+            $this->fail('Expected ValidationException');
+        } catch (ValidationException $e) {
+            $violation = $e->getConstraintViolationList()[0];
+            $this->assertSame('This value is not valid.', $violation->getMessage());
+            $this->assertSame(UnprocessableValueException::INVALID_VALUE_ERROR, $violation->getCode());
+        }
+    }
+
+    #[RequiresPhp('>= 8.3.0')]
+    public function testMalformedDateIsReportedAsAnInvalidDatetime(): void
+    {
+        $exception = NotNormalizableValueException::createForUnexpectedDataType('Failed to parse time string.', '2026-31-12', ['string'], 'date', previous: new \DateMalformedStringException());
+
+        try {
+            $this->factory->handle($exception, $this->operation());
+            $this->fail('Expected ValidationException');
+        } catch (ValidationException $e) {
+            $violation = $e->getConstraintViolationList()[0];
+            $this->assertSame('This value is not a valid datetime.', $violation->getMessage());
+            $this->assertSame(DateTime::INVALID_FORMAT_ERROR, $violation->getCode());
+        }
+    }
+
+    public function testWrongTypeReportsTheExpectedTypes(): void
+    {
+        $exception = NotNormalizableValueException::createForUnexpectedDataType('Type error.', 5, ['string'], 'date');
+
+        try {
+            $this->factory->handle($exception, $this->operation());
+            $this->fail('Expected ValidationException');
+        } catch (ValidationException $e) {
+            $violation = $e->getConstraintViolationList()[0];
+            $this->assertSame('This value should be of type string.', $violation->getMessage());
+            $this->assertSame((string) Type::INVALID_TYPE_ERROR, $violation->getCode());
+        }
+    }
+
+    public function testWrongTypeForBackedEnumReportsTheBackingType(): void
+    {
+        $exception = NotNormalizableValueException::createForUnexpectedDataType('Type error.', true, [DenormBackedEnumFixture::class, 'null'], 'enum');
+
+        try {
+            $this->factory->handle($exception, $this->operation());
+            $this->fail('Expected ValidationException');
+        } catch (ValidationException $e) {
+            $violation = $e->getConstraintViolationList()[0];
+            $this->assertSame('This value should be of type string|null.', $violation->getMessage());
+            $this->assertSame((string) Type::INVALID_TYPE_ERROR, $violation->getCode());
+        }
+    }
+
+    public function testDeclaredTypeConstraintMessageIsKeptForAnInvalidValueOfAnExpectedType(): void
+    {
+        $exception = NotNormalizableValueException::createForUnexpectedDataType('Failed to parse time string.', '2026-31-12', ['string'], 'typedDate');
+
+        try {
+            $this->factory->handle($exception, $this->operation());
+            $this->fail('Expected ValidationException');
+        } catch (ValidationException $e) {
+            $violation = $e->getConstraintViolationList()[0];
+            $this->assertSame('Use an ISO 8601 date.', $violation->getMessage());
+            $this->assertSame((string) Type::INVALID_TYPE_ERROR, $violation->getCode());
+        }
+    }
+
     public function testEmptyExpectedTypesDoesNotLeaveTypePlaceholderUnresolved(): void
     {
         $exception = NotNormalizableValueException::createForUnexpectedDataType(
@@ -106,8 +180,8 @@ final class DenormalizationViolationFactoryTest extends TestCase
                 'The data must be one of the following values: "a", "b".',
                 (string) $violation->getMessage(),
             );
-            $this->assertSame('This value should be of type {{ type }}.', $violation->getMessageTemplate());
-            $this->assertSame((string) Type::INVALID_TYPE_ERROR, $violation->getCode());
+            $this->assertSame($violation->getMessage(), $violation->getMessageTemplate());
+            $this->assertSame(UnprocessableValueException::INVALID_VALUE_ERROR, $violation->getCode());
         }
     }
 
@@ -136,9 +210,8 @@ final class DenormalizationViolationFactoryTest extends TestCase
         } catch (ValidationException $e) {
             $violation = $e->getConstraintViolationList()[0];
             $this->assertSame('enum', $violation->getPropertyPath());
-            $this->assertSame((string) Type::INVALID_TYPE_ERROR, $violation->getCode());
-            // The enum's backing scalar is reported, never the internal FQCN.
-            $this->assertSame('This value should be of type string|null.', (string) $violation->getMessage());
+            $this->assertSame(UnprocessableValueException::INVALID_VALUE_ERROR, $violation->getCode());
+            $this->assertSame('This value is not valid.', (string) $violation->getMessage());
         }
     }
 
@@ -151,7 +224,7 @@ final class DenormalizationViolationFactoryTest extends TestCase
             $this->factory->handle($exception, $this->operation());
             $this->fail('Expected ValidationException');
         } catch (ValidationException $e) {
-            $this->assertSame((string) Type::INVALID_TYPE_ERROR, $e->getConstraintViolationList()[0]->getCode());
+            $this->assertSame(UnprocessableValueException::INVALID_VALUE_ERROR, $e->getConstraintViolationList()[0]->getCode());
         }
     }
 
@@ -301,6 +374,12 @@ class DenormHandlerFixture
 
     #[Assert\Choice(choices: ['a', 'b'])]
     public string $choice = 'a';
+
+    #[Assert\LessThan('2100-01-01')]
+    public ?\DateTimeImmutable $date = null;
+
+    #[Type(\DateTimeImmutable::class, message: 'Use an ISO 8601 date.')]
+    public ?\DateTimeImmutable $typedDate = null;
 
     public float $rawFloat = 0.0;
 
