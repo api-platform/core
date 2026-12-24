@@ -33,6 +33,7 @@ use Doctrine\ORM\QueryBuilder;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\Serializer\Mapping\AttributeMetadataInterface;
 use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactoryInterface;
+use Symfony\Component\Serializer\NameConverter\MetadataAwareNameConverter;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
 
@@ -244,9 +245,11 @@ final class EagerLoadingExtension implements QueryCollectionExtensionInterface, 
                 $inAttributes = null;
             }
 
-            $uriTemplate = $propertyMetadata->getUriTemplate();
+            if (false === $fetchEager) {
+                continue;
+            }
 
-            if (false === $fetchEager || null !== $uriTemplate) {
+            if (null !== $propertyMetadata->getUriTemplate() && !$this->isEmbedded($shapeClass ?? $resourceClass, $property, $propertyMetadata, $options, $normalizationContext)) {
                 continue;
             }
 
@@ -323,6 +326,41 @@ final class EagerLoadingExtension implements QueryCollectionExtensionInterface, 
             $propertyOptions ??= $this->getPropertyContext($attributesMetadata[$property] ?? null, $options);
             yield from $this->joinRelations($queryBuilder, $queryNameGenerator, $mapping['targetEntity'], $forceEager, $fetchPartial, $associationAlias, $propertyOptions, $childNormalizationContext, $isLeftJoin, $joinCount, $currentDepth, $association, $childShapeClass, $visited);
         }
+    }
+
+    /**
+     * Is the relation embedded in addition to the link generated from its uriTemplate, by the property itself or by another one having the same serialized name?
+     */
+    private function isEmbedded(string $class, string $property, ApiProperty $propertyMetadata, array $options, array $normalizationContext): bool
+    {
+        // JSON-LD replaces the relation by the link
+        if (\in_array(($normalizationContext['request'] ?? null)?->getRequestFormat(), [null, 'jsonld'], true)) {
+            return false;
+        }
+
+        if ($propertyMetadata->isReadableLink()) {
+            return true;
+        }
+
+        if (null === $this->classMetadataFactory) {
+            return false;
+        }
+
+        $nameConverter = new MetadataAwareNameConverter($this->classMetadataFactory);
+        $nameContext = [AbstractNormalizer::GROUPS => $options['serializer_groups'] ?? $options['normalization_groups'] ?? []] + $normalizationContext;
+        $serializedName = $nameConverter->normalize($property, $class, null, $nameContext);
+        foreach (array_keys($this->classMetadataFactory->getMetadataFor($class)->getAttributesMetadata()) as $name) {
+            if ($name === $property || $serializedName !== $nameConverter->normalize($name, $class, null, $nameContext)) {
+                continue;
+            }
+
+            $otherPropertyMetadata = $this->propertyMetadataFactory->create($class, $name, $options);
+            if ($otherPropertyMetadata->isReadable() && $otherPropertyMetadata->isReadableLink()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
