@@ -60,16 +60,17 @@ trait ParameterValidationConstraints
         // Filters can expose both "name" and "name[]" even when the inferred native type is scalar.
         $hasArrayVariant = false;
         if (\is_array($openApi)) {
-            foreach ($openApi as $variant) {
-                if ($openApi[0]->getName() === $parameter->getKey()
-                    && $variant->getName() === $parameter->getKey().'[]'
-                    && 'array' === ($variant->getSchema()['type'] ?? null)) {
-                    $hasArrayVariant = true;
-                    break;
+            $first = $openApi[0];
+            if ($first->getName() === $parameter->getKey()) {
+                foreach ($openApi as $variant) {
+                    if ($variant->getName() === $parameter->getKey().'[]' && 'array' === ($variant->getSchema()['type'] ?? null)) {
+                        $hasArrayVariant = true;
+                        break;
+                    }
                 }
             }
 
-            $openApi = $openApi[0];
+            $openApi = $first;
         } elseif (false === $openApi) {
             $openApi = null;
         }
@@ -136,8 +137,7 @@ trait ParameterValidationConstraints
             if (true === ($parameter->getCastToArray() ?? false)) {
                 $assertions = $assertions ? [new All($assertions)] : [];
             } else {
-                // Without the guard an array passes comparisons such as GreaterThanOrEqual in the scalar branch.
-                // Objects are allowed for values cast to backed enums.
+                // Objects are accepted because backed enums and DateTime values are cast before validation.
                 $assertions = $assertions ? [new AtLeastOneOf([
                     new Sequentially([new Type(type: ['scalar', 'object']), ...$assertions]),
                     new All($assertions),
