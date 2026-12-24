@@ -117,8 +117,9 @@ final class BatchRelationLoader
                     }
 
                     $next[] = $related;
-                    if ($uow->isUninitializedObject($related)) {
-                        $proxies[$em->getClassMetadata($metadata->getAssociationTargetClass($field))->rootEntityName][spl_object_id($related)] = $related;
+                    $target = $em->getClassMetadata($metadata->getAssociationTargetClass($field));
+                    if ($this->hasScalarIdentifier($target) && $uow->isUninitializedObject($related)) {
+                        $proxies[$target->rootEntityName][spl_object_id($related)] = $related;
                     }
 
                     continue;
@@ -126,7 +127,7 @@ final class BatchRelationLoader
 
                 $collection = $metadata->getFieldValue($object, $field);
                 if ($collection instanceof PersistentCollection && !$collection->isInitialized()) {
-                    if (!$metadata->isIdentifierComposite) {
+                    if ($this->hasScalarIdentifier($metadata)) {
                         $pending[$metadata->getName()][$field][$oid] = $object;
                     }
 
@@ -159,7 +160,7 @@ final class BatchRelationLoader
                 $joined = $this->joinToOneRelations($queryBuilder, $em, $target, 'c', $inverse, 1, $tables, $aliasIndex);
 
                 $query = $queryBuilder->where('o IN (:owners)')->getQuery();
-                foreach ($this->chunk($em, $owners) as $chunk) {
+                foreach ($this->chunk($em, $metadata, $owners) as $chunk) {
                     $query->setParameter('owners', $chunk)->getResult();
                 }
 
@@ -177,7 +178,7 @@ final class BatchRelationLoader
         }
 
         foreach ($proxies as $rootClass => $objects) {
-            foreach ($this->chunk($em, $objects) as $chunk) {
+            foreach ($this->chunk($em, $em->getClassMetadata($rootClass), $objects) as $chunk) {
                 $em->createQueryBuilder()
                     ->select('o')
                     ->from($rootClass, 'o')
@@ -257,16 +258,30 @@ final class BatchRelationLoader
     }
 
     /**
-     * @param array<int, object> $objects
+     * Relations of (or to) an entity with another identifier are left to the lazy loading.
      *
-     * @return \Generator<int, list<object>>
+     * @param ClassMetadata<object> $metadata
      */
-    private function chunk(EntityManagerInterface $em, array $objects): \Generator
+    private function hasScalarIdentifier(ClassMetadata $metadata): bool
+    {
+        return !$metadata->isIdentifierComposite && !$metadata->containsForeignIdentifier;
+    }
+
+    /**
+     * Splits the identifiers, converted as the type of a parameter does not apply to the values of an array.
+     *
+     * @param ClassMetadata<object> $metadata
+     * @param array<int, object>    $objects
+     *
+     * @return \Generator<int, list<mixed>>
+     */
+    private function chunk(EntityManagerInterface $em, ClassMetadata $metadata, array $objects): \Generator
     {
         $size = $em->getConfiguration()->getEagerFetchBatchSize();
+        $type = $metadata->getTypeOfField($metadata->getIdentifierFieldNames()[0]);
         $chunk = [];
         foreach ($objects as $object) {
-            $chunk[] = $object;
+            $chunk[] = $em->getConnection()->convertToDatabaseValue($em->getUnitOfWork()->getSingleIdentifierValue($object), $type);
             if (\count($chunk) === $size) {
                 yield $chunk;
                 $chunk = [];
