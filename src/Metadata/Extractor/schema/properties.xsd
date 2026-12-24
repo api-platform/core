@@ -23,6 +23,7 @@
             <xsd:element name="iris" minOccurs="0" type="iris"/>
             <xsd:element name="schema" minOccurs="0" type="sequenceWithValues"/>
             <xsd:element name="extraProperties" minOccurs="0" type="sequenceWithValues"/>
+            <xsd:element name="queryParameters" minOccurs="0" type="sequenceWithValues"/>
         </xsd:sequence>
         <xsd:attribute name="resource" type="xsd:string" use="required"/>
         <xsd:attribute name="name" type="xsd:string" use="required"/>

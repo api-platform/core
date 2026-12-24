@@ -38,6 +38,12 @@ properties:
                 - 'https://schema.org/totalPrice'
             genId: true
             uriTemplate: /sub-resource-get-collection
+            queryParameters:
+                comment: '@=object.id'
+                finished: 'false'
+                status:
+                    - open
+                    - in_progress
             property: test
             hydra: true
             nativeType: string

@@ -55,6 +55,7 @@ final class ApiProperty
      * @param Type|null                                                                                                                                   $nativeType              The internal PHP type
      * @param string|null                                                                                                                                 $fetchMode               Relation loading strategy, only "batch" is supported by Doctrine ORM
      * @param list<object>|null                                                                                                                           $constraints             Validation constraints (Symfony\Component\Validator\Constraint instances) applied to this property of a resource that is not a PHP class
+     * @param array<string, mixed>|null                                                                                                                   $queryParameters         Values of the query parameters added to the IRI generated from uriTemplate, a string starting with "@=" is an expression evaluated with the "object" variable
      */
     public function __construct(
         private ?string $description = null,
@@ -227,8 +228,10 @@ final class ApiProperty
          * @experimental
          */
         private ?array $constraints = null,
+        private ?array $queryParameters = null,
     ) {
         $this->assertValidFetchMode($fetchMode);
+        $this->assertValidQueryParameters($queryParameters);
         $this->types = \is_string($types) ? (array) $types : $types;
         $this->serialize = (null === $serialize || \is_array($serialize)) ? $serialize : [$serialize];
         $this->nativeType = $nativeType;
@@ -668,6 +671,42 @@ final class ApiProperty
         $metadata->uriTemplate = $uriTemplate;
 
         return $metadata;
+    }
+
+    /**
+     * Values of the query parameters added to the IRI generated from uriTemplate.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getQueryParameters(): ?array
+    {
+        return $this->queryParameters;
+    }
+
+    /**
+     * @param array<string, mixed>|null $queryParameters
+     */
+    public function withQueryParameters(?array $queryParameters): static
+    {
+        $this->assertValidQueryParameters($queryParameters);
+
+        $self = clone $this;
+        $self->queryParameters = $queryParameters;
+
+        return $self;
+    }
+
+    private function assertValidQueryParameters(?array $queryParameters): void
+    {
+        foreach ($queryParameters ?? [] as $name => $value) {
+            if (!\is_string($name)) {
+                throw new InvalidArgumentException(\sprintf('The keys of the "queryParameters" option must be query parameter names, "%s" given.', $name));
+            }
+
+            if (null === $value) {
+                throw new InvalidArgumentException(\sprintf('The value of the query parameter "%s" cannot be null.', $name));
+            }
+        }
     }
 
     public function getPolicy(): ?string
