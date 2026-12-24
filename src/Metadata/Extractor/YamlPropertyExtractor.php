@@ -95,6 +95,7 @@ final class YamlPropertyExtractor extends AbstractPropertyExtractor
                     'genId' => $this->phpize($propertyValues, 'genId', 'bool'),
                     'hydra' => $this->phpize($propertyValues, 'hydra', 'bool'),
                     'uriTemplate' => $this->phpize($propertyValues, 'uriTemplate', 'string'),
+                    'queryParameters' => $this->buildAttribute($propertyValues, 'queryParameters'),
                     'property' => $this->phpize($propertyValues, 'property', 'string'),
                     'nativeType' => $this->phpize($propertyValues, 'nativeType', 'string'),
                 ];

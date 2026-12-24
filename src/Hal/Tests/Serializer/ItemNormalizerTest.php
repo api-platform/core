@@ -23,10 +23,15 @@ use ApiPlatform\Hal\Tests\Fixtures\Dummy;
 use ApiPlatform\Hal\Tests\Fixtures\MaxDepthDummy;
 use ApiPlatform\Hal\Tests\Fixtures\RelatedDummy;
 use ApiPlatform\Metadata\ApiProperty;
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\IriConverterInterface;
+use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Property\PropertyNameCollection;
+use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
+use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -336,6 +341,66 @@ class ItemNormalizerTest extends TestCase
             'name' => 'hello',
         ];
         $this->assertEquals($expected, $normalizer->normalize($dummy, null, ['not_serializable' => static function (): void {}]));
+    }
+
+    public function testUriTemplateLinksAreGeneratedPerObjectFromCachedComponents(): void
+    {
+        $firstDummy = new Dummy();
+        $secondDummy = new Dummy();
+        $operation = new Get(uriTemplate: '/dummies/{dummyId}/related_dummy', name: 'related_dummy_of_dummy');
+
+        $propertyNameCollectionFactory = $this->createStub(PropertyNameCollectionFactoryInterface::class);
+        $propertyNameCollectionFactory->method('create')->willReturn(new PropertyNameCollection(['relatedDummy']));
+
+        $propertyMetadataFactory = $this->createStub(PropertyMetadataFactoryInterface::class);
+        $propertyMetadataFactory->method('create')->willReturn(
+            (new ApiProperty())->withNativeType(Type::object(RelatedDummy::class))->withReadable(true)->withUriTemplate('/dummies/{dummyId}/related_dummy')
+        );
+
+        $relationLookups = 0;
+        $resourceMetadataCollectionFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
+        $resourceMetadataCollectionFactory->method('create')->willReturnCallback(static function (string $resourceClass) use (&$relationLookups, $operation): ResourceMetadataCollection {
+            if (RelatedDummy::class !== $resourceClass) {
+                return new ResourceMetadataCollection($resourceClass, [new ApiResource(operations: ['get' => new Get(name: 'get')])]);
+            }
+
+            ++$relationLookups;
+
+            return new ResourceMetadataCollection($resourceClass, [new ApiResource(operations: ['related_dummy_of_dummy' => $operation])]);
+        });
+
+        $iriConverter = $this->createStub(IriConverterInterface::class);
+        $iriConverter->method('getIriFromResource')->willReturnCallback(static function (object $resource, int $referenceType, ?Operation $target) use ($firstDummy, $operation): string {
+            $iri = $resource === $firstDummy ? '/dummies/1' : '/dummies/2';
+
+            return $target === $operation ? $iri.'/related_dummy' : $iri;
+        });
+
+        $resourceClassResolver = $this->createStub(ResourceClassResolverInterface::class);
+        $resourceClassResolver->method('isResourceClass')->willReturn(true);
+        $resourceClassResolver->method('getResourceClass')->willReturn(Dummy::class);
+
+        $normalizer = new ItemNormalizer(
+            $propertyNameCollectionFactory,
+            $propertyMetadataFactory,
+            $iriConverter,
+            $resourceClassResolver,
+            resourceMetadataCollectionFactory: $resourceMetadataCollectionFactory,
+        );
+        $normalizer->setSerializer(new Serializer());
+        $context = ['cache_key' => 'shared_by_embedded_siblings'];
+
+        $this->assertSame(['_links' => [
+            'self' => ['href' => '/dummies/1'],
+            'relatedDummy' => ['href' => '/dummies/1/related_dummy'],
+        ]], $normalizer->normalize($firstDummy, ItemNormalizer::FORMAT, $context));
+
+        $relationLookups = 0;
+        $this->assertSame(['_links' => [
+            'self' => ['href' => '/dummies/2'],
+            'relatedDummy' => ['href' => '/dummies/2/related_dummy'],
+        ]], $normalizer->normalize($secondDummy, ItemNormalizer::FORMAT, $context));
+        $this->assertSame(0, $relationLookups);
     }
 
     public function testMaxDepth(): void

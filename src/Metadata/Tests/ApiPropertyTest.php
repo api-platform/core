@@ -61,6 +61,33 @@ final class ApiPropertyTest extends TestCase
         new ApiProperty(fetchMode: 'lazy');
     }
 
+    public function testQueryParameters(): void
+    {
+        $queryParameters = ['camp' => '@=object', 'finished' => false, 'status' => ['open', 'in_progress']];
+
+        $this->assertNull((new ApiProperty())->getQueryParameters());
+        $this->assertSame($queryParameters, (new ApiProperty(queryParameters: $queryParameters))->getQueryParameters());
+        $this->assertSame($queryParameters, (new ApiProperty())->withQueryParameters($queryParameters)->getQueryParameters());
+    }
+
+    #[DataProvider('provideInvalidQueryParameters')]
+    public function testInvalidQueryParametersThrow(array $queryParameters, string $message): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
+
+        new ApiProperty(queryParameters: $queryParameters);
+    }
+
+    /**
+     * @return iterable<string, array{array<mixed>, string}>
+     */
+    public static function provideInvalidQueryParameters(): iterable
+    {
+        yield 'list' => [['@=object'], 'The keys of the "queryParameters" option must be query parameter names, "0" given.'];
+        yield 'null' => [['camp' => null], 'The value of the query parameter "camp" cannot be null.'];
+    }
+
     public function testWithSerializeKeepsAList(): void
     {
         $serialize = [new Groups(['read']), new SerializedName('full_name')];

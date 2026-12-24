@@ -20,6 +20,7 @@ use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\Exception\ItemNotFoundException;
 use ApiPlatform\Metadata\Exception\PropertyNotFoundException;
 use ApiPlatform\Metadata\IriConverterInterface;
+use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
@@ -30,6 +31,7 @@ use ApiPlatform\Metadata\SubtypeResolverInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
 use ApiPlatform\Metadata\Util\ClassInfoTrait;
 use ApiPlatform\Metadata\Util\CloneTrait;
+use ApiPlatform\Metadata\Util\IriHelper;
 use ApiPlatform\State\Exception\UnprocessableValueException;
 use ApiPlatform\State\SerializerContextBuilderInterface;
 use Symfony\Component\PropertyAccess\Exception\InvalidArgumentException as PropertyAccessInvalidArgumentException;
@@ -96,6 +98,8 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
 
     /** @var array<string, string|false> */
     private array $discriminatorTypePropertyCache = [];
+
+    private ?QueryParametersResolver $queryParametersResolver = null;
 
     public function __construct(protected PropertyNameCollectionFactoryInterface $propertyNameCollectionFactory, protected PropertyMetadataFactoryInterface $propertyMetadataFactory, protected IriConverterInterface $iriConverter, protected ResourceClassResolverInterface $resourceClassResolver, ?PropertyAccessorInterface $propertyAccessor = null, ?NameConverterInterface $nameConverter = null, ?ClassMetadataFactoryInterface $classMetadataFactory = null, array $defaultContext = [], ?ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory = null, ?ResourceAccessCheckerInterface $resourceAccessChecker = null, protected ?TagCollectorInterface $tagCollector = null, protected ?OperationResourceClassResolverInterface $operationResourceResolver = null, protected readonly ?SubtypeResolverInterface $subtypeResolver = null)
     {
@@ -1292,7 +1296,7 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
                         httpOperation: true
                     );
 
-                    return $this->iriConverter->getIriFromResource($object, UrlGeneratorInterface::ABS_PATH, $operation, $childContext);
+                    return $this->getUriTemplateIri($object, $operation, $propertyMetadata->getQueryParameters(), $childContext);
                 }
 
                 $attributeValue = $this->propertyAccessor->getValue($object, $attribute);
@@ -1327,7 +1331,7 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
                         httpOperation: true
                     );
 
-                    return $this->iriConverter->getIriFromResource($object, UrlGeneratorInterface::ABS_PATH, $operation, $childContext);
+                    return $this->getUriTemplateIri($object, $operation, $propertyMetadata->getQueryParameters(), $childContext);
                 }
 
                 $attributeValue = $this->propertyAccessor->getValue($object, $attribute);
@@ -1430,6 +1434,26 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
     protected function isBlankNode(string $resourceClass): bool
     {
         return null !== $this->resourceMetadataCollectionFactory && $this->resourceClassResolver->isResourceClass($resourceClass) && $this->resourceMetadataCollectionFactory->create($this->resourceClassResolver->getResourceClass(null, $resourceClass))->isBlankNode();
+    }
+
+    /**
+     * Gets the IRI of a property declaring a uriTemplate, null when a query parameter has no value.
+     *
+     * @param array<string, mixed>|null $queryParameters
+     */
+    protected function getUriTemplateIri(object $object, Operation $operation, ?array $queryParameters, array $context): ?string
+    {
+        if ($queryParameters) {
+            $this->queryParametersResolver ??= new QueryParametersResolver($this->iriConverter, $this->resourceClassResolver);
+
+            if (null === $queryParameters = $this->queryParametersResolver->resolve($queryParameters, $object)) {
+                return null;
+            }
+        }
+
+        $iri = $this->iriConverter->getIriFromResource($object, UrlGeneratorInterface::ABS_PATH, $operation, $context);
+
+        return null !== $iri && $queryParameters ? IriHelper::createIri(['path' => $iri], $queryParameters) : $iri;
     }
 
     /**

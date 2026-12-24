@@ -218,22 +218,15 @@ final class ItemNormalizer extends AbstractItemNormalizer
                     continue;
                 }
 
-                $relation = ['name' => $attribute, 'cardinality' => $isOne ? 'one' : 'many', 'iri' => null, 'operation' => null];
+                $relation = ['name' => $attribute, 'cardinality' => $isOne ? 'one' : 'many', 'operation' => null, 'queryParameters' => $propertyMetadata->getQueryParameters()];
 
-                // if we specify the uriTemplate, generates its value for link definition
+                // if we specify the uriTemplate, the link targets its operation
                 // @see ApiPlatform\Serializer\AbstractItemNormalizer:getAttributeValue logic for intentional duplicate content
                 if (($className ?? false) && $uriTemplate = $propertyMetadata->getUriTemplate()) {
-                    $childContext = $this->createChildContext($context, $attribute, $format);
-                    unset($childContext['iri'], $childContext['uri_variables'], $childContext['resource_class'], $childContext['operation'], $childContext['operation_name']);
-
-                    $operation = $this->resourceMetadataCollectionFactory->create($className)->getOperation(
+                    $relation['operation'] = $this->resourceMetadataCollectionFactory->create($className)->getOperation(
                         operationName: $uriTemplate,
                         httpOperation: true
                     );
-
-                    $relation['iri'] = $this->iriConverter->getIriFromResource($object, UrlGeneratorInterface::ABS_PATH, $operation, $childContext);
-                    $relation['operation'] = $operation;
-                    $cacheKey = null;
                 }
 
                 $isBlankNode = null !== $className && $this->isBlankNode($className);
@@ -255,7 +248,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
             }
         }
 
-        if ($cacheKey && false !== $context['cache_key']) {
+        if (false !== $context['cache_key']) {
             $this->componentsCache[$cacheKey] = $components;
         }
 
@@ -289,9 +282,18 @@ final class ItemNormalizer extends AbstractItemNormalizer
             }
 
             // if we specify the uriTemplate, then the link takes the uriTemplate defined.
-            if ('links' === $type && $iri = $relation['iri']) {
-                $data[$key][$relationName]['href'] = $iri;
-                continue;
+            if ('links' === $type && $relation['operation']) {
+                $iriContext = $this->createChildContext($context, $relation['name'], $format);
+                unset($iriContext['iri'], $iriContext['uri_variables'], $iriContext['resource_class'], $iriContext['operation'], $iriContext['operation_name']);
+
+                if ($iri = $this->getUriTemplateIri($object, $relation['operation'], $relation['queryParameters'], $iriContext)) {
+                    $data[$key][$relationName]['href'] = $iri;
+                    continue;
+                }
+
+                if ($relation['queryParameters']) {
+                    continue;
+                }
             }
 
             $childContext = $this->createChildContext($context, $relationName, $format);
