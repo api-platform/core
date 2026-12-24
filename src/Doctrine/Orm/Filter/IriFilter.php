@@ -79,19 +79,13 @@ final class IriFilter implements FilterInterface, OpenApiParameterFilterInterfac
             if (is_iterable($value)) {
                 $queryBuilder
                     ->{$context['whereClause'] ?? 'andWhere'}(\sprintf('%s IN (:%s)', $parameterName, $parameterName));
-                $queryBuilder->setParameter($parameterName, $value);
+                $this->setIdentifierParameter($queryBuilder, $parameterName, $value, $ormLeafMetadata);
 
                 return;
             }
 
             $queryBuilder
                 ->{$context['whereClause'] ?? 'andWhere'}(\sprintf('%s = :%s', $parameterName, $parameterName));
-
-            if ($ormLeafMetadata['is_collection_valued']) {
-                $queryBuilder->setParameter($parameterName, $value);
-
-                return;
-            }
 
             $this->setIdentifierParameter($queryBuilder, $parameterName, $value, $ormLeafMetadata);
 
@@ -104,7 +98,7 @@ final class IriFilter implements FilterInterface, OpenApiParameterFilterInterfac
         if (is_iterable($value)) {
             $queryBuilder
                 ->{$context['whereClause'] ?? 'andWhere'}(\sprintf('%s IN (:%s)', $propertyExpr, $parameterName));
-            $queryBuilder->setParameter($parameterName, $value);
+            $this->setIdentifierParameter($queryBuilder, $parameterName, $value, $ormLeafMetadata);
 
             return;
         }
@@ -116,17 +110,43 @@ final class IriFilter implements FilterInterface, OpenApiParameterFilterInterfac
     }
 
     /**
-     * Binds the identifier of the target entity with its type, to properly handle custom ID types (e.g. UUID).
+     * Binds the identifiers of the target entities with their type, to properly handle custom ID types (e.g. UUID).
      *
      * @param array{association_target_class: string, identifier_type: ?string} $ormLeafMetadata
      */
     private function setIdentifierParameter(QueryBuilder $queryBuilder, string $parameterName, mixed $value, array $ormLeafMetadata): void
     {
         $targetClass = $ormLeafMetadata['association_target_class'];
+        $type = $ormLeafMetadata['identifier_type'];
         $em = $queryBuilder->getEntityManager();
         $targetMetadata = $em->getClassMetadata($targetClass);
-        $identifierValues = $targetMetadata->getIdentifierValues($value);
-        $queryBuilder->setParameter($parameterName, reset($identifierValues), $ormLeafMetadata['identifier_type']);
+
+        $identifiers = [];
+        foreach (is_iterable($value) ? $value : [$value] as $resource) {
+            // The IRI of another resource can't match
+            if (!$resource instanceof $targetClass) {
+                continue;
+            }
+
+            $identifierValues = $targetMetadata->getIdentifierValues($resource);
+            $identifiers[] = reset($identifierValues);
+        }
+
+        if (!is_iterable($value)) {
+            $queryBuilder->setParameter($parameterName, $identifiers[0] ?? null, $type);
+
+            return;
+        }
+
+        // The type of a parameter doesn't apply to the values of an array
+        if (null !== $type) {
+            $connection = $em->getConnection();
+            foreach ($identifiers as $i => $identifier) {
+                $identifiers[$i] = $connection->convertToDatabaseValue($identifier, $type);
+            }
+        }
+
+        $queryBuilder->setParameter($parameterName, $identifiers);
     }
 
     public static function getParameterProvider(): string
@@ -197,12 +217,9 @@ final class IriFilter implements FilterInterface, OpenApiParameterFilterInterfac
         $associationMapping = $metadata->getAssociationMapping($leafProperty);
         $targetClass = $associationMapping['targetEntity'];
 
-        $identifierType = null;
-        if (!$isCollectionValued) {
-            $targetMetadata = $em->getClassMetadata($targetClass);
-            $idFieldNames = $targetMetadata->getIdentifierFieldNames();
-            $identifierType = $targetMetadata->getTypeOfField($idFieldNames[0]);
-        }
+        $targetMetadata = $em->getClassMetadata($targetClass);
+        $idFieldNames = $targetMetadata->getIdentifierFieldNames();
+        $identifierType = $targetMetadata->getTypeOfField($idFieldNames[0]);
 
         return [
             'is_collection_valued' => $isCollectionValued,

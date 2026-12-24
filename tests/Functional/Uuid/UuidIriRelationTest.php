@@ -15,6 +15,7 @@ namespace ApiPlatform\Tests\Functional\Uuid;
 
 use ApiPlatform\Test\ApiTestCase;
 use ApiPlatform\Tests\Fixtures\TestBundle\Entity\UuidIriRelation\Bar;
+use ApiPlatform\Tests\Fixtures\TestBundle\Entity\UuidIriRelation\Baz;
 use ApiPlatform\Tests\Fixtures\TestBundle\Entity\UuidIriRelation\Foo;
 use ApiPlatform\Tests\RecreateSchemaTrait;
 use ApiPlatform\Tests\SetupClassResourcesTrait;
@@ -34,7 +35,7 @@ class UuidIriRelationTest extends ApiTestCase
      */
     public static function getResources(): array
     {
-        return [Bar::class, Foo::class];
+        return [Bar::class, Baz::class, Foo::class];
     }
 
     public function testValidPostRequestWithIriWhenIdentifierIsUuid(): void
@@ -83,6 +84,31 @@ class UuidIriRelationTest extends ApiTestCase
         $response = self::createClient()->request('GET', '/uuid_iri_relation/bar/invalid-uuid');
 
         self::assertEquals(404, $response->getStatusCode());
+    }
+
+    public function testIriFilterOnToManyRelationWhenIdentifierIsUuid(): void
+    {
+        $container = static::getContainer();
+        if ('mongodb' === $container->getParameter('kernel.environment')) {
+            $this->markTestSkipped();
+        }
+
+        $this->recreateSchema(self::getResources());
+        $manager = $container->get('doctrine')->getManager();
+        $iris = [];
+        foreach (['first', 'second', 'third'] as $name) {
+            $manager->persist($bar = new Bar());
+            $baz = new Baz($name);
+            $baz->bars->add($bar);
+            $manager->persist($baz);
+            $iris[$name] = '/uuid_iri_relation/bar/'.$bar->id;
+        }
+        $manager->flush();
+
+        $names = static fn (string $query): array => array_column(self::createClient()->request('GET', '/uuid_iri_relation/baz?'.$query)->toArray()['hydra:member'], 'name');
+
+        self::assertSame(['second'], $names('bars='.$iris['second']));
+        self::assertSame(['first', 'third'], $names('bars[]='.$iris['first'].'&bars[]='.$iris['third']));
     }
 
     protected function loadBarFixture(): Bar
