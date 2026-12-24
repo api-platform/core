@@ -19,22 +19,9 @@ use ApiPlatform\Metadata\Patch;
 
 #[Get(uriTemplate: '/merge_patch_map_formats/{id}', provider: [self::class, 'provide'])]
 #[Patch(
-    uriTemplate: '/merge_patch_map_formats/{id}',
-    inputFormats: self::INPUT_FORMATS,
-    provider: [self::class, 'provide'],
-    processor: [self::class, 'process'],
-)]
-#[Patch(
     uriTemplate: '/merge_patch_map_formats/{id}/merge',
     inputFormats: self::INPUT_FORMATS,
     denormalizationContext: ['api_merge_patch_maps' => true],
-    provider: [self::class, 'provide'],
-    processor: [self::class, 'process'],
-)]
-#[Patch(
-    uriTemplate: '/merge_patch_map_formats/{id}/replace',
-    inputFormats: self::INPUT_FORMATS,
-    denormalizationContext: ['api_merge_patch_maps' => false],
     provider: [self::class, 'provide'],
     processor: [self::class, 'process'],
 )]

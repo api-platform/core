@@ -77,8 +77,7 @@ final class DeserializeProvider implements ProviderInterface, StopwatchAwareInte
 
         unset($serializerContext[SerializerContextBuilderInterface::ASSIGN_OBJECT_TO_POPULATE]);
 
-        // Only RFC 7396 defines a deep merge, a format can also mix merge-patch with other media types
-        if (\in_array($operation->getMethod(), ['PATCH', 'PUT'], true) && 'application/merge-patch+json' !== strtolower(trim(explode(';', $contentType, 2)[0]))) {
+        if ('PATCH' === $operation->getMethod() && 'application/merge-patch+json' !== strtolower(trim(explode(';', $contentType, 2)[0]))) {
             $serializerContext['api_merge_patch_maps'] = false;
         }
 

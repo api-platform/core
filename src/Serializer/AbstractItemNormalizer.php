@@ -971,7 +971,7 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
         $mergePatchMaps = $context[self::MERGE_PATCH_MAPS] ?? $this->defaultContext[self::MERGE_PATCH_MAPS] ?? null;
 
         if (\is_array($value)
-            && ($mergePatchMaps ?? true)
+            && false !== $mergePatchMaps
             && ($context['api_allow_update'] ?? false)
             && ($context[static::DEEP_OBJECT_TO_POPULATE] ?? $this->defaultContext[static::DEEP_OBJECT_TO_POPULATE] ?? false)
             && null !== $mapType = $this->getStringKeyedMapType($this->propertyMetadataFactory->create($context['resource_class'], $attribute, $this->getFactoryOptions($context))->getNativeType())
@@ -988,7 +988,7 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
                 if ($mergePatchMaps) {
                     $value = $mergedValue;
                 } elseif ($mergedValue != $value) {
-                    trigger_deprecation('api-platform/core', '5.2', 'Not setting the "%s" denormalization context option is deprecated when a merge-patch request updates the string-keyed map "%s::$%s". Set it to "true" to merge the map, it will be the default in 6.0, or to "false" to keep replacing it.', self::MERGE_PATCH_MAPS, $object::class, $attribute);
+                    trigger_deprecation('api-platform/core', '5.2', 'Not setting the "%s" denormalization context option is deprecated when a merge-patch request updates the string-keyed map "%s::$%s". Set it to "true" to merge the map, it will be the default in 6.0, or to "false" to keep replacing it, in the operation\'s denormalizationContext or the serializer default context.', self::MERGE_PATCH_MAPS, $object::class, $attribute);
                 }
             }
         }
