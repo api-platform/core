@@ -60,7 +60,7 @@ trait ItemNormalizerTrait
         $isPostOperation = $operation instanceof HttpOperation && 'POST' === $operation->getMethod();
         if (!$isPostOperation && $operation instanceof HttpOperation && \is_object($context[AbstractItemNormalizer::OBJECT_TO_POPULATE] ?? null)) {
             if (isset($data['data']['id'])) {
-                $this->assertIdMatchesEndpoint((string) $data['data']['id'], $context[AbstractItemNormalizer::OBJECT_TO_POPULATE], $operation, $type);
+                $this->assertIdMatchesEndpoint((string) $data['data']['id'], $context[AbstractItemNormalizer::OBJECT_TO_POPULATE], $operation, $type, $context);
             }
         }
         $allowClientGeneratedId = true === ($context[ItemNormalizer::ALLOW_CLIENT_GENERATED_ID] ?? $this->defaultContext[ItemNormalizer::ALLOW_CLIENT_GENERATED_ID] ?? false);
@@ -129,11 +129,15 @@ trait ItemNormalizerTrait
         }
     }
 
-    private function assertIdMatchesEndpoint(string $id, object $object, HttpOperation $operation, string $resourceClass): void
+    private function assertIdMatchesEndpoint(string $id, object $object, HttpOperation $operation, string $resourceClass, array $context): void
     {
         if ($this->useIriAsId) {
             $requested = $id;
             $actual = $this->iriConverter->getIriFromResource($object);
+            if (parse_url($requested, \PHP_URL_PATH) !== parse_url($actual, \PHP_URL_PATH)) {
+                // The document read on an alternate URI template has the IRI of this template
+                $actual = $this->iriConverter->getIriFromResource($object, UrlGeneratorInterface::ABS_PATH, $operation, ['uri_variables' => $context['uri_variables'] ?? []]);
+            }
         } elseif (\count($operation->getUriVariables() ?? []) > 1) {
             return;
         } else {
