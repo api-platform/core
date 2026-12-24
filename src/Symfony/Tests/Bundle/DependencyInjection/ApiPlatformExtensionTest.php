@@ -41,6 +41,7 @@ use Doctrine\ORM\OptimisticLockException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\McpBundle\McpBundle;
 use Symfony\Bundle\FrameworkBundle\Command\TranslationExtractCommand as FrameworkTranslationExtractCommand;
@@ -496,6 +497,24 @@ class ApiPlatformExtensionTest extends TestCase
         (new ApiPlatformExtension())->load($config, $this->container);
 
         $this->assertSame([['method' => 'reset', 'on_invalid' => 'ignore']], $this->container->getDefinition('api_platform.doctrine.orm.listener.mercure.publish')->getTag('kernel.reset'));
+    }
+
+    #[TestWith([[], ['$resourceObjectResolver', '$resolveResourceObjects'], null])]
+    #[TestWith([['resolve_resource_objects' => true], ['$resourceObjectResolver', '$resolveResourceObjects'], true])]
+    #[TestWith([['resolve_resource_objects' => false], [], null])]
+    public function testMercurePublishersResolveResourceObjects(array $mercureConfig, array $namedArguments, ?bool $resolveResourceObjects): void
+    {
+        $config = self::DEFAULT_CONFIG;
+        $config['api_platform']['doctrine']['enabled'] = true;
+        $config['api_platform']['doctrine_mongodb_odm']['enabled'] = true;
+        $config['api_platform']['mercure'] = ['enabled' => true] + $mercureConfig;
+        (new ApiPlatformExtension())->load($config, $this->container);
+
+        foreach (['doctrine.orm', 'doctrine_mongodb.odm'] as $prefix) {
+            $arguments = $this->container->getDefinition("api_platform.$prefix.listener.mercure.publish")->getArguments();
+            $this->assertSame($namedArguments, array_values(array_filter(array_keys($arguments), \is_string(...))));
+            $this->assertSame($resolveResourceObjects, $arguments['$resolveResourceObjects'] ?? null);
+        }
     }
 
     public function testHttpCachePurgerIsReset(): void

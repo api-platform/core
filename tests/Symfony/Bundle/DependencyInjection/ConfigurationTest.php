@@ -20,6 +20,7 @@ use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\OptimisticLockException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\FrameworkBundle\Controller\ControllerHelper;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
@@ -215,7 +216,7 @@ class ConfigurationTest extends TestCase
                 'enabled' => true,
                 'hub_url' => null,
                 'include_type' => false,
-                'resolve_resource_objects' => false,
+                'resolve_resource_objects' => null,
             ],
             'asset_package' => null,
             'openapi' => [
@@ -596,6 +597,16 @@ class ConfigurationTest extends TestCase
         ]);
 
         $this->assertEquals(['resource:read-write' => 'Read and write resource data'], $config['oauth']['scopes']);
+    }
+
+    #[TestWith([[], null])]
+    #[TestWith([['resolve_resource_objects' => false], false])]
+    #[TestWith([['resolve_resource_objects' => true], true])]
+    public function testMercureResolveResourceObjects(array $mercureConfig, ?bool $expected): void
+    {
+        $config = $this->processor->processConfiguration($this->configuration, ['api_platform' => ['mercure' => $mercureConfig]]);
+
+        $this->assertSame($expected, $config['mercure']['resolve_resource_objects']);
     }
 
     public function testDefaultParameters(): void

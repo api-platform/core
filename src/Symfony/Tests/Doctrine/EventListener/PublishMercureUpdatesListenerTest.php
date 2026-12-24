@@ -24,6 +24,7 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInter
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\UrlGeneratorInterface;
+use ApiPlatform\State\ResourceObjectResolverInterface;
 use ApiPlatform\Symfony\Doctrine\EventListener\PublishMercureUpdatesListener;
 use ApiPlatform\Symfony\Tests\Fixtures\NotAResource;
 use ApiPlatform\Symfony\Tests\Fixtures\TestBundle\Entity\Dummy;
@@ -36,6 +37,7 @@ use ApiPlatform\Symfony\Tests\Fixtures\TestBundle\Entity\MercureWithTopicsAndGet
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\UnitOfWork;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
@@ -495,6 +497,74 @@ class PublishMercureUpdatesListenerTest extends TestCase
         $this->assertCount(4, $data, 'Expected 4 updates: 2 inserts (admin + public) + 2 deletes (admin + public)');
         $this->assertEquals('{"admin":1}', $data[0]);
         $this->assertEquals('{"public":1}', $data[1]);
+    }
+
+    public static function unsetResolveResourceObjectsProvider(): iterable
+    {
+        $dummy = new Dummy();
+
+        yield 'resource resolved to itself' => [$dummy, static fn (): array => [$dummy], 1, 0];
+        yield 'resource resolved to another resource' => [$dummy, static fn (): array => [new DummyFriend()], 1, 1];
+        yield 'resource not resolved' => [$dummy, static fn (): array => [], 1, 1];
+        yield 'object resolved to a resource' => [new NotAResource('foo', 'bar'), static fn (): array => [new DummyFriend()], 0, 1];
+        yield 'object resolved to a resource without mercure' => [new NotAResource('foo', 'bar'), static fn (): array => [new DummyCar()], 0, 0];
+        yield 'object not resolved' => [new NotAResource('foo', 'bar'), static fn (): array => [], 0, 0];
+        yield 'resolver failure' => [$dummy, static fn (): array => throw new \RuntimeException(), 1, 1];
+    }
+
+    #[DataProvider('unsetResolveResourceObjectsProvider')]
+    public function testUnsetResolveResourceObjects(object $source, \Closure $resolve, int $expectedUpdates, int $expectedDeprecations): void
+    {
+        $resourceClassResolver = $this->createStub(ResourceClassResolverInterface::class);
+        $resourceClassResolver->method('isResourceClass')->willReturnCallback(static fn (string $class): bool => NotAResource::class !== $class);
+        $resourceClassResolver->method('getResourceClass')->willReturnCallback(static fn (object $object): string => $object::class);
+
+        $resourceMetadataFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
+        $resourceMetadataFactory->method('create')->willReturnCallback(static fn (string $class): ResourceMetadataCollection => new ResourceMetadataCollection($class, [
+            (new ApiResource())->withOperations(new Operations(['get' => (new Get())->withMercure(DummyCar::class !== $class)])),
+        ]));
+
+        $iriConverter = $this->createStub(IriConverterInterface::class);
+        $iriConverter->method('getIriFromResource')->willReturn('http://example.com/dummies/1');
+        $serializer = $this->createStub(SerializerInterface::class);
+        $serializer->method('serialize')->willReturn('{}');
+        $resourceObjectResolver = $this->createStub(ResourceObjectResolverInterface::class);
+        $resourceObjectResolver->method('resolve')->willReturnCallback($resolve);
+
+        $updates = 0;
+        $hub = $this->createMockHub(static function () use (&$updates): string {
+            ++$updates;
+
+            return 'id';
+        });
+
+        $listener = new PublishMercureUpdatesListener(
+            $resourceClassResolver,
+            $iriConverter,
+            $resourceMetadataFactory,
+            $serializer,
+            ['jsonld' => ['application/ld+json']],
+            hubRegistry: new HubRegistry($hub),
+            resourceObjectResolver: $resourceObjectResolver,
+            resolveResourceObjects: null,
+        );
+
+        $deprecations = [];
+        set_error_handler(static function (int $type, string $message) use (&$deprecations): bool {
+            $deprecations[] = $message;
+
+            return true;
+        }, \E_USER_DEPRECATED);
+
+        try {
+            $listener->onFlush($this->createOnFlushEventArgs([$source, $source]));
+            $listener->postFlush();
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame(2 * $expectedUpdates, $updates);
+        $this->assertCount($expectedDeprecations, $deprecations);
     }
 
     private function createOnFlushEventArgs(array $insertions): OnFlushEventArgs

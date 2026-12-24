@@ -68,11 +68,14 @@ final class PublishMercureUpdatesListener implements ResetInterface
     private array $updatedObjects;
     /** @var list<array{object: object, options: array, operation: ?Operation}> */
     private array $deletedObjects;
+    /** @var array<class-string, true> */
+    private array $deprecatedClasses;
 
     /**
      * @param array<string, string[]|string> $formats
+     * @param bool|null                      $resolveResourceObjects null to publish the persisted object and trigger a deprecation when resolving it would change the updates
      */
-    public function __construct(ResourceClassResolverInterface $resourceClassResolver, private readonly IriConverterInterface $iriConverter, ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory, private readonly SerializerInterface $serializer, private readonly array $formats, ?MessageBusInterface $messageBus = null, private readonly ?HubRegistry $hubRegistry = null, private readonly ?GraphQlSubscriptionManagerInterface $graphQlSubscriptionManager = null, private readonly ?GraphQlMercureSubscriptionIriGeneratorInterface $graphQlMercureSubscriptionIriGenerator = null, ?ExpressionLanguage $expressionLanguage = null, private bool $includeType = false, private readonly ?ResourceObjectResolverInterface $resourceObjectResolver = null)
+    public function __construct(ResourceClassResolverInterface $resourceClassResolver, private readonly IriConverterInterface $iriConverter, ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory, private readonly SerializerInterface $serializer, private readonly array $formats, ?MessageBusInterface $messageBus = null, private readonly ?HubRegistry $hubRegistry = null, private readonly ?GraphQlSubscriptionManagerInterface $graphQlSubscriptionManager = null, private readonly ?GraphQlMercureSubscriptionIriGeneratorInterface $graphQlMercureSubscriptionIriGenerator = null, ?ExpressionLanguage $expressionLanguage = null, private bool $includeType = false, private readonly ?ResourceObjectResolverInterface $resourceObjectResolver = null, private readonly ?bool $resolveResourceObjects = true)
     {
         if (null === $messageBus && null === $hubRegistry) {
             throw new InvalidArgumentException('A message bus or a hub registry must be provided.');
@@ -135,6 +138,12 @@ final class PublishMercureUpdatesListener implements ResetInterface
     {
         try {
             foreach ($this->createdSources as $source) {
+                if (null === $this->resolveResourceObjects) {
+                    $this->deprecateUnsetResolveResourceObjects($source);
+
+                    continue;
+                }
+
                 foreach ($this->resourceObjectResolver?->resolve($source) ?? [] as $object) {
                     $this->storeResourceToPublish($object, 'createdObjects');
                 }
@@ -166,11 +175,12 @@ final class PublishMercureUpdatesListener implements ResetInterface
         $this->createdSources = [];
         $this->updatedObjects = [];
         $this->deletedObjects = [];
+        $this->deprecatedClasses = [];
     }
 
     private function storeObjectToPublish(object $source, string $property): void
     {
-        if (!$this->resourceObjectResolver) {
+        if (!$this->resourceObjectResolver || false === $this->resolveResourceObjects) {
             $this->storeResourceToPublish($source, $property);
 
             return;
@@ -182,12 +192,57 @@ final class PublishMercureUpdatesListener implements ResetInterface
             return;
         }
 
+        if (null === $this->resolveResourceObjects) {
+            $this->storeResourceToPublish($source, $property);
+            $this->deprecateUnsetResolveResourceObjects($source);
+
+            return;
+        }
+
         foreach ($this->resourceObjectResolver->resolve($source) as $object) {
             $this->storeResourceToPublish($object, $property);
         }
     }
 
-    private function storeResourceToPublish(object $object, string $property): void
+    private function deprecateUnsetResolveResourceObjects(object $source): void
+    {
+        $class = $this->getObjectClass($source);
+        if (isset($this->deprecatedClasses[$class])) {
+            return;
+        }
+
+        try {
+            if (!$this->isChangedByResolver($source)) {
+                return;
+            }
+        } catch (\Throwable) {
+            // resolving would make the flush fail, which is a change as well
+        }
+
+        $this->deprecatedClasses[$class] = true;
+        trigger_deprecation('api-platform/core', '5.2', 'Not setting the "api_platform.mercure.resolve_resource_objects" option is deprecated as it changes the Mercure updates published for "%s", it will default to "true" in 6.0. Set it to "true" to publish the resources exposing the persisted object, or to "false" to keep the current behavior.', $class);
+    }
+
+    private function isChangedByResolver(object $source): bool
+    {
+        $resolved = [];
+        foreach ($this->resourceObjectResolver?->resolve($source) ?? [] as $object) {
+            $resolved[] = $object;
+        }
+
+        if ([$source] === $resolved) {
+            return false;
+        }
+
+        $isPublished = fn (object $object): bool => $this->getMercureOptions($object)->valid();
+
+        return array_filter([$source], $isPublished) !== array_values(array_filter($resolved, $isPublished));
+    }
+
+    /**
+     * @return \Generator<HttpOperation, array>
+     */
+    private function getMercureOptions(object $object): \Generator
     {
         if (null === $resourceClass = $this->getResourceClass($object)) {
             return;
@@ -239,6 +294,13 @@ final class PublishMercureUpdatesListener implements ResetInterface
 
             $options['enable_async_update'] ??= true;
 
+            yield $operation => $options;
+        }
+    }
+
+    private function storeResourceToPublish(object $object, string $property): void
+    {
+        foreach ($this->getMercureOptions($object) as $operation => $options) {
             if ('deletedObjects' === $property) {
                 $types = $operation->getTypes();
                 if (null === $types) {
