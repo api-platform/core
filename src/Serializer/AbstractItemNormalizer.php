@@ -327,11 +327,20 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer
                 if ($throwOnPropertyAccessDenied || (null !== $objectToPopulate && null === $previousObject)) {
                     throw new AccessDeniedException($securityMessage ?? 'Access denied');
                 }
-                if (null !== $previousObject) {
-                    $this->setValue($object, $attribute, $this->propertyAccessor->getValue($previousObject, $attribute));
-                } else {
-                    $this->setValue($object, $attribute, $propertyMetadata->getDefault());
+
+                $revertValue = null !== $previousObject
+                    ? $this->propertyAccessor->getValue($previousObject, $attribute)
+                    : $propertyMetadata->getDefault();
+
+                if (!$this->propertyAccessor->isWritable($object, $attribute)) {
+                    if ($this->propertyAccessor->isReadable($object, $attribute) && $this->propertyAccessor->getValue($object, $attribute) === $revertValue) {
+                        continue;
+                    }
+
+                    throw new AccessDeniedException($securityMessage ?? 'Access denied');
                 }
+
+                $this->setValue($object, $attribute, $revertValue);
             }
         }
 
