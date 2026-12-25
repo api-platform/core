@@ -135,7 +135,6 @@ trait ItemNormalizerTrait
             $requested = $id;
             $actual = $this->iriConverter->getIriFromResource($object);
             if (parse_url($requested, \PHP_URL_PATH) !== parse_url($actual, \PHP_URL_PATH)) {
-                // The document read on an alternate URI template has the IRI of this template
                 $actual = $this->iriConverter->getIriFromResource($object, UrlGeneratorInterface::ABS_PATH, $operation, ['uri_variables' => $context['uri_variables'] ?? []]);
             }
         } elseif (\count($operation->getUriVariables() ?? []) > 1) {

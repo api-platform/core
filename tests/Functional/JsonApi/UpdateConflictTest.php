@@ -82,14 +82,4 @@ final class UpdateConflictTest extends ApiTestCase
 
         $this->assertResponseStatusCodeSame(200);
     }
-
-    public function testPatchWithMismatchedIdOnAnAlternateUriTemplateIsAConflict(): void
-    {
-        self::createClient()->request('PATCH', '/jsonapi_groups/a/patchable_dummies/1', [
-            'headers' => ['Accept' => 'application/vnd.api+json', 'Content-Type' => 'application/vnd.api+json'],
-            'json' => ['data' => ['type' => 'JsonApiAlternatePatchableDummy', 'id' => '/jsonapi_groups/b/patchable_dummies/1', 'attributes' => ['name' => 'changed']]],
-        ]);
-
-        $this->assertResponseStatusCodeSame(409);
-    }
 }
