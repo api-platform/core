@@ -112,8 +112,10 @@ trait LinksHandlerTrait
                         $queryBuilder->setParameter($placeholder, $this->getIdentifierValue($identifiers, $hasCompositeIdentifiers ? $identifierProperty : null), $fromClassMetadata->getTypeOfField($identifierProperty));
                     }
 
-                    $property = $associationMapping['mappedBy'] ?? $joinProperties[0];
-                    $select = isset($associationMapping['mappedBy']) ? "IDENTITY($joinAlias.$property)" : "$joinAlias.$property";
+                    // Both sides of a many-to-many relation are collections, there is no foreign key to compare
+                    $isOneToMany = ClassMetadata::ONE_TO_MANY === $relationType;
+                    $property = $isOneToMany ? $associationMapping['mappedBy'] : $manager->getClassMetadata($associationMapping['targetEntity'])->getIdentifierFieldNames()[0];
+                    $select = $isOneToMany ? "IDENTITY($joinAlias.$property)" : "$joinAlias.$property";
                     $expressions["$previousAlias.{$property}"] = "SELECT $select FROM {$fromClass} $nextAlias INNER JOIN $nextAlias.{$associationMapping['fieldName']} $joinAlias WHERE ".implode(' AND ', $whereClause);
                     $previousAlias = $nextAlias;
                     continue;
