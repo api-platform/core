@@ -123,7 +123,6 @@ final class IriFilter implements FilterInterface, OpenApiParameterFilterInterfac
 
         $identifiers = [];
         foreach (is_iterable($value) ? $value : [$value] as $resource) {
-            // The IRI of another resource can't match
             if (!$resource instanceof $targetClass) {
                 continue;
             }
