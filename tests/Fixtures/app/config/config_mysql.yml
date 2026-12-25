@@ -14,5 +14,3 @@ doctrine:
         types:
             uuid: Ramsey\Uuid\Doctrine\UuidType
             symfony_uuid: Symfony\Bridge\Doctrine\Types\UuidType
-            microseconds: ApiPlatform\Tests\Fixtures\TestBundle\Doctrine\Type\MicrosecondsDateTimeType
-            microseconds_immutable: ApiPlatform\Tests\Fixtures\TestBundle\Doctrine\Type\MicrosecondsDateTimeImmutableType

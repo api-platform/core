@@ -329,9 +329,6 @@ final class DateFilter implements DateFilterInterface, FilterInterface, JsonSche
         return null !== $this->getDateType((string) $this->getDoctrineFieldType($property, $resourceClass), $manager);
     }
 
-    /**
-     * Gets the Doctrine date type a field type is, or extends (e.g. a custom type storing the microseconds).
-     */
     private function getDateType(string $type, ?ObjectManager $manager): ?string
     {
         if (isset(self::DOCTRINE_DATE_TYPES[$type])) {
@@ -349,13 +346,18 @@ final class DateFilter implements DateFilterInterface, FilterInterface, JsonSche
         }
 
         $customType = $types->get($type);
+        $match = null;
         foreach (array_keys(self::DOCTRINE_DATE_TYPES) as $dateType) {
-            if ($types->has($dateType) && is_a($customType, $types->get($dateType)::class)) {
-                return $dateType;
+            if (!$types->has($dateType) || !is_a($customType, $types->get($dateType)::class)) {
+                continue;
+            }
+
+            if (null === $match || is_a($types->get($dateType), $types->get($match)::class)) {
+                $match = $dateType;
             }
         }
 
-        return null;
+        return $match;
     }
 
     /**
