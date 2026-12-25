@@ -298,7 +298,7 @@ final class DenormalizationViolationFactory implements DenormalizationViolationF
         return new ConstraintViolation(
             $this->translator->trans($renderedMessage, $translationParameters, 'validators'),
             $message,
-            $parameters,
+            $parameters + $translationParameters,
             null,
             $exception->getPath(),
             null,

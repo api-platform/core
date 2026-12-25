@@ -75,6 +75,20 @@ final class DenormalizationViolationFactoryTest extends TestCase
         }
     }
 
+    public function testViolationParametersResolveTheMessageTemplate(): void
+    {
+        $exception = NotNormalizableValueException::createForUnexpectedDataType('Use a string.', 123, ['string', 'null'], 'choice', true);
+
+        try {
+            $this->factory->handle($exception, $this->operation());
+            $this->fail('Expected ValidationException');
+        } catch (ValidationException $e) {
+            $violation = $e->getConstraintViolationList()[0];
+            $this->assertSame(['hint' => 'Use a string.', '{{ type }}' => 'string|null'], $violation->getParameters());
+            $this->assertSame($violation->getMessage(), strtr($violation->getMessageTemplate(), $violation->getParameters()));
+        }
+    }
+
     public function testWrongTypeWithOtherConstraintThrowsGenericTypeViolation(): void
     {
         $exception = NotNormalizableValueException::createForUnexpectedDataType('Type error.', 123, ['string'], 'choice');
