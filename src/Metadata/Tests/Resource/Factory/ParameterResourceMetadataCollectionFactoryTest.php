@@ -33,6 +33,9 @@ use ApiPlatform\Metadata\Property\PropertyNameCollection;
 use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\Metadata\Resource\Factory\AttributesResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\ParameterResourceMetadataCollectionFactory;
+use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
+use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
+use ApiPlatform\Metadata\Tests\Fixtures\ApiResource\DummyEnum;
 use ApiPlatform\Metadata\Tests\Fixtures\ApiResource\WithLimitedPropertyParameter;
 use ApiPlatform\Metadata\Tests\Fixtures\ApiResource\WithParameter;
 use ApiPlatform\OpenApi\Model\Parameter;
@@ -1312,6 +1315,34 @@ class ParameterResourceMetadataCollectionFactoryTest extends TestCase
         $param = $parameters->get('sparse');
         $this->assertNotNull($param);
         $this->assertSame(ClassStringParameterProviderFilter::getParameterProvider(), $param->getProvider());
+    }
+
+    public function testUnionOfEnumAndListOfEnumsKeepsScalarSchema(): void
+    {
+        $nativeType = Type::union(Type::enum(DummyEnum::class), Type::list(Type::enum(DummyEnum::class)));
+
+        $decorated = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
+        $decorated->method('create')->willReturn(new ResourceMetadataCollection(\stdClass::class, [
+            new ApiResource(operations: [
+                'get_collection' => new GetCollection(class: \stdClass::class, parameters: [
+                    'gender' => new QueryParameter(nativeType: $nativeType),
+                ]),
+            ]),
+        ]));
+        $propertyMetadata = $this->createStub(PropertyMetadataFactoryInterface::class);
+        $propertyMetadata->method('create')->willReturn(new ApiProperty());
+
+        $nameCollection = $this->createStub(PropertyNameCollectionFactoryInterface::class);
+        $nameCollection->method('create')->willReturn(new PropertyNameCollection([]));
+
+        $parameterFactory = new ParameterResourceMetadataCollectionFactory(
+            $nameCollection,
+            $propertyMetadata,
+            $decorated,
+        );
+        $parameter = $parameterFactory->create(\stdClass::class)->getOperation('get_collection')->getParameters()->get('gender');
+
+        $this->assertSame(['type' => 'string', 'enum' => ['a', 'b']], $parameter->getSchema());
     }
 }
 
