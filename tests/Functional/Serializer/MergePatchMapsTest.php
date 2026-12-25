@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace ApiPlatform\Tests\Functional\Serializer;
 
 use ApiPlatform\Test\ApiTestCase;
+use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\MergePatchMapFormats;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\Settings;
 use ApiPlatform\Tests\SetupClassResourcesTrait;
 
@@ -25,7 +26,7 @@ final class MergePatchMapsTest extends ApiTestCase
 
     public static function getResources(): array
     {
-        return [Settings::class];
+        return [Settings::class, MergePatchMapFormats::class];
     }
 
     public function testMergePatchMergesMapWhenOptedIn(): void
@@ -52,12 +53,36 @@ final class MergePatchMapsTest extends ApiTestCase
 
     public function testMergePatchReplacesMapWithoutOptIn(): void
     {
-        $response = self::createClient()->request('PATCH', '/merge_patch_settings/1/replace', [
-            'headers' => ['Content-Type' => 'application/merge-patch+json'],
-            'json' => ['settings' => ['b' => null, 'c' => ['d' => 1]]],
-        ]);
+        $client = self::createClient();
+        $deprecations = [];
+        set_error_handler(static function (int $type, string $message) use (&$deprecations): bool {
+            $deprecations[] = $message;
+
+            return true;
+        }, \E_USER_DEPRECATED);
+
+        try {
+            $response = $client->request('PATCH', '/merge_patch_settings/1/replace', [
+                'headers' => ['Content-Type' => 'application/merge-patch+json'],
+                'json' => ['settings' => ['b' => null, 'c' => ['d' => 1]]],
+            ]);
+        } finally {
+            restore_error_handler();
+        }
 
         $this->assertResponseStatusCodeSame(200);
         $this->assertSame(['b' => null, 'c' => ['d' => 1]], $response->toArray()['settings']);
+        $this->assertContains(\sprintf('Since api-platform/core 5.1: Not setting the "api_merge_patch_maps" denormalization context option is deprecated when a merge-patch request updates the string-keyed map "%s::$settings". Set it to "true" to merge the map, it will be the default in 6.0, or to "false" to keep replacing it, in the operation\'s denormalizationContext or the serializer default context.', Settings::class), $deprecations);
+    }
+
+    public function testMapIsReplacedWhenContentTypeIsNotMergePatch(): void
+    {
+        $response = self::createClient()->request('PATCH', '/merge_patch_map_formats/1/merge', [
+            'headers' => ['Content-Type' => 'application/vnd.api+json', 'Accept' => 'application/json'],
+            'json' => ['data' => ['type' => 'MergePatchMapFormats', 'attributes' => ['settings' => ['b' => ['d' => 3]]]]],
+        ]);
+
+        $this->assertResponseStatusCodeSame(200);
+        $this->assertSame(['b' => ['d' => 3]], $response->toArray()['settings']);
     }
 }

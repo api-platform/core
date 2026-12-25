@@ -77,6 +77,10 @@ final class DeserializeProvider implements ProviderInterface, StopwatchAwareInte
 
         unset($serializerContext[SerializerContextBuilderInterface::ASSIGN_OBJECT_TO_POPULATE]);
 
+        if ('PATCH' === $operation->getMethod() && 'application/merge-patch+json' !== strtolower(trim(explode(';', $contentType, 2)[0]))) {
+            $serializerContext['api_merge_patch_maps'] = false;
+        }
+
         try {
             $data = $this->serializer->deserialize((string) $request->getContent(), $serializerContext['deserializer_type'] ?? $operation->getClass(), $format, $serializerContext);
         } catch (PartialDenormalizationException|NotNormalizableValueException $e) {
