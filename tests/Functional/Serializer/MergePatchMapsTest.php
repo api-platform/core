@@ -72,7 +72,7 @@ final class MergePatchMapsTest extends ApiTestCase
 
         $this->assertResponseStatusCodeSame(200);
         $this->assertSame(['b' => null, 'c' => ['d' => 1]], $response->toArray()['settings']);
-        $this->assertContains(\sprintf('Since api-platform/core 5.2: Not setting the "api_merge_patch_maps" denormalization context option is deprecated when a merge-patch request updates the string-keyed map "%s::$settings". Set it to "true" to merge the map, it will be the default in 6.0, or to "false" to keep replacing it, in the operation\'s denormalizationContext or the serializer default context.', Settings::class), $deprecations);
+        $this->assertContains(\sprintf('Since api-platform/core 5.1: Not setting the "api_merge_patch_maps" denormalization context option is deprecated when a merge-patch request updates the string-keyed map "%s::$settings". Set it to "true" to merge the map, it will be the default in 6.0, or to "false" to keep replacing it, in the operation\'s denormalizationContext or the serializer default context.', Settings::class), $deprecations);
     }
 
     public function testMapIsReplacedWhenContentTypeIsNotMergePatch(): void
