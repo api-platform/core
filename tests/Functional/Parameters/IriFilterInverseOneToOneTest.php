@@ -82,10 +82,6 @@ final class IriFilterInverseOneToOneTest extends ApiTestCase
     #[DataProvider('filteredCollectionProvider')]
     public function testArrayValue(string $url, string $parameter, string $targetClass): void
     {
-        if (UuidOwningSideDummy::class === $targetClass) {
-            $this->markTestSkipped('IriFilter does not convert arrays of custom identifier types yet, whatever the side of the association.');
-        }
-
         $iris = $this->loadFixtures()[$targetClass];
 
         $this->assertNames(['first', 'third'], $url.'?'.$parameter.'[]='.$iris['first'].'&'.$parameter.'[]='.$iris['third']);
