@@ -38,6 +38,7 @@ use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\Mapping\ClassMetadata as LegacyClassMetadata;
+use Doctrine\Persistence\ObjectManager;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
@@ -321,6 +322,44 @@ final class DateFilter implements DateFilterInterface, FilterInterface, JsonSche
         }
     }
 
+    protected function isDateField(string $property, string $resourceClass): bool
+    {
+        $manager = $this->entityManager ?? ($this->hasManagerRegistry() ? $this->getManagerRegistry()->getManagerForClass($resourceClass) : null);
+
+        return null !== $this->getDateType((string) $this->getDoctrineFieldType($property, $resourceClass), $manager);
+    }
+
+    private function getDateType(string $type, ?ObjectManager $manager): ?string
+    {
+        if (isset(self::DOCTRINE_DATE_TYPES[$type])) {
+            return $type;
+        }
+
+        if ('' === $type || !$manager instanceof EntityManagerInterface) {
+            return null;
+        }
+
+        $configuration = $manager->getConnection()->getConfiguration();
+        $types = method_exists($configuration, 'getTypeProvider') ? $configuration->getTypeProvider() : DBALType::getTypeRegistry();
+        if (!$types->has($type)) {
+            return null;
+        }
+
+        $customType = $types->get($type);
+        $match = null;
+        foreach (array_keys(self::DOCTRINE_DATE_TYPES) as $dateType) {
+            if (!$types->has($dateType) || !is_a($customType, $types->get($dateType)::class)) {
+                continue;
+            }
+
+            if (null === $match || is_a($types->get($dateType), $types->get($match)::class)) {
+                $match = $dateType;
+            }
+        }
+
+        return $match;
+    }
+
     /**
      * Adds the where clause according to the chosen null management.
      */
@@ -334,7 +373,7 @@ final class DateFilter implements DateFilterInterface, FilterInterface, JsonSche
         }
 
         try {
-            $value = !str_contains($type, '_immutable') ? new \DateTime($value) : new \DateTimeImmutable($value);
+            $value = !str_contains($this->getDateType($type, $queryBuilder->getEntityManager()) ?? $type, '_immutable') ? new \DateTime($value) : new \DateTimeImmutable($value);
         } catch (\Exception) {
             // Silently ignore this filter if it can not be transformed to a \DateTime
             $this->logger->notice('Invalid filter ignored', [
