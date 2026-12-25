@@ -39,8 +39,8 @@ final class UpgradeApiFilterMapper
         $canonical = static fn (string $name): string => $namespace.'\\'.$name;
 
         return match ($shortName) {
-            'BooleanFilter' => new UpgradeApiFilterMapping($canonical('ExactFilter'), castToNativeType: true, nativeType: 'bool'),
-            'NumericFilter' => new UpgradeApiFilterMapping($canonical('ExactFilter'), castToNativeType: true, nativeType: $propertyNativeType ?? 'int'),
+            'BooleanFilter' => new UpgradeApiFilterMapping($canonical('ExactFilter'), castToNativeType: true, nativeType: 'bool', scalarOrList: true),
+            'NumericFilter' => new UpgradeApiFilterMapping($canonical('ExactFilter'), castToNativeType: true, nativeType: $propertyNativeType ?? 'int', scalarOrList: \in_array($propertyNativeType ?? 'int', ['int', 'float', 'bool'], true)),
             'BackedEnumFilter' => new UpgradeApiFilterMapping($canonical('ExactFilter'), castToNativeType: true, nativeType: $propertyNativeType, enumClass: $enumClass),
             'OrderFilter' => new UpgradeApiFilterMapping($canonical('SortFilter')),
             'SearchFilter' => $this->searchReplacement($canonical, $strategy, $isRelation),

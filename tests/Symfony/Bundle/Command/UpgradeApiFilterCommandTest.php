@@ -47,6 +47,7 @@ class UpgradeApiFilterCommandTest extends TestCase
         $this->assertStringContainsString("--- original\n+++ upgraded\n@@ -", $display);
         $this->assertStringContainsString('-#[ApiFilter(BooleanFilter::class)]', $display);
         $this->assertStringContainsString("+#[ApiResource(parameters: ['active' => new QueryParameter(filter: new ExactFilter()", $display);
+        $this->assertStringContainsString("castToNativeType: true, schema: ['oneOf' => [['type' => 'boolean'], ['type' => 'array', 'items' => ['type' => 'boolean']]]])", $display);
         $this->assertStringContainsString('1 resource(s) would be upgraded (dry-run)', $display);
         $this->assertSame($original, file_get_contents($file));
     }

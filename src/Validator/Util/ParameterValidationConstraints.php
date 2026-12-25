@@ -22,7 +22,6 @@ use Symfony\Component\TypeInfo\Type\UnionType;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints\All;
 use Symfony\Component\Validator\Constraints\AtLeastOneOf;
-use Symfony\Component\Validator\Constraints\Blank;
 use Symfony\Component\Validator\Constraints\Choice;
 use Symfony\Component\Validator\Constraints\Count;
 use Symfony\Component\Validator\Constraints\DivisibleBy;
@@ -148,21 +147,14 @@ trait ParameterValidationConstraints
         }
 
         if (isset($schema['type']) && $parameter->getCastToNativeType() && !$castsToEnum) {
-            $type = match ($schema['type']) {
-                'boolean', 'integer' => $schema['type'],
-                'number' => 'float',
+            $assertion = match ($schema['type']) {
+                'boolean', 'integer' => new Type(type: $schema['type']),
+                'number' => new Type(type: 'float'),
                 default => null,
             };
 
-            if ($type && ($parameter->getExtraProperties()['native_type_schema'] ?? false)) {
-                $typeOrBlank = [new Type(type: $type), new Blank()];
-                $assertions[] = new AtLeastOneOf(
-                    constraints: [...$typeOrBlank, new All([new AtLeastOneOf($typeOrBlank)])],
-                    message: \sprintf('This value should be of type %s.', $type),
-                    includeInternalMessages: false,
-                );
-            } elseif ($type) {
-                $assertions[] = new Type(type: $type);
+            if ($assertion) {
+                $assertions[] = $assertion;
             }
         }
 
@@ -194,6 +186,19 @@ trait ParameterValidationConstraints
                     new Ulid(),
                     new All([new Ulid()]),
                 ]);
+            }
+
+            foreach (['integer' => 'integer', 'number' => 'float', 'boolean' => 'bool'] as $jsonType => $phpType) {
+                if (
+                    $parameter->getCastToNativeType()
+                    && isset($oneOfIndexByType[$jsonType])
+                    && $jsonType === ($oneOfIndexByType['array']['items']['type'] ?? null)
+                ) {
+                    $assertions[] = new AtLeastOneOf([
+                        new Type(type: $phpType),
+                        new All([new Type(type: $phpType)]),
+                    ]);
+                }
             }
         }
 

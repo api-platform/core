@@ -115,6 +115,7 @@ final class UpgradeApiFilterResolver
                     caseSensitive: $mapping->caseSensitive,
                     arguments: $filterArguments,
                     enumClass: $mapping->enumClass,
+                    scalarOrList: $mapping->scalarOrList,
                 );
             }
         }
