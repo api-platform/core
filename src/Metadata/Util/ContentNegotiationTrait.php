@@ -99,7 +99,8 @@ trait ContentNegotiationTrait
         /** @var string|null $accept */
         $accept = $request->headers->get('Accept');
         if (null !== $accept) {
-            $mediaType = $this->negotiator->getBest($accept, $mimeTypes);
+            // willdurand/negotiation throws on a falsy header ("" or "0")
+            $mediaType = $accept ? $this->negotiator->getBest($accept, $mimeTypes) : null;
             // willdurand/negotiation treats media-range parameters as match
             // constraints, so a wildcard carrying informational params
             // (e.g. `*\/*; charset=utf-8` from PhpStorm) fails negotiation.
