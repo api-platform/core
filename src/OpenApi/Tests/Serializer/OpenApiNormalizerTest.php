@@ -55,6 +55,8 @@ use Symfony\Component\Serializer\Encoder\JsonEncoder;
 use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactory;
 use Symfony\Component\Serializer\Mapping\Loader\AttributeLoader;
 use Symfony\Component\Serializer\NameConverter\MetadataAwareNameConverter;
+use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 use Symfony\Component\Serializer\Serializer;
 use Symfony\Component\TypeInfo\Type;
@@ -97,6 +99,25 @@ class OpenApiNormalizerTest extends TestCase
 
         $array = $normalizer->normalize($openApi);
         $this->assertCount(0, $array['components']['schemas']);
+    }
+
+    public function testNormalizeKeepsTheAttributesCache(): void
+    {
+        $decorated = $this->createMock(NormalizerInterface::class);
+        $decorated->expects($this->once())
+            ->method('normalize')
+            ->willReturnCallback(function (mixed $data, ?string $format, array $context): array {
+                $context['circular_reference_limit_counters'] = [1 => 1];
+                foreach ($context[AbstractObjectNormalizer::EXCLUDE_FROM_CACHE_KEY] as $key) {
+                    unset($context[$key]);
+                }
+                $this->assertArrayNotHasKey('circular_reference_limit_counters', $context);
+                $this->assertNotEmpty(serialize($context));
+
+                return [];
+            });
+
+        (new OpenApiNormalizer($decorated))->normalize(new OpenApi(new Info('My API', '1.0.0'), [], new Paths()));
     }
 
     public function testNormalizeReferenceUsesDollarRef(): void
