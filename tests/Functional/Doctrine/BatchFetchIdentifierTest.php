@@ -74,8 +74,13 @@ final class BatchFetchIdentifierTest extends ApiTestCase
         $this->assertSame(['main 1', 'main 2', 'main 3'], array_column(array_column($members, 'mainBar'), 'title'));
         $this->assertSame(['bar 1', 'bar 2', 'bar 3'], array_column(array_merge(...array_column($members, 'bars')), 'title'));
 
-        $queries = array_filter($debugDataHolder->getData()['default'] ?? [], static fn (array $query): bool => str_contains($query['sql'], 'uuid_iri_relation_bar'));
-        $this->assertCount(2, $queries);
+        $count = 0;
+        foreach ($debugDataHolder->getData()['default'] ?? [] as $query) {
+            if (str_contains($query['sql'], 'uuid_iri_relation_bar')) {
+                ++$count;
+            }
+        }
+        $this->assertSame(2, $count);
     }
 
     public function testRelationToCompositeIdentifier(): void

@@ -258,8 +258,6 @@ final class BatchRelationLoader
     }
 
     /**
-     * Relations of (or to) an entity with another identifier are left to the lazy loading.
-     *
      * @param ClassMetadata<object> $metadata
      */
     private function hasScalarIdentifier(ClassMetadata $metadata): bool
