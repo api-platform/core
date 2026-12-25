@@ -107,10 +107,11 @@ class OpenApiNormalizerTest extends TestCase
         $decorated->expects($this->once())
             ->method('normalize')
             ->willReturnCallback(function (mixed $data, ?string $format, array $context): array {
+                $context['circular_reference_limit_counters'] = [1 => 1];
                 foreach ($context[AbstractObjectNormalizer::EXCLUDE_FROM_CACHE_KEY] as $key) {
                     unset($context[$key]);
                 }
-                // The attributes are only cached when the rest of the context can be serialized
+                $this->assertArrayNotHasKey('circular_reference_limit_counters', $context);
                 $this->assertNotEmpty(serialize($context));
 
                 return [];

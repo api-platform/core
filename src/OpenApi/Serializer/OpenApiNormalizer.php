@@ -45,7 +45,7 @@ final class OpenApiNormalizer implements NormalizerInterface
             'paths' => $pathsCallback,
         ];
         // A closure can't be serialized: without a cache key, the attributes are extracted again for each object
-        $context[AbstractObjectNormalizer::EXCLUDE_FROM_CACHE_KEY][] = AbstractNormalizer::CALLBACKS;
+        $context[AbstractObjectNormalizer::EXCLUDE_FROM_CACHE_KEY] = [...$context[AbstractObjectNormalizer::EXCLUDE_FROM_CACHE_KEY] ?? ['circular_reference_limit_counters'], AbstractNormalizer::CALLBACKS];
 
         return $this->recursiveClean($this->decorated->normalize($data, $format, $context));
     }
