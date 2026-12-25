@@ -31,6 +31,7 @@ use ApiPlatform\Metadata\Query;
 use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
+use ApiPlatform\Metadata\SortFilterInterface;
 use ApiPlatform\Metadata\Util\ResourceClassInfoTrait;
 use ApiPlatform\OpenApi\Model\Parameter as OpenApiParameter;
 use ApiPlatform\Serializer\Filter\FilterInterface as SerializerFilterInterface;
@@ -328,6 +329,11 @@ final class ParameterResourceMetadataCollectionFactory implements ResourceMetada
             }
 
             $parameter = $this->setDefaults($key, $parameter, $filter, $properties, $operation);
+
+            if (null === $parameter->getRequestOrder() && $filter instanceof SortFilterInterface) {
+                $parameter = $parameter->withRequestOrder(true);
+            }
+
             // We don't do any type cast yet, a query parameter or an header is always a string or a list of strings
             if (null === $parameter->getNativeType()) {
                 // this forces the type to be only a list
