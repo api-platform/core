@@ -124,6 +124,7 @@ final class CollectionNormalizer extends AbstractCollectionNormalizer
         $data = [
             'data' => [],
         ];
+        $primary = $included = [];
 
         foreach ($object as $obj) {
             $item = $this->normalizer->normalize($obj, $format, $context);
@@ -136,12 +137,23 @@ final class CollectionNormalizer extends AbstractCollectionNormalizer
             }
 
             $data['data'][] = $item['data'];
+            $primary[$this->getResourceKey($item['data'])] = true;
 
-            if (isset($item['included'])) {
-                $data['included'] = array_values(array_unique(array_merge($data['included'] ?? [], $item['included']), \SORT_REGULAR));
+            foreach ($item['included'] ?? [] as $resource) {
+                $included[$this->getResourceKey($resource)] ??= $resource;
             }
         }
 
+        // A compound document must not have more than one resource object for each type and id pair
+        if ($included = array_diff_key($included, $primary)) {
+            $data['included'] = array_values($included);
+        }
+
         return $data;
+    }
+
+    private function getResourceKey(array $resource): string
+    {
+        return ($resource['type'] ?? '').':'.($resource['id'] ?? '');
     }
 }
