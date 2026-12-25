@@ -20,9 +20,6 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\State\ParameterNotFound;
 
-/**
- * Lists the parameters that received a value.
- */
 #[ApiResource(
     operations: [new Get()],
     graphQlOperations: [

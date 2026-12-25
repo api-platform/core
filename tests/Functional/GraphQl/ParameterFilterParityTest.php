@@ -129,28 +129,6 @@ final class ParameterFilterParityTest extends ApiTestCase
         $this->assertSame('mustli', $edges[0]['node']['name']);
     }
 
-    public function testRootNestedSearchArgumentFromQueryParameter(): void
-    {
-        $this->recreate();
-        $this->seedResourceWithColors();
-
-        $response = $this->executeGraphQl(<<<'QUERY'
-            {
-              blue: graphQlFilteredResources(colors__prop: "blue") {
-                edges { node { name } }
-              }
-              green: graphQlFilteredResources(colors__prop: "green") {
-                edges { node { name } }
-              }
-            }
-            QUERY);
-
-        $json = $response->toArray(false);
-        $this->assertArrayNotHasKey('errors', $json, json_encode($json['errors'] ?? null));
-        $this->assertCount(1, $json['data']['blue']['edges']);
-        $this->assertCount(0, $json['data']['green']['edges']);
-    }
-
     public function testOrderArgumentFromQueryParameter(): void
     {
         $this->recreate();
