@@ -128,10 +128,12 @@ final class ItemNormalizer extends AbstractItemNormalizer
             ],
         ];
         $components = $this->getComponents($data, $format, $context);
-        $metadata = $this->populateRelation($metadata, $data, $format, $context, $components, 'links');
-        $metadata = $this->populateRelation($metadata, $data, $format, $context, $components, 'embedded');
+        // The links of the embedded resources are read from their normalized data, so that each relation is normalized only once
+        $attributeValues = [];
+        $embedded = $this->populateRelation([], $data, $format, $context, $components, 'embedded', $attributeValues);
+        $metadata = $this->populateRelation($metadata, $data, $format, $context, $components, 'links', $attributeValues);
 
-        return $metadata + $normalizedData;
+        return $metadata + $embedded + $normalizedData;
     }
 
     /**
@@ -257,8 +259,10 @@ final class ItemNormalizer extends AbstractItemNormalizer
 
     /**
      * Populates _links and _embedded keys.
+     *
+     * @param array<mixed> $attributeValues the normalized values of the relations, by attribute name
      */
-    private function populateRelation(array $data, object $object, ?string $format, array $context, array $components, string $type): array
+    private function populateRelation(array $data, object $object, ?string $format, array $context, array $components, string $type, array &$attributeValues): array
     {
         $class = $this->getObjectClass($object);
 
@@ -295,7 +299,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
                 $childContext['operation_name'] = $operation->getName();
             }
 
-            $attributeValue = $this->getAttributeValue($object, $relation['name'], $format, $childContext);
+            $attributeValue = $attributeValues[$relation['name']] ??= $this->getAttributeValue($object, $relation['name'], $format, $childContext);
 
             if (empty($attributeValue) && ($context[self::SKIP_NULL_TO_ONE_RELATIONS] ?? $this->defaultContext[self::SKIP_NULL_TO_ONE_RELATIONS] ?? true)) {
                 continue;
