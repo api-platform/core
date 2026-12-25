@@ -175,6 +175,13 @@ final class PersistProcessor implements ProcessorInterface
             $props = $r->getProperties(~\ReflectionProperty::IS_STATIC);
 
             foreach ($props as $prop) {
+                // A virtual property (a PHP 8.4 hook with no backing value) holds no state to copy:
+                // setting it would run its hook against an object whose other properties are not
+                // all copied yet.
+                if (\PHP_VERSION_ID >= 80400 && $prop->isVirtual()) {
+                    continue;
+                }
+
                 $ret[$prop->getName()] = $prop;
             }
         } while ($r = $r->getParentClass());
