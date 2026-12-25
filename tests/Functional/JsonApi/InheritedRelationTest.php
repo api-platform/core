@@ -59,4 +59,19 @@ final class InheritedRelationTest extends ApiTestCase
         $this->assertSame(['JsonApiInheritedRelated', 'JsonApiInheritedRelated'], array_column($included, 'type'));
         $this->assertSame(['related', 'related'], array_column(array_column($included, 'attributes'), 'name'));
     }
+
+    public function testHydraDocumentationRangeIsTheResource(): void
+    {
+        $docs = self::createClient()->request('GET', '/docs.jsonld', ['headers' => ['Accept' => 'application/ld+json']])->toArray();
+
+        $ranges = [];
+        foreach ($docs['hydra:supportedClass'] ?? $docs['supportedClass'] as $class) {
+            foreach ($class['hydra:supportedProperty'] ?? $class['supportedProperty'] ?? [] as $supportedProperty) {
+                $property = $supportedProperty['hydra:property'] ?? $supportedProperty['property'];
+                $ranges[$property['@id']] = $property['range'] ?? null;
+            }
+        }
+
+        $this->assertSame('#JsonApiInheritedRelated', $ranges['#JsonApiInheritedRelationOwner/child']);
+    }
 }

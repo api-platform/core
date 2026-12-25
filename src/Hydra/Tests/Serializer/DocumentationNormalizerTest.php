@@ -92,6 +92,7 @@ class DocumentationNormalizerTest extends TestCase
 
         $resourceClassResolverProphecy = $this->prophesize(ResourceClassResolverInterface::class);
         $resourceClassResolverProphecy->isResourceClass(Argument::type('string'))->willReturn(true);
+        $resourceClassResolverProphecy->getResourceClass(null, Argument::type('string'))->willReturnArgument(1);
 
         $urlGenerator = $this->prophesize(UrlGeneratorInterface::class);
         $urlGenerator->generate('api_entrypoint')->willReturn('/')->shouldBeCalledTimes(1);
@@ -653,6 +654,7 @@ class DocumentationNormalizerTest extends TestCase
 
         $resourceClassResolverProphecy = $this->prophesize(ResourceClassResolverInterface::class);
         $resourceClassResolverProphecy->isResourceClass(Argument::type('string'))->willReturn(true);
+        $resourceClassResolverProphecy->getResourceClass(null, Argument::type('string'))->willReturnArgument(1);
 
         $urlGenerator = $this->prophesize(UrlGeneratorInterface::class);
         $urlGenerator->generate('api_entrypoint')->willReturn('/')->shouldBeCalledTimes(1);
