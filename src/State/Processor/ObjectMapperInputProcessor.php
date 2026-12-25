@@ -57,7 +57,6 @@ final class ObjectMapperInputProcessor implements ProcessorInterface
         $targetClass = $this->getStateOptionsClass($operation, $operation->getClass());
         $mappedData = $request?->attributes->get('mapped_data');
 
-        // The resource is the persisted object, there is nothing to map
         if (null !== $targetClass && $data instanceof $targetClass && (null === $mappedData || $mappedData instanceof $targetClass)) {
             return $this->decorated ? $this->decorated->process($data, $operation, $uriVariables, $context) : $data;
         }

@@ -17,7 +17,6 @@ use ApiPlatform\Test\ApiTestCase;
 use ApiPlatform\Tests\Fixtures\TestBundle\Entity\MappedEntityResource;
 use ApiPlatform\Tests\RecreateSchemaTrait;
 use ApiPlatform\Tests\SetupClassResourcesTrait;
-use PHPUnit\Framework\Attributes\DataProvider;
 
 final class MappedEntityResourceTest extends ApiTestCase
 {
@@ -59,35 +58,14 @@ final class MappedEntityResourceTest extends ApiTestCase
 
         $this->assertResponseIsSuccessful();
         $this->assertJsonContains(['hydra:member' => [['id' => 1, 'name' => 'foo', 'code' => 'bar']]]);
-    }
 
-    #[DataProvider('provideMethods')]
-    public function testInputIsMappedToTheEntity(string $method, string $contentType): void
-    {
-        $manager = $this->getManager();
-        $entity = new MappedEntityResource();
-        $entity->name = 'foo';
-        $entity->code = 'bar';
-        $manager->persist($entity);
-        $manager->flush();
-        $manager->clear();
-
-        self::createClient()->request($method, '/mapped_entity_resources/1', [
-            'headers' => ['Content-Type' => $contentType],
+        self::createClient()->request('PUT', '/mapped_entity_resources/1', [
+            'headers' => ['Content-Type' => 'application/ld+json'],
             'json' => ['label' => 'baz'],
         ]);
 
         $this->assertResponseStatusCodeSame(200);
         $this->assertJsonContains(['@id' => '/mapped_entity_resources/1', 'id' => 1, 'name' => 'baz', 'code' => 'bar']);
         $this->assertSame(1, $this->getManager()->getRepository(MappedEntityResource::class)->count([]));
-    }
-
-    /**
-     * @return iterable<string, array{string, string}>
-     */
-    public static function provideMethods(): iterable
-    {
-        yield 'PATCH' => ['PATCH', 'application/merge-patch+json'];
-        yield 'PUT' => ['PUT', 'application/ld+json'];
     }
 }

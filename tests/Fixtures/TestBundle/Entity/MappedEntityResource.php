@@ -23,9 +23,6 @@ use ApiPlatform\Tests\Fixtures\TestBundle\Dto\MappedEntityResourceInput;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\ObjectMapper\Attribute\Map;
 
-/**
- * The entity is the resource, and is also mapped to a DTO.
- */
 #[ORM\Entity]
 #[ApiResource(
     operations: [
