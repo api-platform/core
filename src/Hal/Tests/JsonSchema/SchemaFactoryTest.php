@@ -84,7 +84,7 @@ class SchemaFactoryTest extends TestCase
         $definitions = $resultSchema->getDefinitions();
         $rootDefinitionKey = $resultSchema->getRootDefinitionKey();
 
-        $this->assertTrue(isset($definitions[$rootDefinitionKey]));
+        $this->assertArrayHasKey($rootDefinitionKey, $definitions);
         $this->assertTrue(isset($definitions[$rootDefinitionKey]['allOf'][0]['properties']));
         $properties = $resultSchema['definitions'][$rootDefinitionKey]['allOf'][0]['properties'];
         $this->assertArrayHasKey('_links', $properties);
