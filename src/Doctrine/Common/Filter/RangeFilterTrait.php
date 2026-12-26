@@ -121,9 +121,6 @@ trait RangeFilterTrait
         return [$values[0] + 0, $values[1] + 0]; // coerce to the right types.
     }
 
-    /**
-     * Normalize the value.
-     */
     private function normalizeValue(string $value, string $operator): float|int|null
     {
         if (!is_numeric($value)) {
