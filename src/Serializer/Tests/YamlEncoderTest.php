@@ -53,6 +53,6 @@ class YamlEncoderTest extends TestCase
     {
         $data = ['foo' => 'Über'];
 
-        $this->assertEquals('{ foo: Über }', $this->encoder->encode($data, 'yamlopenapi'));
+        $this->assertSame('{ foo: Über }', $this->encoder->encode($data, 'yamlopenapi'));
     }
 }
