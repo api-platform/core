@@ -22,6 +22,7 @@ use ApiPlatform\Metadata\Exception\RuntimeException;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
+use Doctrine\ORM\Mapping\AssociationMapping;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\Query\Expr\Select;
@@ -187,6 +188,11 @@ final class EagerLoadingExtension implements QueryCollectionExtensionInterface, 
             } catch (ResourceClassNotFoundException) {
                 // skip associations that are not resource classes
                 continue;
+            }
+
+            // Doctrine ORM 2.x returns an array and Doctrine ORM 3.x returns an AssociationMapping object
+            if ($mapping instanceof AssociationMapping) {
+                $mapping = ['type' => $mapping->type()] + (array) $mapping;
             }
 
             if (

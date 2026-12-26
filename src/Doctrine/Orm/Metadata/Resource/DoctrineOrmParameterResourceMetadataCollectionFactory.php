@@ -155,10 +155,9 @@ final class DoctrineOrmParameterResourceMetadataCollectionFactory implements Res
 
         $result['is_collection_valued'] = $classMetadata->isCollectionValuedAssociation($leafProperty);
 
-        $associationMapping = $classMetadata->getAssociationMapping($leafProperty);
-        $targetClass = $associationMapping['targetEntity'];
+        $targetClass = $classMetadata->getAssociationTargetClass($leafProperty);
         $result['association_target_class'] = $targetClass;
-        $result['is_inverse_side'] = !($associationMapping['isOwningSide'] ?? true);
+        $result['is_inverse_side'] = $classMetadata->isAssociationInverseSide($leafProperty);
 
         $targetMetadata = $manager->getClassMetadata($targetClass);
         $idFieldNames = $targetMetadata->getIdentifierFieldNames();
