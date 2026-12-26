@@ -72,7 +72,7 @@ class SchemaTest extends TestCase
         }
 
         $definitions = $schema->getDefinitions();
-        $this->assertTrue(isset($definitions['foo']));
+        $this->assertArrayHasKey('foo', $definitions);
 
         $this->assertArrayNotHasKey('definitions', $schema->getArrayCopy(false));
         $this->assertArrayNotHasKey('components', $schema->getArrayCopy(false));
