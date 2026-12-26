@@ -840,7 +840,7 @@ class ValidatorPropertyMetadataFactoryTest extends TestCase
     public function testCreateWithResourceNameThatIsNotAClass(): void
     {
         /** @var class-string $resourceClass */
-        $resourceClass = 'DynamicFaq'; // @phpstan-ignore varTag.nativeType
+        $resourceClass = 'DynamicFaq';
 
         $decorated = $this->createMock(PropertyMetadataFactoryInterface::class);
         $decorated->expects($this->once())->method('create')->with($resourceClass, 'answer', [])->willReturn((new ApiProperty())->withNativeType(Type::string()));

@@ -98,7 +98,7 @@ class ParameterResourceMetadataCollectionFactoryTest extends TestCase
     public function testResourceNotBeingAClass(): void
     {
         /** @var class-string $resourceClass resource identified by a name which is not a class */
-        $resourceClass = 'DynamicFaq'; // @phpstan-ignore varTag.nativeType
+        $resourceClass = 'DynamicFaq';
         $nameCollection = $this->createStub(PropertyNameCollectionFactoryInterface::class);
         $nameCollection->method('create')->willReturn(new PropertyNameCollection(['id']));
         $propertyMetadata = $this->createStub(PropertyMetadataFactoryInterface::class);
