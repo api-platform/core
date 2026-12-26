@@ -77,7 +77,7 @@ final class ParameterValidationResourceMetadataCollectionFactoryDefaultParameter
             }
         }
 
-        $this->assertNotNull($collectionOperation, 'GetCollection operation not found');
+        $this->assertInstanceOf(GetCollection::class, $collectionOperation, 'GetCollection operation not found');
 
         $parameters = $collectionOperation->getParameters();
         $this->assertNotNull($parameters);
@@ -115,7 +115,7 @@ final class ParameterValidationResourceMetadataCollectionFactoryDefaultParameter
             }
         }
 
-        $this->assertNotNull($collectionOperation);
+        $this->assertInstanceOf(GetCollection::class, $collectionOperation);
 
         $parameters = $collectionOperation->getParameters();
         $this->assertNotNull($parameters);
