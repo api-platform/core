@@ -73,7 +73,7 @@ class DoctrineOrmResourceCollectionMetadataFactoryTest extends TestCase
     public function testResourceNotBeingAClass(): void
     {
         /** @var class-string $resourceClass resource identified by a name which is not a class */
-        $resourceClass = 'DynamicFaq'; // @phpstan-ignore varTag.nativeType
+        $resourceClass = 'DynamicFaq';
         $operation = (new Get())->withClass($resourceClass)->withName('get');
         $managerRegistry = $this->prophesize(ManagerRegistry::class);
         $managerRegistry->getManagerForClass($resourceClass)->shouldNotBeCalled();
