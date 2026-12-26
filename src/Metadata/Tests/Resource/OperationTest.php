@@ -35,8 +35,8 @@ final class OperationTest extends TestCase
     {
         $operation = (new GetCollection())->withOperation((new HttpOperation())->withShortName('test')->withRead(false));
 
-        $this->assertSame($operation->getShortName(), 'test');
-        $this->assertSame($operation->canRead(), false);
+        $this->assertSame('test', $operation->getShortName());
+        $this->assertFalse($operation->canRead());
         $this->assertInstanceOf(CollectionOperationInterface::class, $operation);
     }
 

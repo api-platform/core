@@ -30,7 +30,7 @@ class DefaultPropertyMetadataFactoryTest extends TestCase
         $factory = new DefaultPropertyMetadataFactory();
         $metadata = $factory->create(DummyPropertyWithDefaultValue::class, 'foo');
 
-        $this->assertSame($metadata->getDefault(), 'foo');
+        $this->assertSame('foo', $metadata->getDefault());
     }
 
     public function testClassDoesNotExist(): void

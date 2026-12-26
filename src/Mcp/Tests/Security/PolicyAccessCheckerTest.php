@@ -26,7 +26,7 @@ class PolicyAccessCheckerTest extends TestCase
         $operationMetadataFactory = $this->createMock(OperationMetadataFactoryInterface::class);
         $operationMetadataFactory->method('create')->willReturn(null);
 
-        $checker = new PolicyAccessChecker($operationMetadataFactory, $this->createMock(ResourceAccessCheckerInterface::class));
+        $checker = new PolicyAccessChecker($operationMetadataFactory, $this->createStub(ResourceAccessCheckerInterface::class));
 
         $this->assertTrue($checker->isGranted('unknown'));
     }
@@ -38,7 +38,7 @@ class PolicyAccessCheckerTest extends TestCase
         $operationMetadataFactory = $this->createMock(OperationMetadataFactoryInterface::class);
         $operationMetadataFactory->method('create')->willReturn($operation);
 
-        $checker = new PolicyAccessChecker($operationMetadataFactory, $this->createMock(ResourceAccessCheckerInterface::class));
+        $checker = new PolicyAccessChecker($operationMetadataFactory, $this->createStub(ResourceAccessCheckerInterface::class));
 
         $this->assertTrue($checker->isGranted('public'));
     }

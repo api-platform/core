@@ -470,7 +470,7 @@ class FieldsBuilderTest extends TestCase
     public function testGetResourceObjectTypeFields(string $resourceClass, Operation $operation, array $properties, bool $input, int $depth, ?array $ioMetadata, array $expectedResourceObjectTypeFields, ?callable $advancedNameConverterFactory = null): void
     {
         $resourceClassResolver = $this->createMock(ResourceClassResolverInterface::class);
-        $resourceClassResolver->method('isResourceClass')->willReturnCallback(static function ($class) use ($resourceClass) {
+        $resourceClassResolver->method('isResourceClass')->willReturnCallback(static function (string $class) use ($resourceClass) {
             return \in_array($class, [$resourceClass, Dummy::class, 'nestedResourceNoQueryClass'], true);
         });
 
@@ -478,7 +478,7 @@ class FieldsBuilderTest extends TestCase
         $propertyNameCollectionFactory->method('create')->willReturnMap([[$resourceClass, new PropertyNameCollection(array_keys($properties))]]);
 
         $propertyMetadataFactory = $this->createMock(PropertyMetadataFactoryInterface::class);
-        $propertyMetadataFactory->method('create')->willReturnCallback(static function ($class, $propertyName) use ($properties, $resourceClass) {
+        $propertyMetadataFactory->method('create')->willReturnCallback(static function (string $class, string $propertyName) use ($properties, $resourceClass): ApiProperty {
             if ($class === $resourceClass && isset($properties[$propertyName])) {
                 return $properties[$propertyName];
             }
@@ -526,9 +526,9 @@ class FieldsBuilderTest extends TestCase
         $typesContainer->method('has')->willReturnMap([['NotRegisteredType', false]]);
         $typesContainer->method('all')->willReturn([]);
 
-        $typeBuilder = $this->createMock(ContextAwareTypeBuilderInterface::class);
+        $typeBuilder = $this->createStub(ContextAwareTypeBuilderInterface::class);
 
-        $filterLocator = $this->createMock(ContainerInterface::class);
+        $filterLocator = $this->createStub(ContainerInterface::class);
 
         $nameConverter = $advancedNameConverterFactory ? $advancedNameConverterFactory($this) : new CustomConverter();
 

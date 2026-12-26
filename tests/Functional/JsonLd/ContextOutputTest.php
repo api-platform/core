@@ -38,11 +38,11 @@ class ContextOutputTest extends ApiTestCase
         $this->assertSame('/contexts/Output', $response->toArray()['@context']);
 
         $context = self::createClient()->request('GET', '/contexts/Output')->toArray();
-        $this->assertEquals($context['@context'], [
+        $this->assertEquals([
             '@vocab' => 'http://localhost/docs.jsonld#',
             'hydra' => 'http://www.w3.org/ns/hydra/core#',
             'foo' => 'Output/foo',
-        ]);
+        ], $context['@context']);
     }
 
     public function testIgnoredPropertyIsExcludedFromResourceContext(): void

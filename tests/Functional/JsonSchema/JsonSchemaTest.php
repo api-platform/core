@@ -186,26 +186,26 @@ class JsonSchemaTest extends ApiTestCase
 
         $schema = $this->schemaFactory->buildSchema(BagOfTests::class, 'jsonld', Schema::TYPE_INPUT);
 
-        $this->assertEquals($schema['definitions']['BagOfTests-write']['properties']['tests'], new \ArrayObject([
+        $this->assertEquals(new \ArrayObject([
             'type' => 'string',
             'foo' => 'bar',
-        ]));
+        ]), $schema['definitions']['BagOfTests-write']['properties']['tests']);
 
-        $this->assertEquals($schema['definitions']['BagOfTests-write']['properties']['nonResourceTests'], new \ArrayObject([
+        $this->assertEquals(new \ArrayObject([
             'type' => 'array',
             'items' => [
                 '$ref' => '#/definitions/NonResourceTestEntity-write',
             ],
-        ]));
+        ]), $schema['definitions']['BagOfTests-write']['properties']['nonResourceTests']);
 
-        $this->assertEquals($schema['definitions']['BagOfTests-write']['properties']['description'], new \ArrayObject([
+        $this->assertEquals(new \ArrayObject([
             'type' => 'string',
             'maxLength' => 255,
-        ]));
+        ]), $schema['definitions']['BagOfTests-write']['properties']['description']);
 
-        $this->assertEquals($schema['definitions']['BagOfTests-write']['properties']['type'], new \ArrayObject([
+        $this->assertEquals(new \ArrayObject([
             '$ref' => '#/definitions/TestEntity-write',
-        ]));
+        ]), $schema['definitions']['BagOfTests-write']['properties']['type']);
     }
 
     public function testResourceWithEnumPropertiesSchema(): void

@@ -57,8 +57,8 @@ class DeserializeProviderTest extends TestCase
         $decorated = $this->createStub(ProviderInterface::class);
         $decorated->method('provide')->willReturn(null);
 
-        $serializerContextBuilder = $this->createMock(SerializerContextBuilderInterface::class);
-        $serializer = $this->createMock(SerializerInterface::class);
+        $serializerContextBuilder = $this->createStub(SerializerContextBuilderInterface::class);
+        $serializer = $this->createStub(SerializerInterface::class);
 
         $provider = new DeserializeProvider($decorated, $serializer, $serializerContextBuilder);
         $request = new Request(content: 'test');
@@ -73,8 +73,8 @@ class DeserializeProviderTest extends TestCase
         $decorated = $this->createStub(ProviderInterface::class);
         $decorated->method('provide')->willReturn(null);
 
-        $serializerContextBuilder = $this->createMock(SerializerContextBuilderInterface::class);
-        $serializer = $this->createMock(SerializerInterface::class);
+        $serializerContextBuilder = $this->createStub(SerializerContextBuilderInterface::class);
+        $serializer = $this->createStub(SerializerInterface::class);
 
         $provider = new DeserializeProvider($decorated, $serializer, $serializerContextBuilder);
         $request = new Request(content: 'test');

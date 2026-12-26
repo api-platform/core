@@ -69,6 +69,6 @@ final class SharedTypeIriTest extends ApiTestCase
         ]);
 
         $this->assertResponseStatusCodeSame(201);
-        $this->assertSame($class, SharedTypeVehicleStore::$vehicles[1]::class);
+        $this->assertSame(SharedTypeVehicleStore::$vehicles[1]::class, $class);
     }
 }

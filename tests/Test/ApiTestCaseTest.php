@@ -394,7 +394,7 @@ JSON
 
         $data = $response->toArray(false);
         $this->assertArrayHasKey('hello', $data);
-        $this->assertEquals($data['hello'], 'world');
+        $this->assertEquals('world', $data['hello']);
     }
 
     public function testMissingMethod(): void

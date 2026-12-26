@@ -115,7 +115,7 @@ class ErrorListenerTest extends TestCase
             $this->assertEquals('_api_errors_hydra', $request->attributes->get('_api_operation_name'));
 
             $operation = $request->attributes->get('_api_operation');
-            $this->assertEquals($operation->getNormalizationContext(), [
+            $this->assertEquals([
                 // this flag is for bc layer on error normalizers
                 'api_error_resource' => true,
                 'ignored_attributes' => [
@@ -126,7 +126,7 @@ class ErrorListenerTest extends TestCase
                     'message',
                     'traceAsString',
                 ],
-            ]);
+            ], $operation->getNormalizationContext());
 
             return new Response();
         });

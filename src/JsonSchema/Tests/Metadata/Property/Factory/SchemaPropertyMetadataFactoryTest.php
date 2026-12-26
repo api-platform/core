@@ -31,7 +31,7 @@ class SchemaPropertyMetadataFactoryTest extends TestCase
 {
     public function testEnum(): void
     {
-        $resourceClassResolver = $this->createMock(ResourceClassResolverInterface::class);
+        $resourceClassResolver = $this->createStub(ResourceClassResolverInterface::class);
         $apiProperty = new ApiProperty(nativeType: Type::nullable(Type::enum(IntEnumAsIdentifier::class)));
         $decorated = $this->createMock(PropertyMetadataFactoryInterface::class);
         $decorated->expects($this->once())->method('create')->with(DummyWithEnum::class, 'intEnumAsIdentifier')->willReturn($apiProperty);
@@ -42,7 +42,7 @@ class SchemaPropertyMetadataFactoryTest extends TestCase
 
     public function testWithCustomOpenApiContext(): void
     {
-        $resourceClassResolver = $this->createMock(ResourceClassResolverInterface::class);
+        $resourceClassResolver = $this->createStub(ResourceClassResolverInterface::class);
         $apiProperty = new ApiProperty(
             nativeType: Type::nullable(Type::enum(IntEnumAsIdentifier::class)),
             openapiContext: ['type' => 'object', 'properties' => ['alpha' => ['type' => 'integer']]],
@@ -56,7 +56,7 @@ class SchemaPropertyMetadataFactoryTest extends TestCase
 
     public function testWithCustomOpenApiContextWithoutTypeDefinition(): void
     {
-        $resourceClassResolver = $this->createMock(ResourceClassResolverInterface::class);
+        $resourceClassResolver = $this->createStub(ResourceClassResolverInterface::class);
         $apiProperty =
             new ApiProperty(
                 openapiContext: ['description' => 'My description'],
@@ -87,7 +87,7 @@ class SchemaPropertyMetadataFactoryTest extends TestCase
 
     public function testUnionTypeAnyOfIsArray(): void
     {
-        $resourceClassResolver = $this->createMock(ResourceClassResolverInterface::class);
+        $resourceClassResolver = $this->createStub(ResourceClassResolverInterface::class);
         $apiProperty = new ApiProperty(nativeType: Type::union(Type::string(), Type::int()));
         $decorated = $this->createMock(PropertyMetadataFactoryInterface::class);
         $decorated->expects($this->once())->method('create')->with(DummyWithUnionTypeProperty::class, 'unionProperty')->willReturn($apiProperty);
@@ -195,7 +195,7 @@ class SchemaPropertyMetadataFactoryTest extends TestCase
 
     public function testMixed(): void
     {
-        $resourceClassResolver = $this->createMock(ResourceClassResolverInterface::class);
+        $resourceClassResolver = $this->createStub(ResourceClassResolverInterface::class);
         $apiProperty = new ApiProperty(nativeType: Type::mixed());
         $decorated = $this->createMock(PropertyMetadataFactoryInterface::class);
         $decorated->expects($this->once())->method('create')->with(DummyWithMixed::class, 'mixedProperty')->willReturn($apiProperty);

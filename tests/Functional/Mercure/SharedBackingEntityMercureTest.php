@@ -41,7 +41,7 @@ final class SharedBackingEntityMercureTest extends ApiTestCase
 
         $this->recreateSchema([SharedBackingEntity::class]);
         $hub = static::getContainer()->get('mercure.hub.default.test_hub');
-        \assert($hub instanceof TestHub);
+        $this->assertInstanceOf(TestHub::class, $hub);
         (new \ReflectionProperty(TestHub::class, 'updates'))->setValue($hub, []);
 
         self::createClient()->request('POST', '/shared_backing_things', [

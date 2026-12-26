@@ -71,7 +71,7 @@ class EloquentTest extends TestCase
         BookFactory::new()->has(AuthorFactory::new())->count(10)->create();
 
         $response = $this->get('/api/books?isbn=a', ['Accept' => ['application/ld+json']]);
-        $this->assertSame($response->json()['detail'], 'The isbn field must be at least 2 characters.');
+        $this->assertSame('The isbn field must be at least 2 characters.', $response->json()['detail']);
     }
 
     public function testSearchFilterRelation(): void
@@ -79,7 +79,7 @@ class EloquentTest extends TestCase
         BookFactory::new()->has(AuthorFactory::new())->count(10)->create();
 
         $response = $this->get('/api/books?author=1', ['Accept' => ['application/ld+json']]);
-        $this->assertSame($response->json()['member'][0]['author'], '/api/authors/1');
+        $this->assertSame('/api/authors/1', $response->json()['member'][0]['author']);
     }
 
     public function testPropertyFilter(): void
@@ -225,7 +225,7 @@ class EloquentTest extends TestCase
 
         $response = $this->get('/api/books?publicationDate[gt]='.$updated['publicationDate'], ['Accept' => ['application/ld+json']]);
         $this->assertSame($response->json()['member'][0]['@id'], $bookAfter['@id']);
-        $this->assertSame($response->json()['totalItems'], 1);
+        $this->assertSame(1, $response->json()['totalItems']);
     }
 
     #[TestWith(['publicationDate[gt][]=2024-01-01', 'publicationDate.gt'])]
@@ -266,7 +266,7 @@ class EloquentTest extends TestCase
         $response = $this->get('/api/books?publicationDate[lte]=0002-02-18', ['Accept' => ['application/ld+json']]);
         $this->assertSame($response->json()['member'][0]['@id'], $bookBefore['@id']);
         $this->assertSame($response->json()['member'][1]['@id'], $bookAfter['@id']);
-        $this->assertSame($response->json()['totalItems'], 2);
+        $this->assertSame(2, $response->json()['totalItems']);
     }
 
     public function testDateFilterBetween(): void
@@ -306,7 +306,7 @@ class EloquentTest extends TestCase
         $response = $this->get('/api/books?publicationDate[gte]='.substr($updated['publicationDate'], 0, 10).'&publicationDate[lt]='.substr($updated3['publicationDate'], 0, 10), ['Accept' => ['application/ld+json']]);
         $this->assertSame($response->json()['member'][0]['@id'], $book['@id']);
         $this->assertSame($response->json()['member'][1]['@id'], $book2['@id']);
-        $this->assertSame($response->json()['totalItems'], 2);
+        $this->assertSame(2, $response->json()['totalItems']);
     }
 
     public function testSearchFilterWithPropertyPlaceholder(): void
@@ -326,7 +326,7 @@ class EloquentTest extends TestCase
     {
         BookFactory::new()->has(AuthorFactory::new())->count(10)->create();
         $res = $this->get('/api/authors?order[id]=desc', ['Accept' => ['application/ld+json']])->json();
-        $this->assertSame($res['member'][0]['id'], 10);
+        $this->assertSame(10, $res['member'][0]['id']);
     }
 
     public function testOrderFilterOnSeveralPropertiesOfTheSameRelation(): void
@@ -351,7 +351,7 @@ class EloquentTest extends TestCase
         $book2 = $response[1];
 
         $res = $this->get(\sprintf('/api/books?name2[]=%s&name2[]=%s', $book['name'], $book2['name']), ['Accept' => ['application/ld+json']])->json();
-        $this->assertSame($res['totalItems'], 2);
+        $this->assertSame(2, $res['totalItems']);
     }
 
     public function testOrFilterWithSingleValue(): void
@@ -390,7 +390,7 @@ class EloquentTest extends TestCase
 
         $response = $this->get('api/books?isbn_range[lt]='.$updated['isbn'], ['Accept' => ['application/ld+json']]);
         $this->assertSame($response->json()['member'][0]['@id'], $bookBefore['@id']);
-        $this->assertSame($response->json()['totalItems'], 1);
+        $this->assertSame(1, $response->json()['totalItems']);
     }
 
     public function testRangeLowerThanEqualFilter(): void
@@ -420,7 +420,7 @@ class EloquentTest extends TestCase
         $response = $this->get('api/books?isbn_range[lte]='.$updated['isbn'], ['Accept' => ['application/ld+json']]);
         $this->assertSame($response->json()['member'][0]['@id'], $bookBefore['@id']);
         $this->assertSame($response->json()['member'][1]['@id'], $bookAfter['@id']);
-        $this->assertSame($response->json()['totalItems'], 2);
+        $this->assertSame(2, $response->json()['totalItems']);
     }
 
     public function testRangeGreaterThanFilter(): void
@@ -449,7 +449,7 @@ class EloquentTest extends TestCase
 
         $response = $this->get('api/books?isbn_range[gt]='.$updated['isbn'], ['Accept' => ['application/ld+json']]);
         $this->assertSame($response->json()['member'][0]['@id'], $bookAfter['@id']);
-        $this->assertSame($response->json()['totalItems'], 1);
+        $this->assertSame(1, $response->json()['totalItems']);
     }
 
     public function testRangeGreaterThanEqualFilter(): void
@@ -479,7 +479,7 @@ class EloquentTest extends TestCase
         $json = $response->json();
         $this->assertSame($json['member'][0]['@id'], $bookBefore['@id']);
         $this->assertSame($json['member'][1]['@id'], $bookAfter['@id']);
-        $this->assertSame($json['totalItems'], 2);
+        $this->assertSame(2, $json['totalItems']);
     }
 
     public function testRangeFilterWithInvalidValue(): void
@@ -501,7 +501,7 @@ class EloquentTest extends TestCase
     {
         BookFactory::new()->has(AuthorFactory::new())->count(10)->create();
         $res = $this->get('/api/authors?order[name]=something', ['Accept' => ['application/ld+json']]);
-        $this->assertEquals($res->getStatusCode(), 422);
+        $this->assertEquals(422, $res->getStatusCode());
     }
 
     public function testWithAccessor(): void
@@ -515,7 +515,7 @@ class EloquentTest extends TestCase
     {
         $books = BookFactory::new()->has(AuthorFactory::new())->count(10)->create();
         $res = $this->get('/api/books?published=notabool', ['Accept' => ['application/ld+json']]);
-        $this->assertEquals($res->getStatusCode(), 422);
+        $this->assertEquals(422, $res->getStatusCode());
 
         $res = $this->get('/api/books?published=true', ['Accept' => ['application/ld+json']]);
         $res->assertOk();
@@ -526,8 +526,8 @@ class EloquentTest extends TestCase
         $this->assertSame(0, $res->json()['totalItems']);
 
         $res = $this->get('/api/books?published=0', ['Accept' => ['application/ld+json']]);
-        $this->assertEquals($res->getStatusCode(), 200);
-        $this->assertEquals($res->json()['totalItems'], 0);
+        $this->assertEquals(200, $res->getStatusCode());
+        $this->assertEquals(0, $res->json()['totalItems']);
     }
 
     public function testBelongsTo(): void
@@ -536,8 +536,8 @@ class EloquentTest extends TestCase
 
         $res = $this->get('/api/grand_sons/1/grand_father', ['Accept' => ['application/ld+json']]);
         $json = $res->json();
-        $this->assertEquals($json['@id'], '/api/grand_sons/1/grand_father');
-        $this->assertEquals($json['sons'][0], '/api/grand_sons/1');
+        $this->assertEquals('/api/grand_sons/1/grand_father', $json['@id']);
+        $this->assertEquals('/api/grand_sons/1', $json['sons'][0]);
     }
 
     public function testBelongsToReturnsTheRelatedItem(): void
@@ -548,7 +548,7 @@ class EloquentTest extends TestCase
         $res = $this->get('/api/grand_sons/3/grand_father', ['Accept' => ['application/ld+json']]);
         $res->assertOk();
         $json = $res->json();
-        $this->assertEquals($json['@id'], '/api/grand_sons/3/grand_father');
+        $this->assertEquals('/api/grand_sons/3/grand_father', $json['@id']);
         $this->assertSame($grandFather->getKey(), $json['idGrandFather']);
         $this->assertSame($grandFather->getAttribute('name'), $json['name']);
         $this->assertSame(['/api/grand_sons/3'], $json['sons']);
@@ -560,9 +560,9 @@ class EloquentTest extends TestCase
 
         $res = $this->get('/api/grand_fathers/1/grand_sons', ['Accept' => ['application/ld+json']]);
         $json = $res->json();
-        $this->assertEquals($json['@id'], '/api/grand_fathers/1/grand_sons');
-        $this->assertEquals($json['totalItems'], 1);
-        $this->assertEquals($json['member'][0]['@id'], '/api/grand_sons/1');
+        $this->assertEquals('/api/grand_fathers/1/grand_sons', $json['@id']);
+        $this->assertEquals(1, $json['totalItems']);
+        $this->assertEquals('/api/grand_sons/1', $json['member'][0]['@id']);
     }
 
     public function testRelationIsHandledOnCreateWithNestedData(): void

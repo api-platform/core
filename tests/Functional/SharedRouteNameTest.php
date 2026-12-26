@@ -36,9 +36,9 @@ final class SharedRouteNameTest extends ApiTestCase
     {
         $container = static::getContainer();
         $resourceMetadataCollectionFactory = $container->get('api_platform.metadata.resource.metadata_collection_factory');
-        \assert($resourceMetadataCollectionFactory instanceof ResourceMetadataCollectionFactoryInterface);
+        $this->assertInstanceOf(ResourceMetadataCollectionFactoryInterface::class, $resourceMetadataCollectionFactory);
         $iriConverter = $container->get('api_platform.iri_converter');
-        \assert($iriConverter instanceof IriConverterInterface);
+        $this->assertInstanceOf(IriConverterInterface::class, $iriConverter);
 
         $alpha = $resourceMetadataCollectionFactory->create(SharedRouteAlpha::class)->getOperation('shared_route_alpha');
         $beta = $resourceMetadataCollectionFactory->create(SharedRouteBeta::class)->getOperation('shared_route_beta');

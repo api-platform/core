@@ -25,6 +25,7 @@ use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\Resource\ResourceNameCollection;
 use Mcp\Capability\RegistryInterface;
+use Mcp\Schema\ResourceDefinition;
 use Mcp\Schema\Tool;
 use PHPUnit\Framework\TestCase;
 
@@ -138,13 +139,13 @@ class LoaderTest extends TestCase
         $metadataCollectionFactory = $this->createMock(ResourceMetadataCollectionFactoryInterface::class);
         $metadataCollectionFactory->method('create')->willReturn(new ResourceMetadataCollection(\stdClass::class, [$resource]));
 
-        $schemaFactory = $this->createMock(SchemaFactoryInterface::class);
+        $schemaFactory = $this->createStub(SchemaFactoryInterface::class);
 
         $registry = $this->createMock(RegistryInterface::class);
         $registry->expects($this->once())
             ->method('registerResource')
             ->with(
-                $this->callback(function ($resource): bool {
+                $this->callback(function (ResourceDefinition $resource): bool {
                     $this->assertSame('dummy://docs', $resource->uri);
                     $this->assertSame('docs', $resource->name);
                     $this->assertSame('Documentation resource', $resource->description);
@@ -169,7 +170,7 @@ class LoaderTest extends TestCase
         $metadataCollectionFactory = $this->createMock(ResourceMetadataCollectionFactoryInterface::class);
         $metadataCollectionFactory->method('create')->willReturn(new ResourceMetadataCollection(\stdClass::class, [$resource]));
 
-        $schemaFactory = $this->createMock(SchemaFactoryInterface::class);
+        $schemaFactory = $this->createStub(SchemaFactoryInterface::class);
 
         $registry = $this->createMock(RegistryInterface::class);
         $registry->expects($this->never())->method('registerTool');

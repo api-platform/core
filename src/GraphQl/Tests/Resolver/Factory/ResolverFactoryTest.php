@@ -42,10 +42,10 @@ class ResolverFactoryTest extends TestCase
         $processor->expects($this->once())->method('process')->with($body, $processedOperation ?: $operation, [], $context)->willReturn($returnValue);
         $propertyMetadataFactory = $this->createMock(PropertyMetadataFactoryInterface::class);
         $propertyMetadataFactory->expects($this->once())->method('create')->with($rootClass, 'test')->willReturn(new ApiProperty(schema: ['type' => 'array']));
-        $resolveInfo = $this->createMock(ResolveInfo::class);
+        $resolveInfo = $this->createStub(ResolveInfo::class);
         $resolveInfo->fieldName = 'test';
 
-        $resolverFactory = new ResolverFactory($provider, $processor, $this->createMock(OperationMetadataFactoryInterface::class));
+        $resolverFactory = new ResolverFactory($provider, $processor, $this->createStub(OperationMetadataFactoryInterface::class));
         $this->assertEquals($resolverFactory->__invoke($resourceClass, $rootClass, $operation, $propertyMetadataFactory)(['test' => null], [], [], $resolveInfo), $returnValue);
     }
 
@@ -65,7 +65,7 @@ class ResolverFactoryTest extends TestCase
         $provider->expects($this->once())->method('provide')->with($op)->willReturn($returnValue);
         $processor = $this->createMock(ProcessorInterface::class);
         $processor->expects($this->once())->method('process')->with($returnValue, $op)->willReturn($returnValue);
-        $resolveInfo = $this->createMock(ResolveInfo::class);
+        $resolveInfo = $this->createStub(ResolveInfo::class);
         $resolveInfo->fieldName = 'test';
 
         $operationFactory = $this->createStub(OperationMetadataFactoryInterface::class);

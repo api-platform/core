@@ -139,7 +139,7 @@ final class MercureTest extends ApiTestCase
     private function resetTestHub(): TestHub
     {
         $hub = static::getContainer()->get('mercure.hub.default.test_hub');
-        \assert($hub instanceof TestHub);
+        $this->assertInstanceOf(TestHub::class, $hub);
 
         $reflection = new \ReflectionProperty(TestHub::class, 'updates');
         $reflection->setValue($hub, []);

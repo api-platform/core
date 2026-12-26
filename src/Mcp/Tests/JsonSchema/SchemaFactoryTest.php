@@ -465,7 +465,7 @@ class SchemaFactoryTest extends TestCase
         foreach ([new McpTool(class: \stdClass::class), new McpResource(uri: 'app://dummy', class: \stdClass::class)] as $operation) {
             $captured = null;
             $inner = $this->createMock(SchemaFactoryInterface::class);
-            $inner->method('buildSchema')->willReturnCallback(function (...$args) use (&$captured) {
+            $inner->method('buildSchema')->willReturnCallback(function (...$args) use (&$captured): Schema {
                 $captured = $args[5] ?? null;
 
                 return $this->emptyObjectSchema();
@@ -482,7 +482,7 @@ class SchemaFactoryTest extends TestCase
     {
         $captured = 'untouched';
         $inner = $this->createMock(SchemaFactoryInterface::class);
-        $inner->method('buildSchema')->willReturnCallback(function (...$args) use (&$captured) {
+        $inner->method('buildSchema')->willReturnCallback(function (...$args) use (&$captured): Schema {
             $captured = $args[5] ?? null;
 
             return $this->emptyObjectSchema();
@@ -498,7 +498,7 @@ class SchemaFactoryTest extends TestCase
     {
         $captured = 'untouched';
         $inner = $this->createMock(SchemaFactoryInterface::class);
-        $inner->method('buildSchema')->willReturnCallback(function (...$args) use (&$captured) {
+        $inner->method('buildSchema')->willReturnCallback(function (...$args) use (&$captured): Schema {
             $captured = $args[5] ?? null;
 
             return $this->emptyObjectSchema();
