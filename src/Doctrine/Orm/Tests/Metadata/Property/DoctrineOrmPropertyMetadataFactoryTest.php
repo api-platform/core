@@ -92,8 +92,8 @@ class DoctrineOrmPropertyMetadataFactoryTest extends TestCase
 
         $doctrinePropertyMetadata = $doctrineOrmPropertyMetadataFactory->create(Dummy::class, 'id');
 
-        $this->assertSame($doctrinePropertyMetadata->isIdentifier(), true);
-        $this->assertSame($doctrinePropertyMetadata->isWritable(), false);
+        $this->assertTrue($doctrinePropertyMetadata->isIdentifier());
+        $this->assertFalse($doctrinePropertyMetadata->isWritable());
     }
 
     public function testCreateWithDefaultOption(): void
@@ -171,8 +171,8 @@ class DoctrineOrmPropertyMetadataFactoryTest extends TestCase
 
         $doctrinePropertyMetadata = $doctrineOrmPropertyMetadataFactory->create(Dummy::class, 'id');
 
-        $this->assertSame($doctrinePropertyMetadata->isIdentifier(), true);
-        $this->assertSame($doctrinePropertyMetadata->isWritable(), true);
+        $this->assertTrue($doctrinePropertyMetadata->isIdentifier());
+        $this->assertTrue($doctrinePropertyMetadata->isWritable());
     }
 
     public function testCreateClassMetadata(): void
@@ -195,7 +195,7 @@ class DoctrineOrmPropertyMetadataFactoryTest extends TestCase
 
         $doctrinePropertyMetadata = $doctrineOrmPropertyMetadataFactory->create(Dummy::class, 'id');
 
-        $this->assertSame($doctrinePropertyMetadata->isIdentifier(), true);
-        $this->assertSame($doctrinePropertyMetadata->isWritable(), false);
+        $this->assertTrue($doctrinePropertyMetadata->isIdentifier());
+        $this->assertFalse($doctrinePropertyMetadata->isWritable());
     }
 }
