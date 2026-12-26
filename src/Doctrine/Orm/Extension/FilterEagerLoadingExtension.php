@@ -20,6 +20,7 @@ use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Mapping\AssociationMapping;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
@@ -122,6 +123,11 @@ final class FilterEagerLoadingExtension implements QueryCollectionExtensionInter
         $checked[] = $classMetadata->name;
 
         foreach ($classMetadata->getAssociationMappings() as $mapping) {
+            // Doctrine ORM 2.x returns an array and Doctrine ORM 3.x returns an AssociationMapping object
+            if ($mapping instanceof AssociationMapping) {
+                $mapping = (array) $mapping;
+            }
+
             if (ClassMetadata::FETCH_EAGER === $mapping['fetch']) {
                 return true;
             }
