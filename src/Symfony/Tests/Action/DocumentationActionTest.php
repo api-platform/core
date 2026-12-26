@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace ApiPlatform\Symfony\Tests\Action;
 
 use ApiPlatform\Documentation\Documentation;
+use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceNameCollection;
 use ApiPlatform\OpenApi\Factory\OpenApiFactoryInterface;
@@ -175,7 +176,7 @@ class DocumentationActionTest extends TestCase
         $openApiFactory = $this->createStub(OpenApiFactoryInterface::class);
         $resourceNameCollectionFactory = $this->createStub(ResourceNameCollectionFactoryInterface::class);
         $provider = $this->createMock(ProviderInterface::class);
-        $provider->expects($this->once())->method('provide')->willReturnCallback(static fn ($operation, $uriVariables, $context) => new OpenApi(new Info('title', '1.0.0'), [], new Paths()));
+        $provider->expects($this->once())->method('provide')->willReturnCallback(static fn (Operation $operation, array $uriVariables, array $context): object|array|null => new OpenApi(new Info('title', '1.0.0'), [], new Paths()));
         $processor = $this->createMock(ProcessorInterface::class);
         $processor->expects($this->once())->method('process')->willReturnArgument(0);
         $entrypoint = new DocumentationAction($resourceNameCollectionFactory, provider: $provider, processor: $processor, openApiFactory: $openApiFactory);
@@ -188,7 +189,7 @@ class DocumentationActionTest extends TestCase
         $resourceNameCollectionFactory = $this->createMock(ResourceNameCollectionFactoryInterface::class);
         $resourceNameCollectionFactory->expects($this->once())->method('create')->willReturn(new ResourceNameCollection([]));
         $provider = $this->createMock(ProviderInterface::class);
-        $provider->expects($this->once())->method('provide')->willReturnCallback(static fn ($operation, $uriVariables, $context) => $operation->getProvider()(...\func_get_args()));
+        $provider->expects($this->once())->method('provide')->willReturnCallback(static fn (Operation $operation, array $uriVariables, array $context): object|array|null => $operation->getProvider()(...\func_get_args()));
         $processor = $this->createMock(ProcessorInterface::class);
         $processor->expects($this->once())->method('process')->willReturnArgument(0);
         $entrypoint = new DocumentationAction($resourceNameCollectionFactory, provider: $provider, processor: $processor);

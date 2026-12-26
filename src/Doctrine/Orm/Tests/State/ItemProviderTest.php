@@ -456,7 +456,7 @@ class ItemProviderTest extends TestCase
         }
 
         $classMetadataStub->method('getTypeOfField')
-            ->willReturnCallback(static function ($name) use ($getTypeOfFieldExpectations) {
+            ->willReturnCallback(static function (string $name) use ($getTypeOfFieldExpectations) {
                 return $getTypeOfFieldExpectations[$name];
             });
 
@@ -479,7 +479,7 @@ class ItemProviderTest extends TestCase
         }
 
         $managerStub->method('getClassMetadata')
-            ->willReturnCallback(static function ($name) use ($classMetadataExpectations) {
+            ->willReturnCallback(static function (string $name) use ($classMetadataExpectations): ClassMetadata {
                 return $classMetadataExpectations[$name];
             });
 

@@ -483,7 +483,7 @@ class ItemNormalizerTest extends TestCase
         $propertyNameCollectionFactory->method('create')->willReturn($propertyNameCollection);
 
         $propertyMetadataFactory = $this->createMock(PropertyMetadataFactoryInterface::class);
-        $propertyMetadataFactory->method('create')->willReturnCallback(static function ($resourceClass, $propertyName, $groups) {
+        $propertyMetadataFactory->method('create')->willReturnCallback(static function (string $resourceClass, string $propertyName, array $groups) {
             if ('alias' == $propertyName) {
                 return (new ApiProperty())->withNativeType(Type::string())->withDescription('')->withReadable(true);
             }
