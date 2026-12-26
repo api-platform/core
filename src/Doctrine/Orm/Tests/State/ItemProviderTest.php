@@ -460,10 +460,8 @@ class ItemProviderTest extends TestCase
                 return $getTypeOfFieldExpectations[$name];
             });
 
-        $platformMock = $this->createMock(AbstractPlatform::class);
-
         $connectionMock = $this->createMock(Connection::class);
-        $connectionMock->method('getDatabasePlatform')->willReturn($platformMock);
+        $connectionMock->method('getDatabasePlatform')->willReturn($this->createStub(AbstractPlatform::class));
 
         $repositoryStub = $this->createStub(EntityRepository::class);
         $repositoryStub->method('createQueryBuilder')->willReturnMap([['o', $queryBuilder]]);

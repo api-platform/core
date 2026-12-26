@@ -48,14 +48,12 @@ class SchemaFactoryTest extends TestCase
             ->with(Dummy::class, ['enable_getter_setter_extraction' => true, 'schema_type' => Schema::TYPE_OUTPUT])
             ->willReturn(new PropertyNameCollection());
 
-        $propertyMetadataFactory = $this->createMock(PropertyMetadataFactoryInterface::class);
-
         $definitionNameFactory = new DefinitionNameFactory();
 
         $baseSchemaFactory = new BaseSchemaFactory(
             resourceMetadataFactory: $resourceMetadataFactory,
             propertyNameCollectionFactory: $propertyNameCollectionFactory,
-            propertyMetadataFactory: $propertyMetadataFactory,
+            propertyMetadataFactory: $this->createStub(PropertyMetadataFactoryInterface::class),
             definitionNameFactory: $definitionNameFactory,
         );
 
