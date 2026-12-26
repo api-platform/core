@@ -26,7 +26,7 @@ class ReflectionTest extends TestCase
         $methodName = 'addGerard';
         $reflection = new Reflection();
         $return = $reflection->getProperty($methodName);
-        $this->assertSame($return, 'Gerard');
+        $this->assertSame('Gerard', $return);
     }
 
     public function testWithBadMethodName(): void
@@ -34,7 +34,7 @@ class ReflectionTest extends TestCase
         $methodName = 'delGerard';
         $reflection = new Reflection();
         $return = $reflection->getProperty($methodName);
-        $this->assertNotEquals($return, 'Gerard');
-        $this->assertSame($return, null);
+        $this->assertNotEquals('Gerard', $return);
+        $this->assertNull($return);
     }
 }

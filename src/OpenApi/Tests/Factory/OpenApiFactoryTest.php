@@ -649,8 +649,8 @@ class OpenApiFactoryTest extends TestCase
         $openApi = $factory(['base_url' => '/app_dev.php/']);
 
         $this->assertInstanceOf(OpenApi::class, $openApi);
-        $this->assertEquals($openApi->getInfo(), new Info('Test API', '1.2.3', 'This is a test API.'));
-        $this->assertEquals($openApi->getServers(), [new Server('/app_dev.php/')]);
+        $this->assertEquals(new Info('Test API', '1.2.3', 'This is a test API.'), $openApi->getInfo());
+        $this->assertEquals([new Server('/app_dev.php/')], $openApi->getServers());
 
         $webhooks = $openApi->getWebhooks();
         $this->assertCount(2, $webhooks);
@@ -678,13 +678,13 @@ class OpenApiFactoryTest extends TestCase
             'Error' => $errorSchema,
         ]));
 
-        $this->assertEquals($components->getSecuritySchemes(), new \ArrayObject([
+        $this->assertEquals(new \ArrayObject([
             'oauth' => new SecurityScheme('oauth2', 'OAuth 2.0 authorization code Grant', null, null, null, null, new OAuthFlows(null, null, null, new OAuthFlow('/oauth/v2/auth', '/oauth/v2/token', '/oauth/v2/refresh', new \ArrayObject(['scope param'])))),
             'header' => new SecurityScheme('apiKey', 'Value for the Authorization header parameter.', 'Authorization', 'header'),
             'query' => new SecurityScheme('apiKey', 'Value for the key query parameter.', 'key', 'query'),
             'bearer' => new SecurityScheme('http', 'Value for the http bearer parameter.', null, null, 'bearer', 'JWT'),
             'basic' => new SecurityScheme('http', 'Value for the http basic parameter.', null, null, 'basic', null),
-        ]));
+        ]), $components->getSecuritySchemes());
 
         $this->assertEquals([
             ['oauth' => []],

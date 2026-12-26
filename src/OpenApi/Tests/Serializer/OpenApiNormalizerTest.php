@@ -81,7 +81,7 @@ class OpenApiNormalizerTest extends TestCase
 
         $array = $normalizer->normalize($openApi);
 
-        $this->assertSame(array_keys($array['components']['schemas']), ['b', 'z']);
+        $this->assertSame(['b', 'z'], array_keys($array['components']['schemas']));
     }
 
     public function testNormalizeWithEmptySchemas(): void
@@ -296,9 +296,9 @@ class OpenApiNormalizerTest extends TestCase
         $openApiAsArray = $normalizer->normalize($openApi);
 
         // Just testing normalization specifics
-        $this->assertSame($openApiAsArray['x-key'], 'Custom x-key value');
-        $this->assertSame($openApiAsArray['x-value'], 'Custom x-value value');
-        $this->assertSame($openApiAsArray['info']['x-info-key'], 'Info value');
+        $this->assertSame('Custom x-key value', $openApiAsArray['x-key']);
+        $this->assertSame('Custom x-value value', $openApiAsArray['x-value']);
+        $this->assertSame('Info value', $openApiAsArray['info']['x-info-key']);
         $this->assertArrayNotHasKey('extensionProperties', $openApiAsArray);
         // this key is null, should not be in the output
         $this->assertArrayNotHasKey('termsOfService', $openApiAsArray['info']);
@@ -312,7 +312,7 @@ class OpenApiNormalizerTest extends TestCase
         $this->assertEquals(['url' => '/test'], $openApiAsArray['paths']['/dummies']['post']['servers']);
 
         // Make sure things are sorted
-        $this->assertSame(array_keys($openApiAsArray['paths']), ['/dummies', '/dummies/{id}', '/zorros', '/zorros/{id}']);
+        $this->assertSame(['/dummies', '/dummies/{id}', '/zorros', '/zorros/{id}'], array_keys($openApiAsArray['paths']));
         // Test name converter doesn't rename this property
         $this->assertArrayHasKey('requestBody', $openApiAsArray['paths']['/dummies']['post']);
     }

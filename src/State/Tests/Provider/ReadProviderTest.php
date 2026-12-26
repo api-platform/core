@@ -62,7 +62,7 @@ class ReadProviderTest extends TestCase
         $serializerContextBuilder = $this->createMock(SerializerContextBuilderInterface::class);
 
         $readProvider = new ReadProvider($provider, $serializerContextBuilder);
-        $this->assertEquals($readProvider->provide($operation), ['ok']);
+        $this->assertEquals(['ok'], $readProvider->provide($operation));
     }
 
     public function testThrowOnNotFoundExplicitTrueThrowsForPost(): void

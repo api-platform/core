@@ -126,7 +126,7 @@ class DoctrineOrmPropertyMetadataFactoryTest extends TestCase
 
         $doctrinePropertyMetadata = $doctrineOrmPropertyMetadataFactory->create(DummyPropertyWithDefaultValue::class, 'dummyDefaultOption');
 
-        $this->assertSame($doctrinePropertyMetadata->getDefault(), 'default value');
+        $this->assertSame('default value', $doctrinePropertyMetadata->getDefault());
     }
 
     public function testCreateWithDefaultOptionFromColumnAttribute(): void

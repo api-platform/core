@@ -198,7 +198,7 @@ final class DiscriminatedResourceTest extends ApiTestCase
 
         $this->assertResponseStatusCodeSame(201);
         $this->assertJsonContains(['@id' => '/discriminated_vehicles/6', '@type' => $type] + $payload);
-        $this->assertSame($class, DiscriminatedVehicleStore::$vehicles[6]::class);
+        $this->assertSame(DiscriminatedVehicleStore::$vehicles[6]::class, $class);
     }
 
     public function testOverriddenPropertyMetadataIsEnforcedOnWrite(): void

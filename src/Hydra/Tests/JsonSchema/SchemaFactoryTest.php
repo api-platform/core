@@ -96,7 +96,7 @@ class SchemaFactoryTest extends TestCase
 
         $this->assertTrue(isset($definitions[$rootDefinitionKey]));
         $this->assertTrue(isset($definitions[$rootDefinitionKey]['allOf'][1]['properties']));
-        $this->assertEquals($definitions[$rootDefinitionKey]['allOf'][0], ['$ref' => '#/definitions/HydraItemBaseSchema']);
+        $this->assertEquals(['$ref' => '#/definitions/HydraItemBaseSchema'], $definitions[$rootDefinitionKey]['allOf'][0]);
 
         $properties = $definitions['HydraItemBaseSchema']['properties'];
         $this->assertArrayHasKey('@context', $properties);
