@@ -122,6 +122,6 @@ class ContextActionTest extends TestCase
         $processor = $this->createMock(ProcessorInterface::class);
         $processor->expects($this->once())->method('process')->willReturn(new JsonResponse('@'));
         $contextAction = new ContextAction($contextBuilder, $resourceNameCollectionFactory, $resourceMetadataCollectionFactory, $provider, $processor, $serializer);
-        $contextAction->__invoke('dummy', $this->createMock(Request::class));
+        $contextAction->__invoke('dummy', new Request());
     }
 }
