@@ -145,7 +145,7 @@ class PublishMercureUpdatesListenerTest extends TestCase
             $serializerProphecy->reveal(),
             $formats,
             null,
-            new HubRegistry($this->createMock(HubInterface::class), [
+            new HubRegistry($this->createStub(HubInterface::class), [
                 'managed' => $managedHub,
             ]),
             null,
@@ -472,7 +472,7 @@ class PublishMercureUpdatesListenerTest extends TestCase
             $serializerProphecy->reveal(),
             $formats,
             null,
-            new HubRegistry($this->createMock(HubInterface::class), ['managed' => $managedHub]),
+            new HubRegistry($this->createStub(HubInterface::class), ['managed' => $managedHub]),
             null,
             null,
             null,

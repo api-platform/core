@@ -37,7 +37,7 @@ class ParameterExtensionTest extends TestCase
 {
     public function testApplyToCollectionWithNoParameters(): void
     {
-        $aggregationBuilder = $this->createMock(Builder::class);
+        $aggregationBuilder = $this->createStub(Builder::class);
         $operation = new GetCollection();
         $extension = new ParameterExtension($this->createNonCalledFilterLocator());
 
@@ -57,7 +57,7 @@ class ParameterExtensionTest extends TestCase
             ->with('filter_service_id')
             ->willReturn($this->createFilterMock());
 
-        $aggregationBuilder = $this->createMock(Builder::class);
+        $aggregationBuilder = $this->createStub(Builder::class);
         $operation = (new GetCollection())
             ->withParameters([
                 (new QueryParameter(
@@ -89,7 +89,7 @@ class ParameterExtensionTest extends TestCase
 
     public function testApplyToCollectionWithLoggerAndManagerRegistry(): void
     {
-        $aggregationBuilder = $this->createMock(Builder::class);
+        $aggregationBuilder = $this->createStub(Builder::class);
 
         $filter = new class implements FilterInterface, LoggerAwareInterface, ManagerRegistryAwareInterface {
             use BackwardCompatibleFilterDescriptionTrait;
@@ -114,8 +114,8 @@ class ParameterExtensionTest extends TestCase
 
         $extension = new ParameterExtension(
             $this->createNonCalledFilterLocator(),
-            $this->createMock(ManagerRegistry::class),
-            $this->createMock(LoggerInterface::class),
+            $this->createStub(ManagerRegistry::class),
+            $this->createStub(LoggerInterface::class),
         );
         $context = [];
         $extension->applyToCollection($aggregationBuilder, 'SomeClass', $operation, $context);
@@ -127,7 +127,7 @@ class ParameterExtensionTest extends TestCase
 
     public function testApplyToCollectionWithNameConverter(): void
     {
-        $aggregationBuilder = $this->createMock(Builder::class);
+        $aggregationBuilder = $this->createStub(Builder::class);
         $nameConverter = $this->createMock(NameConverterInterface::class);
 
         $filter = new class($nameConverter) implements FilterInterface, NameConverterAwareInterface {
@@ -183,7 +183,7 @@ class ParameterExtensionTest extends TestCase
 
     public function testApplyToCollectionPassesContext(): void
     {
-        $aggregationBuilder = $this->createMock(Builder::class);
+        $aggregationBuilder = $this->createStub(Builder::class);
 
         $filter = new class implements FilterInterface {
             use BackwardCompatibleFilterDescriptionTrait;

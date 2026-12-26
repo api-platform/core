@@ -97,7 +97,7 @@ class EagerLoadingExtensionTest extends TestCase
 
         $queryBuilderMock = $this->createMock(QueryBuilder::class);
 
-        $classMetadataMock = $this->createMock(ClassMetadata::class);
+        $classMetadataMock = $this->createStub(ClassMetadata::class);
         $classMetadataMock->associationMappings = [
             'relatedDummy' => ['fetch' => ClassMetadata::FETCH_EAGER, 'joinColumns' => [new JoinColumn(nullable: true)], 'targetEntity' => RelatedDummy::class],
             'relatedDummy2' => ['fetch' => ClassMetadata::FETCH_EAGER, 'joinColumns' => [new JoinColumn(nullable: false)], 'targetEntity' => RelatedDummy::class],
@@ -162,11 +162,11 @@ class EagerLoadingExtensionTest extends TestCase
 
         $relationPropertyMetadata = (new ApiProperty())->withReadableLink(true)->withNativeType(Type::object(RelatedDummy::class));
 
-        $classMetadataMock = $this->createMock(ClassMetadata::class);
+        $classMetadataMock = $this->createStub(ClassMetadata::class);
         $classMetadataMock->associationMappings = [
             'relatedDummy' => ['fetch' => ClassMetadata::FETCH_EAGER, 'joinColumns' => [new JoinColumn(nullable: true)], 'targetEntity' => RelatedDummy::class],
         ];
-        $relatedClassMetadataMock = $this->createMock(ClassMetadata::class);
+        $relatedClassMetadataMock = $this->createStub(ClassMetadata::class);
         $relatedClassMetadataMock->associationMappings = [];
 
         $emMock = $this->createMock(EntityManagerInterface::class);
@@ -261,7 +261,7 @@ class EagerLoadingExtensionTest extends TestCase
 
         $queryBuilderMock = $this->createMock(QueryBuilder::class);
 
-        $classMetadataMock = $this->createMock(ClassMetadata::class);
+        $classMetadataMock = $this->createStub(ClassMetadata::class);
         $classMetadataMock->associationMappings = [
             'relatedDummy' => ['fetch' => ClassMetadata::FETCH_EAGER, 'joinColumns' => [new JoinColumn(nullable: true)], 'targetEntity' => RelatedDummy::class],
             'relatedDummy2' => ['fetch' => ClassMetadata::FETCH_EAGER, 'joinColumns' => [new JoinColumn(nullable: false)], 'targetEntity' => UnknownDummy::class],
@@ -290,13 +290,13 @@ class EagerLoadingExtensionTest extends TestCase
 
         $relatedClassMetadataMock->embeddedClasses = ['embeddedDummy' => ['class' => EmbeddableDummy::class]];
 
-        $singleInheritanceClassMetadataMock = $this->createMock(ClassMetadata::class);
+        $singleInheritanceClassMetadataMock = $this->createStub(ClassMetadata::class);
         $singleInheritanceClassMetadataMock->subClasses = [ConcreteDummy::class];
 
-        $unknownClassMetadataMock = $this->createMock(ClassMetadata::class);
+        $unknownClassMetadataMock = $this->createStub(ClassMetadata::class);
         $unknownClassMetadataMock->associationMappings = [];
 
-        $thirdLevelMetadataMock = $this->createMock(ClassMetadata::class);
+        $thirdLevelMetadataMock = $this->createStub(ClassMetadata::class);
         $thirdLevelMetadataMock->associationMappings = [];
 
         $emMock = $this->createMock(EntityManagerInterface::class);
@@ -360,7 +360,7 @@ class EagerLoadingExtensionTest extends TestCase
     public function testCreateItemWithOperation(): void
     {
         $queryBuilderStub = $this->createStub(QueryBuilder::class);
-        $propertyNameCollectionFactoryMock = $this->createMock(PropertyNameCollectionFactoryInterface::class);
+        $propertyNameCollectionFactoryMock = $this->createStub(PropertyNameCollectionFactoryInterface::class);
         $propertyMetadataFactoryMock = $this->createMock(PropertyMetadataFactoryInterface::class);
         $propertyMetadataFactoryMock->expects($this->atLeastOnce())->method('create')->with(Dummy::class, 'foo', ['serializer_groups' => ['foo']])->willReturn(new ApiProperty());
 
@@ -382,7 +382,7 @@ class EagerLoadingExtensionTest extends TestCase
     public function testCreateCollectionWithOperation(): void
     {
         $queryBuilderStub = $this->createStub(QueryBuilder::class);
-        $propertyNameCollectionFactoryMock = $this->createMock(PropertyNameCollectionFactoryInterface::class);
+        $propertyNameCollectionFactoryMock = $this->createStub(PropertyNameCollectionFactoryInterface::class);
         $propertyMetadataFactoryMock = $this->createMock(PropertyMetadataFactoryInterface::class);
         $propertyMetadataFactoryMock->expects($this->atLeastOnce())->method('create')->with(Dummy::class, 'foo', ['serializer_groups' => ['foo']])->willReturn(new ApiProperty());
 
@@ -403,8 +403,8 @@ class EagerLoadingExtensionTest extends TestCase
 
     public function testDenormalizeItemWithCorrectResourceClass(): void
     {
-        $propertyNameCollectionFactoryMock = $this->createMock(PropertyNameCollectionFactoryInterface::class);
-        $propertyMetadataFactoryMock = $this->createMock(PropertyMetadataFactoryInterface::class);
+        $propertyNameCollectionFactoryMock = $this->createStub(PropertyNameCollectionFactoryInterface::class);
+        $propertyMetadataFactoryMock = $this->createStub(PropertyMetadataFactoryInterface::class);
 
         $classMetadataMock = $this->createMock(ClassMetadata::class);
         $classMetadataMock->associationMappings = [];
@@ -423,8 +423,8 @@ class EagerLoadingExtensionTest extends TestCase
 
     public function testDenormalizeItemWithExistingGroups(): void
     {
-        $propertyNameCollectionFactoryMock = $this->createMock(PropertyNameCollectionFactoryInterface::class);
-        $propertyMetadataFactoryMock = $this->createMock(PropertyMetadataFactoryInterface::class);
+        $propertyNameCollectionFactoryMock = $this->createStub(PropertyNameCollectionFactoryInterface::class);
+        $propertyMetadataFactoryMock = $this->createStub(PropertyMetadataFactoryInterface::class);
 
         $classMetadataMock = $this->createMock(ClassMetadata::class);
         $classMetadataMock->associationMappings = [];
@@ -471,7 +471,7 @@ class EagerLoadingExtensionTest extends TestCase
 
         $queryBuilderMock = $this->createMock(QueryBuilder::class);
 
-        $classMetadataMock = $this->createMock(ClassMetadata::class);
+        $classMetadataMock = $this->createStub(ClassMetadata::class);
         $classMetadataMock->associationMappings = [
             'relatedDummies' => ['fetch' => ClassMetadata::FETCH_EAGER, 'joinColumns' => [['nullable' => true]], 'targetEntity' => RelatedDummy::class],
             'relatedDummy' => ['fetch' => ClassMetadata::FETCH_EAGER, 'joinColumns' => [['nullable' => true]], 'targetEntity' => RelatedDummy::class],
@@ -569,7 +569,7 @@ class EagerLoadingExtensionTest extends TestCase
 
         $queryBuilderMock = $this->createMock(QueryBuilder::class);
 
-        $classMetadataMock = $this->createMock(ClassMetadata::class);
+        $classMetadataMock = $this->createStub(ClassMetadata::class);
         $classMetadataMock->associationMappings = [
             'relatedDummy1' => ['fetch' => ClassMetadata::FETCH_EAGER, 'joinColumns' => [['nullable' => true]], 'targetEntity' => RelatedDummy::class],
             'relatedDummy2' => ['fetch' => ClassMetadata::FETCH_EAGER, 'joinColumns' => [['nullable' => true]], 'targetEntity' => RelatedDummy::class],
@@ -795,12 +795,12 @@ class EagerLoadingExtensionTest extends TestCase
 
         $queryBuilderMock = $this->createMock(QueryBuilder::class);
 
-        $classMetadataMock = $this->createMock(ClassMetadata::class);
+        $classMetadataMock = $this->createStub(ClassMetadata::class);
         $classMetadataMock->associationMappings = [
             'relation' => ['fetch' => ClassMetadata::FETCH_LAZY, 'targetEntity' => UnknownDummy::class, 'joinColumns' => [new JoinColumn(nullable: false)]],
         ];
 
-        $unknownClassMetadataMock = $this->createMock(ClassMetadata::class);
+        $unknownClassMetadataMock = $this->createStub(ClassMetadata::class);
         $unknownClassMetadataMock->associationMappings = [];
 
         $emMock = $this->createMock(EntityManagerInterface::class);
@@ -893,7 +893,7 @@ class EagerLoadingExtensionTest extends TestCase
 
     public function testExtraLazy(): void
     {
-        $propertyNameCollectionFactoryMock = $this->createMock(PropertyNameCollectionFactoryInterface::class);
+        $propertyNameCollectionFactoryMock = $this->createStub(PropertyNameCollectionFactoryInterface::class);
 
         $propertyMetadataFactoryMock = $this->createMock(PropertyMetadataFactoryInterface::class);
         $relationPropertyMetadata = new ApiProperty();
@@ -908,7 +908,7 @@ class EagerLoadingExtensionTest extends TestCase
             'relation' => ['fetch' => ClassMetadata::FETCH_EXTRA_LAZY, 'targetEntity' => UnknownDummy::class, 'joinColumns' => [['nullable' => false]]],
         ];
 
-        $unknownClassMetadataMock = $this->createMock(ClassMetadata::class);
+        $unknownClassMetadataMock = $this->createStub(ClassMetadata::class);
         $unknownClassMetadataMock->associationMappings = [];
 
         $emMock = $this->createMock(EntityManagerInterface::class);
@@ -924,7 +924,7 @@ class EagerLoadingExtensionTest extends TestCase
 
     public function testResourceClassNotFoundException(): void
     {
-        $propertyNameCollectionFactoryMock = $this->createMock(PropertyNameCollectionFactoryInterface::class);
+        $propertyNameCollectionFactoryMock = $this->createStub(PropertyNameCollectionFactoryInterface::class);
 
         $propertyMetadataFactoryMock = $this->createMock(PropertyMetadataFactoryInterface::class);
         $propertyMetadataFactoryMock->expects($this->once())->method('create')->with(Dummy::class, 'relation', ['serializer_groups' => ['foo'], 'normalization_groups' => 'foo'])->willThrowException(new ResourceClassNotFoundException());
@@ -946,7 +946,7 @@ class EagerLoadingExtensionTest extends TestCase
 
     public function testPropertyNotFoundException(): void
     {
-        $propertyNameCollectionFactoryMock = $this->createMock(PropertyNameCollectionFactoryInterface::class);
+        $propertyNameCollectionFactoryMock = $this->createStub(PropertyNameCollectionFactoryInterface::class);
 
         $propertyMetadataFactoryMock = $this->createMock(PropertyMetadataFactoryInterface::class);
         $propertyMetadataFactoryMock->expects($this->once())->method('create')->with(Dummy::class, 'relation', ['serializer_groups' => ['foo'], 'normalization_groups' => 'foo'])->willThrowException(new PropertyNotFoundException());
@@ -976,7 +976,7 @@ class EagerLoadingExtensionTest extends TestCase
         $propertyMetadataFactoryMock = $this->createMock(PropertyMetadataFactoryInterface::class);
         $propertyMetadataFactoryMock->expects($this->once())->method('create')->with(Dummy::class, 'relation', ['serializer_groups' => ['foo'], 'normalization_groups' => 'foo'])->willReturn($relationPropertyMetadata);
 
-        $classMetadataMock = $this->createMock(ClassMetadata::class);
+        $classMetadataMock = $this->createStub(ClassMetadata::class);
         $classMetadataMock->associationMappings = [
             'relation' => ['fetch' => ClassMetadata::FETCH_LAZY, 'targetEntity' => UnknownDummy::class, 'joinColumns' => [new JoinColumn(nullable: false)]],
         ];
@@ -1023,7 +1023,7 @@ class EagerLoadingExtensionTest extends TestCase
 
         $queryBuilderMock = $this->createMock(QueryBuilder::class);
 
-        $classMetadataMock = $this->createMock(ClassMetadata::class);
+        $classMetadataMock = $this->createStub(ClassMetadata::class);
         $classMetadataMock->associationMappings = [
             'relatedDummies' => ['fetch' => ClassMetadata::FETCH_EAGER, 'joinColumns' => [['nullable' => true]], 'targetEntity' => RelatedDummy::class],
             'relatedDummy' => ['fetch' => ClassMetadata::FETCH_EAGER, 'joinColumns' => [['nullable' => true]], 'targetEntity' => RelatedDummy::class],
@@ -1078,7 +1078,7 @@ class EagerLoadingExtensionTest extends TestCase
 
     public function testNotInAttributes(): void
     {
-        $propertyNameCollectionFactoryMock = $this->createMock(PropertyNameCollectionFactoryInterface::class);
+        $propertyNameCollectionFactoryMock = $this->createStub(PropertyNameCollectionFactoryInterface::class);
         $propertyMetadataFactoryMock = $this->createMock(PropertyMetadataFactoryInterface::class);
         $relationPropertyMetadata = new ApiProperty();
         $relationPropertyMetadata = $relationPropertyMetadata->withReadableLink(true);
@@ -1092,7 +1092,7 @@ class EagerLoadingExtensionTest extends TestCase
             'relatedDummy' => ['fetch' => 3, 'joinColumns' => [['nullable' => true]], 'targetEntity' => RelatedDummy::class],
         ];
 
-        $relatedClassMetadataMock = $this->createMock(ClassMetadata::class);
+        $relatedClassMetadataMock = $this->createStub(ClassMetadata::class);
         $relatedClassMetadataMock->associationMappings = [];
 
         $emMock = $this->createMock(EntityManagerInterface::class);
@@ -1132,7 +1132,7 @@ class EagerLoadingExtensionTest extends TestCase
 
         $queryBuilderMock = $this->createMock(QueryBuilder::class);
 
-        $classMetadataMock = $this->createMock(ClassMetadata::class);
+        $classMetadataMock = $this->createStub(ClassMetadata::class);
         $classMetadataMock->associationMappings = [
             'relatedDummies' => ['fetch' => ClassMetadata::FETCH_EAGER, 'joinColumns' => [['nullable' => true]], 'targetEntity' => RelatedDummy::class],
             'relatedDummy' => ['fetch' => ClassMetadata::FETCH_EAGER, 'joinColumns' => [['nullable' => true]], 'targetEntity' => RelatedDummy::class],
@@ -1173,7 +1173,7 @@ class EagerLoadingExtensionTest extends TestCase
 
     public function testApplyToCollectionNoPartial(): void
     {
-        $propertyNameCollectionFactoryMock = $this->createMock(PropertyNameCollectionFactoryInterface::class);
+        $propertyNameCollectionFactoryMock = $this->createStub(PropertyNameCollectionFactoryInterface::class);
 
         $propertyMetadataFactoryMock = $this->createMock(PropertyMetadataFactoryInterface::class);
         $relationPropertyMetadata = new ApiProperty();
@@ -1186,14 +1186,14 @@ class EagerLoadingExtensionTest extends TestCase
 
         $queryBuilderMock = $this->createMock(QueryBuilder::class);
 
-        $classMetadataMock = $this->createMock(ClassMetadata::class);
+        $classMetadataMock = $this->createStub(ClassMetadata::class);
         $classMetadataMock->associationMappings = [
             'relatedDummy' => ['fetch' => ClassMetadata::FETCH_EAGER, 'joinColumns' => [new JoinColumn(nullable: true)], 'targetEntity' => RelatedDummy::class],
             'relatedDummy2' => ['fetch' => ClassMetadata::FETCH_EAGER, 'joinColumns' => [new JoinColumn(nullable: false)], 'targetEntity' => RelatedDummy::class],
         ];
 
         $emMock = $this->createMock(EntityManagerInterface::class);
-        $relatedClassMetadataMock = $this->createMock(ClassMetadata::class);
+        $relatedClassMetadataMock = $this->createStub(ClassMetadata::class);
         $relatedClassMetadataMock->associationMappings = [];
         $emMock->expects($this->atLeastOnce())->method('getClassMetadata')->willReturnMap([
             [Dummy::class, $classMetadataMock],
@@ -1227,7 +1227,7 @@ class EagerLoadingExtensionTest extends TestCase
 
     public function testApplyToCollectionWithANonReadableButFetchEagerProperty(): void
     {
-        $propertyNameCollectionFactoryMock = $this->createMock(PropertyNameCollectionFactoryInterface::class);
+        $propertyNameCollectionFactoryMock = $this->createStub(PropertyNameCollectionFactoryInterface::class);
 
         $propertyMetadataFactoryMock = $this->createMock(PropertyMetadataFactoryInterface::class);
         $relationPropertyMetadata = new ApiProperty();
@@ -1245,14 +1245,14 @@ class EagerLoadingExtensionTest extends TestCase
 
         $queryBuilderMock = $this->createMock(QueryBuilder::class);
 
-        $classMetadataMock = $this->createMock(ClassMetadata::class);
+        $classMetadataMock = $this->createStub(ClassMetadata::class);
         $classMetadataMock->associationMappings = [
             'relatedDummy' => ['fetch' => ClassMetadata::FETCH_EAGER, 'joinColumns' => [new JoinColumn(nullable: true)], 'targetEntity' => RelatedDummy::class],
             'relatedDummy2' => ['fetch' => ClassMetadata::FETCH_EAGER, 'joinColumns' => [new JoinColumn(nullable: false)], 'targetEntity' => RelatedDummy::class],
         ];
 
         $emMock = $this->createMock(EntityManagerInterface::class);
-        $relatedClassMetadataMock = $this->createMock(ClassMetadata::class);
+        $relatedClassMetadataMock = $this->createStub(ClassMetadata::class);
         $relatedClassMetadataMock->associationMappings = [];
         $emMock->expects($this->atLeastOnce())->method('getClassMetadata')->willReturnMap([
             [Dummy::class, $classMetadataMock],
@@ -1290,7 +1290,7 @@ class EagerLoadingExtensionTest extends TestCase
         $context = ['groups' => ['foo']];
         $callContext = ['serializer_groups' => ['foo'], 'normalization_groups' => 'foo'];
 
-        $propertyNameCollectionFactoryMock = $this->createMock(PropertyNameCollectionFactoryInterface::class);
+        $propertyNameCollectionFactoryMock = $this->createStub(PropertyNameCollectionFactoryInterface::class);
 
         $propertyMetadataFactoryMock = $this->createMock(PropertyMetadataFactoryInterface::class);
         $relationPropertyMetadata = new ApiProperty();
@@ -1300,12 +1300,12 @@ class EagerLoadingExtensionTest extends TestCase
 
         $queryBuilderMock = $this->createMock(QueryBuilder::class);
 
-        $classMetadataMock = $this->createMock(ClassMetadata::class);
+        $classMetadataMock = $this->createStub(ClassMetadata::class);
         $classMetadataMock->associationMappings = [
             'relatedDummy' => ['fetch' => ClassMetadata::FETCH_EAGER, 'joinColumns' => [['nullable' => true]], 'targetEntity' => RelatedDummy::class],
         ];
 
-        $relatedClassMetadataMock = $this->createMock(ClassMetadata::class);
+        $relatedClassMetadataMock = $this->createStub(ClassMetadata::class);
 
         $emMock = $this->createMock(EntityManagerInterface::class);
         $emMock->expects($this->exactly(2))->method('getClassMetadata')->willReturnMap([
@@ -1335,7 +1335,7 @@ class EagerLoadingExtensionTest extends TestCase
 
     public function testApplyToCollectionWithAReadableButNotFetchEagerProperty(): void
     {
-        $propertyNameCollectionFactoryMock = $this->createMock(PropertyNameCollectionFactoryInterface::class);
+        $propertyNameCollectionFactoryMock = $this->createStub(PropertyNameCollectionFactoryInterface::class);
 
         $propertyMetadataFactoryMock = $this->createMock(PropertyMetadataFactoryInterface::class);
         $relationPropertyMetadata = new ApiProperty();
@@ -1374,7 +1374,7 @@ class EagerLoadingExtensionTest extends TestCase
 
     public function testAvoidFetchCollectionOnIriOnlyProperty(): void
     {
-        $propertyNameCollectionFactoryMock = $this->createMock(PropertyNameCollectionFactoryInterface::class);
+        $propertyNameCollectionFactoryMock = $this->createStub(PropertyNameCollectionFactoryInterface::class);
 
         $propertyMetadataFactoryMock = $this->createMock(PropertyMetadataFactoryInterface::class);
         $relationPropertyMetadata = new ApiProperty();

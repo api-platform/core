@@ -30,7 +30,7 @@ class ResolverProviderTest extends TestCase
         $res = new \stdClass();
         $operation = new QueryCollection(class: \stdClass::class, resolver: 'foo');
         $context = [];
-        $decorated = $this->createMock(ProviderInterface::class);
+        $decorated = $this->createStub(ProviderInterface::class);
         $resolverMock = $this->createMock(QueryItemResolverInterface::class);
         $resolverMock->expects($this->once())->method('__invoke')->willReturn($res);
         $resolverLocator = $this->createMock(ContainerInterface::class);
@@ -44,7 +44,7 @@ class ResolverProviderTest extends TestCase
         $res = new ChildFoo();
         $operation = new Query(class: ParentFoo::class, resolver: 'foo');
         $context = [];
-        $decorated = $this->createMock(ProviderInterface::class);
+        $decorated = $this->createStub(ProviderInterface::class);
         $resolverMock = $this->createMock(QueryItemResolverInterface::class);
         $resolverMock->expects($this->once())->method('__invoke')->willReturn($res);
         $resolverLocator = $this->createMock(ContainerInterface::class);

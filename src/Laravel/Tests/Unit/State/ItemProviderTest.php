@@ -25,8 +25,8 @@ class ItemProviderTest extends TestCase
 {
     public function testItemProviderWithQueryExtension(): void
     {
-        $linksHandler = $this->createMock(LinksHandlerInterface::class);
-        $handleLinksLocator = $this->createMock(ContainerInterface::class);
+        $linksHandler = $this->createStub(LinksHandlerInterface::class);
+        $handleLinksLocator = $this->createStub(ContainerInterface::class);
         $queryExtension = $this->createMock(QueryExtensionInterface::class);
         $queryExtension->expects($this->once())->method('apply')->willReturnArgument(0);
 

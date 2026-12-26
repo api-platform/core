@@ -77,8 +77,8 @@ class EntrypointActionTest extends TestCase
      */
     public function testInstancesAreIsolated(): void
     {
-        $processor = $this->createMock(ProcessorInterface::class);
-        $provider = $this->createMock(ProviderInterface::class);
+        $processor = $this->createStub(ProcessorInterface::class);
+        $provider = $this->createStub(ProviderInterface::class);
 
         // Instance 1: configured with ResourceA
         $factory1 = $this->createMock(ResourceNameCollectionFactoryInterface::class);

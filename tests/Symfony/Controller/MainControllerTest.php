@@ -32,16 +32,16 @@ class MainControllerTest extends TestCase
     public function testControllerNotSupported(): void
     {
         $this->expectException(RuntimeException::class);
-        $resourceMetadataFactory = $this->createMock(ResourceMetadataCollectionFactoryInterface::class);
-        $provider = $this->createMock(ProviderInterface::class);
-        $processor = $this->createMock(ProcessorInterface::class);
+        $resourceMetadataFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
+        $provider = $this->createStub(ProviderInterface::class);
+        $processor = $this->createStub(ProcessorInterface::class);
         $controller = new MainController($resourceMetadataFactory, $provider, $processor);
         $controller->__invoke(new Request());
     }
 
     public function testController(): void
     {
-        $resourceMetadataFactory = $this->createMock(ResourceMetadataCollectionFactoryInterface::class);
+        $resourceMetadataFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
         $provider = $this->createMock(ProviderInterface::class);
         $processor = $this->createMock(ProcessorInterface::class);
         $controller = new MainController($resourceMetadataFactory, $provider, $processor);
@@ -65,9 +65,9 @@ class MainControllerTest extends TestCase
     public function testControllerWithNonExistentUriVariables(): void
     {
         $this->expectException(NotFoundHttpException::class);
-        $resourceMetadataFactory = $this->createMock(ResourceMetadataCollectionFactoryInterface::class);
-        $provider = $this->createMock(ProviderInterface::class);
-        $processor = $this->createMock(ProcessorInterface::class);
+        $resourceMetadataFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
+        $provider = $this->createStub(ProviderInterface::class);
+        $processor = $this->createStub(ProcessorInterface::class);
         $controller = new MainController($resourceMetadataFactory, $provider, $processor);
 
         $body = new \stdClass();
@@ -80,7 +80,7 @@ class MainControllerTest extends TestCase
 
     public function testControllerWithUriVariables(): void
     {
-        $resourceMetadataFactory = $this->createMock(ResourceMetadataCollectionFactoryInterface::class);
+        $resourceMetadataFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
         $provider = $this->createMock(ProviderInterface::class);
         $processor = $this->createMock(ProcessorInterface::class);
         $controller = new MainController($resourceMetadataFactory, $provider, $processor);
@@ -104,7 +104,7 @@ class MainControllerTest extends TestCase
 
     public function testControllerErrorWithUriVariables(): void
     {
-        $resourceMetadataFactory = $this->createMock(ResourceMetadataCollectionFactoryInterface::class);
+        $resourceMetadataFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
         $provider = $this->createMock(ProviderInterface::class);
         $processor = $this->createMock(ProcessorInterface::class);
         $controller = new MainController($resourceMetadataFactory, $provider, $processor);
@@ -128,7 +128,7 @@ class MainControllerTest extends TestCase
 
     public function testControllerErrorWithUriVariablesDuringProvider(): void
     {
-        $resourceMetadataFactory = $this->createMock(ResourceMetadataCollectionFactoryInterface::class);
+        $resourceMetadataFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
         $provider = $this->createMock(ProviderInterface::class);
         $logger = $this->createMock(LoggerInterface::class);
         $processor = $this->createMock(ProcessorInterface::class);
