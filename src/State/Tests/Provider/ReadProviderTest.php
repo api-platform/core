@@ -59,7 +59,7 @@ class ReadProviderTest extends TestCase
         $operation = new GetCollection(read: true);
         $provider = $this->createMock(ProviderInterface::class);
         $provider->method('provide')->willReturn(['ok']);
-        $serializerContextBuilder = $this->createMock(SerializerContextBuilderInterface::class);
+        $serializerContextBuilder = $this->createStub(SerializerContextBuilderInterface::class);
 
         $readProvider = new ReadProvider($provider, $serializerContextBuilder);
         $this->assertEquals($readProvider->provide($operation), ['ok']);

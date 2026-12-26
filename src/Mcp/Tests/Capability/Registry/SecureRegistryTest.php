@@ -98,7 +98,7 @@ class SecureRegistryTest extends TestCase
         $inner = new Registry();
         $inner->registerTool(new Tool(name: 'runtime_tool', title: null, inputSchema: ['type' => 'object', 'properties' => [], 'required' => null], description: null, annotations: null), 'runtime_handler');
 
-        $registry = new SecureRegistry($inner, $this->createMock(LoaderInterface::class));
+        $registry = new SecureRegistry($inner, $this->createStub(LoaderInterface::class));
 
         $page = $registry->getTools();
 

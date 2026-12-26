@@ -45,8 +45,8 @@ class DocumentationActionTest extends TestCase
         $request = new Request();
         $request->attributes->set('_format', 'html');
 
-        $openApiFactory = $this->createMock(OpenApiFactoryInterface::class);
-        $resourceNameCollectionFactory = $this->createMock(ResourceNameCollectionFactoryInterface::class);
+        $openApiFactory = $this->createStub(OpenApiFactoryInterface::class);
+        $resourceNameCollectionFactory = $this->createStub(ResourceNameCollectionFactoryInterface::class);
 
         $documentation = new DocumentationAction(
             $resourceNameCollectionFactory,
@@ -68,8 +68,8 @@ class DocumentationActionTest extends TestCase
         $request = new Request();
         $request->attributes->set('_format', 'html');
 
-        $openApiFactory = $this->createMock(OpenApiFactoryInterface::class);
-        $resourceNameCollectionFactory = $this->createMock(ResourceNameCollectionFactoryInterface::class);
+        $openApiFactory = $this->createStub(OpenApiFactoryInterface::class);
+        $resourceNameCollectionFactory = $this->createStub(ResourceNameCollectionFactoryInterface::class);
         $provider = $this->createMock(ProviderInterface::class);
         $provider->expects($this->once())->method('provide')->willReturn(new OpenApi(new Info('title', '1.0.0'), [], new Paths()));
         $processor = $this->createMock(ProcessorInterface::class);
@@ -97,8 +97,8 @@ class DocumentationActionTest extends TestCase
         $request = new Request();
         $request->attributes->set('_format', 'html');
 
-        $openApiFactory = $this->createMock(OpenApiFactoryInterface::class);
-        $resourceNameCollectionFactory = $this->createMock(ResourceNameCollectionFactoryInterface::class);
+        $openApiFactory = $this->createStub(OpenApiFactoryInterface::class);
+        $resourceNameCollectionFactory = $this->createStub(ResourceNameCollectionFactoryInterface::class);
         $provider = $this->createMock(ProviderInterface::class);
         $provider->expects($this->once())->method('provide')->willReturn(new OpenApi(new Info('title', '1.0.0'), [], new Paths()));
         $processor = $this->createMock(ProcessorInterface::class);
@@ -129,7 +129,7 @@ class DocumentationActionTest extends TestCase
         $openApiFactory = $this->createMock(OpenApiFactoryInterface::class);
         $openApiFactory->expects($this->once())->method('__invoke')->willReturn(new OpenApi(new Info('title', '1.0.0'), [], new Paths()));
 
-        $resourceNameCollectionFactory = $this->createMock(ResourceNameCollectionFactoryInterface::class);
+        $resourceNameCollectionFactory = $this->createStub(ResourceNameCollectionFactoryInterface::class);
 
         $documentation = new DocumentationAction(
             $resourceNameCollectionFactory,
@@ -172,8 +172,8 @@ class DocumentationActionTest extends TestCase
     public function testGetOpenApi($contentType): void
     {
         $request = new Request(server: ['CONTENT_TYPE' => $contentType]);
-        $openApiFactory = $this->createMock(OpenApiFactoryInterface::class);
-        $resourceNameCollectionFactory = $this->createMock(ResourceNameCollectionFactoryInterface::class);
+        $openApiFactory = $this->createStub(OpenApiFactoryInterface::class);
+        $resourceNameCollectionFactory = $this->createStub(ResourceNameCollectionFactoryInterface::class);
         $provider = $this->createMock(ProviderInterface::class);
         $provider->expects($this->once())->method('provide')->willReturnCallback(static fn ($operation, $uriVariables, $context) => new OpenApi(new Info('title', '1.0.0'), [], new Paths()));
         $processor = $this->createMock(ProcessorInterface::class);
@@ -203,8 +203,8 @@ class DocumentationActionTest extends TestCase
         $request = new Request();
         $request->attributes->set('_format', 'html');
 
-        $openApiFactory = $this->createMock(OpenApiFactoryInterface::class);
-        $resourceNameCollectionFactory = $this->createMock(ResourceNameCollectionFactoryInterface::class);
+        $openApiFactory = $this->createStub(OpenApiFactoryInterface::class);
+        $resourceNameCollectionFactory = $this->createStub(ResourceNameCollectionFactoryInterface::class);
 
         $documentation = new DocumentationAction(
             $resourceNameCollectionFactory,
@@ -223,8 +223,8 @@ class DocumentationActionTest extends TestCase
         $request = new Request();
         $request->attributes->set('_format', 'html');
 
-        $openApiFactory = $this->createMock(OpenApiFactoryInterface::class);
-        $resourceNameCollectionFactory = $this->createMock(ResourceNameCollectionFactoryInterface::class);
+        $openApiFactory = $this->createStub(OpenApiFactoryInterface::class);
+        $resourceNameCollectionFactory = $this->createStub(ResourceNameCollectionFactoryInterface::class);
 
         $documentation = new DocumentationAction(
             $resourceNameCollectionFactory,

@@ -29,10 +29,10 @@ class ReadProviderTest extends TestCase
     {
         $context = ['args' => ['id' => '/dummy/1']];
         $operation = new Query(class: \stdClass::class);
-        $decorated = $this->createMock(ProviderInterface::class);
+        $decorated = $this->createStub(ProviderInterface::class);
         $iriConverter = $this->createMock(IriConverterInterface::class);
         $iriConverter->expects($this->once())->method('getResourceFromIri')->with('/dummy/1');
-        $serializerContextBuilder = $this->createMock(SerializerContextBuilderInterface::class);
+        $serializerContextBuilder = $this->createStub(SerializerContextBuilderInterface::class);
         $provider = new ReadProvider($decorated, $iriConverter, $serializerContextBuilder, '.');
         $provider->provide($operation, [], $context);
     }
@@ -46,11 +46,11 @@ class ReadProviderTest extends TestCase
     {
         $context = ['args' => ['id' => '/dummy/1']];
         $operation = new Query(class: \stdClass::class);
-        $decorated = $this->createMock(ProviderInterface::class);
+        $decorated = $this->createStub(ProviderInterface::class);
         $iriConverter = $this->createMock(IriConverterInterface::class);
         $iriConverter->expects($this->once())->method('getResourceFromIri')->with('/dummy/1');
         $iriConverter->method('getResourceFromIri')->willThrowException(new ItemNotFoundException());
-        $serializerContextBuilder = $this->createMock(SerializerContextBuilderInterface::class);
+        $serializerContextBuilder = $this->createStub(SerializerContextBuilderInterface::class);
         $provider = new ReadProvider($decorated, $iriConverter, $serializerContextBuilder, '.');
         $result = $provider->provide($operation, [], $context);
 
@@ -65,7 +65,7 @@ class ReadProviderTest extends TestCase
         $operation = new QueryCollection(class: \stdClass::class);
         $decorated = $this->createMock(ProviderInterface::class);
         $decorated->expects($this->once())->method('provide')->with($operation, [], ['a'] + $context);
-        $iriConverter = $this->createMock(IriConverterInterface::class);
+        $iriConverter = $this->createStub(IriConverterInterface::class);
         $serializerContextBuilder = $this->createMock(SerializerContextBuilderInterface::class);
         $serializerContextBuilder->expects($this->once())->method('create')->willReturn(['a']);
         $provider = new ReadProvider($decorated, $iriConverter, $serializerContextBuilder, '.');

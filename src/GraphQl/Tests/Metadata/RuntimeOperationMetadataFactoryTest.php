@@ -63,7 +63,7 @@ class RuntimeOperationMetadataFactoryTest extends TestCase
             ->with('/unknown')
             ->willThrowException(new ResourceNotFoundException());
 
-        $resourceMetadataCollectionFactory = $this->createMock(ResourceMetadataCollectionFactoryInterface::class);
+        $resourceMetadataCollectionFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
 
         $factory = new RuntimeOperationMetadataFactory($resourceMetadataCollectionFactory, $router);
         $factory->create('/unknown');
@@ -80,7 +80,7 @@ class RuntimeOperationMetadataFactoryTest extends TestCase
             ->with('/dummies/1')
             ->willReturn([]);
 
-        $resourceMetadataCollectionFactory = $this->createMock(ResourceMetadataCollectionFactoryInterface::class);
+        $resourceMetadataCollectionFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
 
         $factory = new RuntimeOperationMetadataFactory($resourceMetadataCollectionFactory, $router);
         $factory->create('/dummies/1');

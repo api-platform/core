@@ -43,7 +43,7 @@ class ObjectMapperInputProcessorTest extends TestCase
     {
         $data = new \stdClass();
         $operation = new Get(class: \stdClass::class);
-        $objectMapper = $this->createMock(ObjectMapperInterface::class);
+        $objectMapper = $this->createStub(ObjectMapperInterface::class);
         $decorated = $this->createMock(ProcessorInterface::class);
         $decorated->expects($this->once())
             ->method('process')
@@ -57,7 +57,7 @@ class ObjectMapperInputProcessorTest extends TestCase
     public function testProcessBypassesWithNullData(): void
     {
         $operation = new Post(class: \stdClass::class);
-        $objectMapper = $this->createMock(ObjectMapperInterface::class);
+        $objectMapper = $this->createStub(ObjectMapperInterface::class);
         $decorated = $this->createMock(ProcessorInterface::class);
         $decorated->expects($this->once())
             ->method('process')
@@ -72,7 +72,7 @@ class ObjectMapperInputProcessorTest extends TestCase
     {
         $response = new Response();
         $operation = new Post(class: \stdClass::class);
-        $objectMapper = $this->createMock(ObjectMapperInterface::class);
+        $objectMapper = $this->createStub(ObjectMapperInterface::class);
         $decorated = $this->createMock(ProcessorInterface::class);
         $decorated->expects($this->once())
             ->method('process')
@@ -87,7 +87,7 @@ class ObjectMapperInputProcessorTest extends TestCase
     {
         $data = new \stdClass();
         $operation = new Post(class: ObjectMapperInputDummy::class);
-        $objectMapper = $this->createMock(ObjectMapperInterface::class);
+        $objectMapper = $this->createStub(ObjectMapperInterface::class);
         $decorated = $this->createMock(ProcessorInterface::class);
         $decorated->expects($this->once())
             ->method('process')

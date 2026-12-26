@@ -112,9 +112,9 @@ class ContextActionTest extends TestCase
     public function testWithProvider(): void
     {
         $c = ['@context' => []];
-        $contextBuilder = $this->createMock(ContextBuilderInterface::class);
-        $resourceNameCollectionFactory = $this->createMock(ResourceNameCollectionFactoryInterface::class);
-        $resourceMetadataCollectionFactory = $this->createMock(ResourceMetadataCollectionFactoryInterface::class);
+        $contextBuilder = $this->createStub(ContextBuilderInterface::class);
+        $resourceNameCollectionFactory = $this->createStub(ResourceNameCollectionFactoryInterface::class);
+        $resourceMetadataCollectionFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
         $serializer = $this->createMock(SerializerInterface::class);
         $serializer->expects($this->once())->method('serialize')->with($c, 'json')->willReturn('@');
         $provider = $this->createMock(ProviderInterface::class);
