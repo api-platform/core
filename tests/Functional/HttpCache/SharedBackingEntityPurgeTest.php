@@ -49,7 +49,7 @@ final class SharedBackingEntityPurgeTest extends ApiTestCase
         $entity->kind = 'thing';
         $entity->name = 'before';
         $manager = static::getContainer()->get('doctrine')->getManager();
-        \assert($manager instanceof EntityManagerInterface);
+        $this->assertInstanceOf(EntityManagerInterface::class, $manager);
         $manager->persist($entity);
         $manager->flush();
         $this->purger()->clear();
@@ -69,7 +69,7 @@ final class SharedBackingEntityPurgeTest extends ApiTestCase
         $entity->kind = 'gadget';
         $entity->name = 'before';
         $manager = static::getContainer()->get('doctrine')->getManager();
-        \assert($manager instanceof EntityManagerInterface);
+        $this->assertInstanceOf(EntityManagerInterface::class, $manager);
         $manager->persist($entity);
         $manager->flush();
         $this->purger()->clear();
@@ -94,7 +94,7 @@ final class SharedBackingEntityPurgeTest extends ApiTestCase
     private function purger(): NullPurger
     {
         $purger = static::getContainer()->get('test.api_platform.http_cache.purger');
-        \assert($purger instanceof NullPurger);
+        $this->assertInstanceOf(NullPurger::class, $purger);
 
         return $purger;
     }

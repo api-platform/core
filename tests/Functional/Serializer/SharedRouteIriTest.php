@@ -67,7 +67,7 @@ final class SharedRouteIriTest extends ApiTestCase
     public function testRouteSharedAcrossUriTemplatesIsNotBorrowedByTheExpectedClass(): void
     {
         $iriConverter = static::getContainer()->get('api_platform.iri_converter');
-        \assert($iriConverter instanceof IriConverterInterface);
+        $this->assertInstanceOf(IriConverterInterface::class, $iriConverter);
 
         $this->assertInstanceOf(VariableRouteAlpha::class, $iriConverter->getResourceFromIri('/shared_route_variable/alpha/1', ['resource_class' => VariableRouteBeta::class]));
     }

@@ -189,7 +189,7 @@ final class CacheTagsTest extends ApiTestCase
     private function purger(): NullPurger
     {
         $purger = static::getContainer()->get('test.api_platform.http_cache.purger');
-        \assert($purger instanceof NullPurger);
+        $this->assertInstanceOf(NullPurger::class, $purger);
 
         return $purger;
     }
