@@ -541,7 +541,11 @@ class IriConverterTest extends TestCase
 
         $uriVariablesConverter = $this->createMock(UriVariablesConverterInterface::class);
         $uriVariablesConverter->expects($this->once())->method('convert')
-            ->with(['id' => '1'], Dummy::class, $this->callback(static fn (array $context): bool => $operation === $context['operation']))
+            ->with(['id' => '1'], Dummy::class, $this->callback(static function (array $context) use ($operation): bool {
+                self::assertSame($operation, $context['operation']);
+
+                return true;
+            }))
             ->willReturn(['id' => 1]);
 
         $iriConverter = $this->getUriVariablesIriConverter($this->getMatchingRouter('/dummies/1', ['id' => '1']), $operation, $uriVariablesConverter);
