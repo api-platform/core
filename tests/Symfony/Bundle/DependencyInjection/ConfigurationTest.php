@@ -493,9 +493,6 @@ class ConfigurationTest extends TestCase
         $this->assertSame(['scheme' => 'bearer', 'bearerFormat' => 'JWT'], $config['swagger']['http_auth']['PAT']);
     }
 
-    /**
-     * Test openapi tags.
-     */
     public function testOpenApiTags(): void
     {
         $config = $this->processor->processConfiguration($this->configuration, [
