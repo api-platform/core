@@ -56,13 +56,13 @@ class JsonEncoderTest extends TestCase
     {
         $data = ['foo' => 'Über'];
 
-        $this->assertEquals('{"foo":"Über"}', $this->encoder->encode($data, 'json'));
+        $this->assertSame('{"foo":"Über"}', $this->encoder->encode($data, 'json'));
     }
 
     public function testUTF8MalformedHandlingEncoding(): void
     {
         $data = ['foo' => pack('H*', 'B11111')];
 
-        $this->assertEquals('{"foo":"\u0011\u0011"}', $this->encoder->encode($data, 'json'));
+        $this->assertSame('{"foo":"\u0011\u0011"}', $this->encoder->encode($data, 'json'));
     }
 }

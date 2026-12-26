@@ -115,7 +115,7 @@ class SchemaFactoryTest extends TestCase
         $definitions = $resultSchema->getDefinitions();
         $rootDefinitionKey = $resultSchema->getRootDefinitionKey();
 
-        $this->assertTrue(isset($definitions[$rootDefinitionKey]));
+        $this->assertArrayHasKey($rootDefinitionKey, $definitions);
         $this->assertSame('object', $definitions[$rootDefinitionKey]['type']);
         $this->assertTrue(isset($definitions[$rootDefinitionKey]['properties']));
         $properties = $resultSchema['definitions'][$rootDefinitionKey]['properties'];
@@ -152,7 +152,7 @@ class SchemaFactoryTest extends TestCase
         $this->assertEquals($resultSchema['allOf'][0]['$ref'], '#/definitions/JsonApiCollectionBaseSchema');
 
         $jsonApiCollectionBaseSchemaNoPagination = $resultSchema['definitions']['JsonApiCollectionBaseSchemaNoPagination'];
-        $this->assertTrue(isset($jsonApiCollectionBaseSchemaNoPagination['properties']));
+        $this->assertArrayHasKey('properties', $jsonApiCollectionBaseSchemaNoPagination);
         $this->assertArrayHasKey('links', $jsonApiCollectionBaseSchemaNoPagination['properties']);
         $this->assertArrayHasKey('self', $jsonApiCollectionBaseSchemaNoPagination['properties']['links']['properties']);
         $this->assertArrayHasKey('meta', $jsonApiCollectionBaseSchemaNoPagination['properties']);

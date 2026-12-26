@@ -92,13 +92,14 @@ class ElasticsearchClientPassTest extends TestCase
 
         $clientDefinition->expects($this->once())
             ->method('setArguments')
-            ->with($this->callback(static function ($arguments) {
+            ->with($this->callback(static function (array $arguments): bool {
                 $config = $arguments[0];
+                self::assertArrayHasKey('hosts', $config);
+                self::assertSame(['http://localhost:9200'], $config['hosts']);
+                self::assertArrayHasKey('logger', $config);
+                self::assertInstanceOf(Reference::class, $config['logger']);
 
-                return isset($config['hosts'])
-                    && $config['hosts'] === ['http://localhost:9200']
-                    && isset($config['logger'])
-                    && $config['logger'] instanceof Reference;
+                return true;
             }))
             ->willReturnSelf();
 
@@ -172,15 +173,16 @@ class ElasticsearchClientPassTest extends TestCase
 
         $clientDefinition->expects($this->once())
             ->method('setArguments')
-            ->with($this->callback(static function ($arguments) {
+            ->with($this->callback(static function (array $arguments): bool {
                 $config = $arguments[0];
+                self::assertArrayHasKey('hosts', $config);
+                self::assertSame(['https://localhost:9200'], $config['hosts']);
+                self::assertArrayHasKey('CABundle', $config);
+                self::assertSame('/path/to/ca-bundle.crt', $config['CABundle']);
+                self::assertArrayHasKey('logger', $config);
+                self::assertInstanceOf(Reference::class, $config['logger']);
 
-                return isset($config['hosts'])
-                    && $config['hosts'] === ['https://localhost:9200']
-                    && isset($config['CABundle'])
-                    && '/path/to/ca-bundle.crt' === $config['CABundle']
-                    && isset($config['logger'])
-                    && $config['logger'] instanceof Reference;
+                return true;
             }))
             ->willReturnSelf();
 
@@ -221,15 +223,16 @@ class ElasticsearchClientPassTest extends TestCase
 
         $clientDefinition->expects($this->once())
             ->method('setArguments')
-            ->with($this->callback(static function ($arguments) {
+            ->with($this->callback(static function (array $arguments): bool {
                 $config = $arguments[0];
+                self::assertArrayHasKey('hosts', $config);
+                self::assertSame(['https://localhost:9200'], $config['hosts']);
+                self::assertArrayHasKey('SSLVerification', $config);
+                self::assertFalse($config['SSLVerification']);
+                self::assertArrayHasKey('logger', $config);
+                self::assertInstanceOf(Reference::class, $config['logger']);
 
-                return isset($config['hosts'])
-                    && $config['hosts'] === ['https://localhost:9200']
-                    && isset($config['SSLVerification'])
-                    && false === $config['SSLVerification']
-                    && isset($config['logger'])
-                    && $config['logger'] instanceof Reference;
+                return true;
             }))
             ->willReturnSelf();
 
