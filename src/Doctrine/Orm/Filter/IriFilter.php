@@ -204,8 +204,7 @@ final class IriFilter implements FilterInterface, OpenApiParameterFilterInterfac
         $segments = explode('.', $originalProperty);
 
         for ($i = 0, $count = \count($segments) - 1; $i < $count; ++$i) {
-            $associationMapping = $metadata->getAssociationMapping($segments[$i]);
-            $metadata = $em->getClassMetadata($associationMapping['targetEntity']);
+            $metadata = $em->getClassMetadata($metadata->getAssociationTargetClass($segments[$i]));
         }
 
         if (!$metadata->hasAssociation($leafProperty) && $this->isEnumField($metadata, $leafProperty)) {
@@ -213,8 +212,7 @@ final class IriFilter implements FilterInterface, OpenApiParameterFilterInterfac
         }
 
         $isCollectionValued = $metadata->isCollectionValuedAssociation($leafProperty);
-        $associationMapping = $metadata->getAssociationMapping($leafProperty);
-        $targetClass = $associationMapping['targetEntity'];
+        $targetClass = $metadata->getAssociationTargetClass($leafProperty);
 
         $targetMetadata = $em->getClassMetadata($targetClass);
         $idFieldNames = $targetMetadata->getIdentifierFieldNames();
