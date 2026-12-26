@@ -337,7 +337,11 @@ class IriConverterTest extends TestCase
 
         $uriVariablesConverter = $this->createMock(UriVariablesConverterInterface::class);
         $uriVariablesConverter->expects($this->once())->method('convert')
-            ->with(['id' => '1'], Book::class, $this->callback(static fn (array $context): bool => $operation === $context['operation']))
+            ->with(['id' => '1'], Book::class, $this->callback(static function (array $context) use ($operation): bool {
+                self::assertSame($operation, $context['operation']);
+
+                return true;
+            }))
             ->willReturn(['id' => 1]);
 
         $iriConverter = $this->getUriVariablesIriConverter(['id' => '1'], $operation, $uriVariablesConverter);
@@ -374,7 +378,11 @@ class IriConverterTest extends TestCase
 
         $uriVariablesConverter = $this->createMock(UriVariablesConverterInterface::class);
         $uriVariablesConverter->expects($this->once())->method('convert')
-            ->with(['id' => '1'], BookVariant::class, $this->callback(static fn (array $context): bool => $variantOperation === $context['operation']))
+            ->with(['id' => '1'], BookVariant::class, $this->callback(static function (array $context) use ($variantOperation): bool {
+                self::assertSame($variantOperation, $context['operation']);
+
+                return true;
+            }))
             ->willReturn(['id' => 1]);
 
         $iriConverter = new IriConverter(

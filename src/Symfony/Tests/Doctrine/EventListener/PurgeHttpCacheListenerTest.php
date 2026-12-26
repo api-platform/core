@@ -388,8 +388,9 @@ class PurgeHttpCacheListenerTest extends TestCase
         $purger = $this->createMock(PurgerInterface::class);
         $purger->expects($this->once())->method('purge')->with($this->callback(static function (array $tags): bool {
             sort($tags);
+            self::assertSame(['/dummies', '/dummies/1', '/dummies/exports'], $tags);
 
-            return ['/dummies', '/dummies/1', '/dummies/exports'] === $tags;
+            return true;
         }));
 
         $iriConverter = $this->createMock(IriConverterInterface::class);
@@ -442,8 +443,9 @@ class PurgeHttpCacheListenerTest extends TestCase
         $purger = $this->createMock(PurgerInterface::class);
         $purger->expects($this->once())->method('purge')->with($this->callback(static function (array $tags): bool {
             sort($tags);
+            self::assertSame(['/dummies', '/dummies/1', '/related_dummies/1/dummies'], $tags);
 
-            return ['/dummies', '/dummies/1', '/related_dummies/1/dummies'] === $tags;
+            return true;
         }));
 
         $iriConverter = $this->createMock(IriConverterInterface::class);

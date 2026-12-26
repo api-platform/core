@@ -49,9 +49,13 @@ class NamedResourceDenormalizerTest extends TestCase
         $inner = $this->createMock(DenormalizerInterface::class);
         $inner->expects($this->once())
             ->method('denormalize')
-            ->with($data, DynamicResource::class, 'jsonld', $this->callback(static fn (array $context): bool => $context[AbstractNormalizer::OBJECT_TO_POPULATE] instanceof DynamicResource
-                && 'DynamicFaq' === $context[AbstractNormalizer::OBJECT_TO_POPULATE]->getResource()
-                && 'DynamicFaq' === $context['resource_class']))
+            ->with($data, DynamicResource::class, 'jsonld', $this->callback(static function (array $context): bool {
+                self::assertInstanceOf(DynamicResource::class, $context[AbstractNormalizer::OBJECT_TO_POPULATE]);
+                self::assertSame('DynamicFaq', $context[AbstractNormalizer::OBJECT_TO_POPULATE]->getResource());
+                self::assertSame('DynamicFaq', $context['resource_class']);
+
+                return true;
+            }))
             ->willReturn(new DynamicResource('DynamicFaq'));
 
         $denormalizer = new NamedResourceDenormalizer($this->createStub(ResourceClassResolverInterface::class), $instantiator);
@@ -71,8 +75,12 @@ class NamedResourceDenormalizerTest extends TestCase
         $inner = $this->createMock(DenormalizerInterface::class);
         $inner->expects($this->once())
             ->method('denormalize')
-            ->with($data, DynamicResource::class, 'jsonld', $this->callback(static fn (array $context): bool => $record === $context[AbstractNormalizer::OBJECT_TO_POPULATE]
-                && 'DynamicFaq' === $context['resource_class']))
+            ->with($data, DynamicResource::class, 'jsonld', $this->callback(static function (array $context) use ($record): bool {
+                self::assertSame($record, $context[AbstractNormalizer::OBJECT_TO_POPULATE]);
+                self::assertSame('DynamicFaq', $context['resource_class']);
+
+                return true;
+            }))
             ->willReturn($record);
 
         $denormalizer = new NamedResourceDenormalizer($this->createStub(ResourceClassResolverInterface::class), $instantiator);
