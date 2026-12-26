@@ -54,7 +54,7 @@ class PropertyFilterTest extends TestCase
         $propertyFilter = new PropertyFilter();
         $propertyFilter->apply(new Request(), false, [], $context);
 
-        $this->assertEquals(['attributes' => ['foo', 'bar']], $context);
+        $this->assertSame(['attributes' => ['foo', 'bar']], $context);
     }
 
     public function testApplyWithPropertiesWhitelist(): void
@@ -87,7 +87,7 @@ class PropertyFilterTest extends TestCase
         $propertyFilter = new PropertyFilter('properties', false, ['fuz', 'fiz']);
         $propertyFilter->apply($request, true, [], $context);
 
-        $this->assertEquals(['attributes' => ['qux']], $context);
+        $this->assertSame(['attributes' => ['qux']], $context);
     }
 
     public function testApplyWithPropertiesWhitelistAndOverriding(): void
@@ -120,7 +120,7 @@ class PropertyFilterTest extends TestCase
         $propertyFilter = new PropertyFilter();
         $propertyFilter->apply($request, true, [], $context);
 
-        $this->assertEquals(['attributes' => ['foo', 'bar']], $context);
+        $this->assertSame(['attributes' => ['foo', 'bar']], $context);
     }
 
     public function testApplyWithNameConverter(): void
@@ -152,7 +152,7 @@ class PropertyFilterTest extends TestCase
         $propertyFilter = new PropertyFilter('properties', false, null, new CustomConverter());
         $propertyFilter->apply(new Request(), false, [], $context);
 
-        $this->assertEquals(['attributes' => ['foo', 'name_converted']], $context);
+        $this->assertSame(['attributes' => ['foo', 'name_converted']], $context);
     }
 
     public function testApplyWithPropertiesWhitelistAndNameConverter(): void
@@ -185,7 +185,7 @@ class PropertyFilterTest extends TestCase
         $propertyFilter = new PropertyFilter('properties', false, ['fuz', 'fiz'], new CustomConverter());
         $propertyFilter->apply($request, true, [], $context);
 
-        $this->assertEquals(['attributes' => ['qux']], $context);
+        $this->assertSame(['attributes' => ['qux']], $context);
     }
 
     public function testApplyWithPropertiesWhitelistAndOverridingAndNameConverter(): void
