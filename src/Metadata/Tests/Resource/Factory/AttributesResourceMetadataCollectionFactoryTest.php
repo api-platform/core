@@ -282,8 +282,8 @@ class AttributesResourceMetadataCollectionFactoryTest extends TestCase
         $attributeResourceMetadataCollectionFactory = new AttributesResourceMetadataCollectionFactory();
         $extraPropertiesResource = $attributeResourceMetadataCollectionFactory->create(ExtraPropertiesResource::class);
 
-        $this->assertEquals($extraPropertiesResource[0]->getExtraProperties(), ['foo' => 'bar']);
-        $this->assertEquals($extraPropertiesResource->getOperation('_api_ExtraPropertiesResource_get')->getExtraProperties(), ['foo' => 'bar']);
+        $this->assertEquals(['foo' => 'bar'], $extraPropertiesResource[0]->getExtraProperties());
+        $this->assertEquals(['foo' => 'bar'], $extraPropertiesResource->getOperation('_api_ExtraPropertiesResource_get')->getExtraProperties());
     }
 
     public function testCreateWithListDefaults(): void

@@ -36,8 +36,8 @@ class ExtractorPropertyNameCollectionFactoryTest extends TestCase
         $configPath = __DIR__.'/../../Fixtures/FileConfigurations/properties.xml';
 
         $this->assertEquals(
-            (new ExtractorPropertyNameCollectionFactory(new XmlPropertyExtractor([$configPath])))->create(FileConfigDummy::class),
-            new PropertyNameCollection(['foo', 'name'])
+            new PropertyNameCollection(['foo', 'name']),
+            (new ExtractorPropertyNameCollectionFactory(new XmlPropertyExtractor([$configPath])))->create(FileConfigDummy::class)
         );
     }
 
@@ -52,8 +52,8 @@ class ExtractorPropertyNameCollectionFactoryTest extends TestCase
             ->shouldBeCalled();
 
         $this->assertEquals(
-            (new ExtractorPropertyNameCollectionFactory(new XmlPropertyExtractor([$configPath]), $decorated->reveal()))->create(FileConfigDummy::class),
-            new PropertyNameCollection(['id', 'foo', 'name'])
+            new PropertyNameCollection(['id', 'foo', 'name']),
+            (new ExtractorPropertyNameCollectionFactory(new XmlPropertyExtractor([$configPath]), $decorated->reveal()))->create(FileConfigDummy::class)
         );
     }
 
@@ -82,8 +82,8 @@ class ExtractorPropertyNameCollectionFactoryTest extends TestCase
         $configPath = __DIR__.'/../../Fixtures/FileConfigurations/properties.yml';
 
         $this->assertEquals(
-            (new ExtractorPropertyNameCollectionFactory(new YamlPropertyExtractor([$configPath])))->create(FileConfigDummy::class),
-            new PropertyNameCollection(['foo', 'name'])
+            new PropertyNameCollection(['foo', 'name']),
+            (new ExtractorPropertyNameCollectionFactory(new YamlPropertyExtractor([$configPath])))->create(FileConfigDummy::class)
         );
     }
 
@@ -98,8 +98,8 @@ class ExtractorPropertyNameCollectionFactoryTest extends TestCase
             ->shouldBeCalled();
 
         $this->assertEquals(
-            (new ExtractorPropertyNameCollectionFactory(new YamlPropertyExtractor([$configPath]), $decorated->reveal()))->create(FileConfigDummy::class),
-            new PropertyNameCollection(['id', 'foo', 'name'])
+            new PropertyNameCollection(['id', 'foo', 'name']),
+            (new ExtractorPropertyNameCollectionFactory(new YamlPropertyExtractor([$configPath]), $decorated->reveal()))->create(FileConfigDummy::class)
         );
     }
 
