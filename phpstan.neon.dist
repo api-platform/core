@@ -34,6 +34,8 @@ parameters:
 		- src/Doctrine/*/vendor/*
 		- src/*/vendor/*
 		- tests/Fixtures/app/config/reference.php
+		# Property hooks need PHP 8.4, the analysis targets PHP 8.2
+		- src/Doctrine/Common/Tests/Fixtures/PropertyHooks/PersistProcessorTestHookedStub.php
 	earlyTerminatingMethodCalls:
 		PHPUnit\Framework\Constraint\Constraint:
 			- fail
