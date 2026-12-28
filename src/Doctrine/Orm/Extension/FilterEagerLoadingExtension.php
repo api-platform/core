@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace ApiPlatform\Doctrine\Orm\Extension;
 
 use ApiPlatform\Doctrine\Orm\Util\QueryBuilderHelper;
+use ApiPlatform\Doctrine\Orm\Util\QueryChecker;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\Operation;
@@ -22,6 +23,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
+use Doctrine\Persistence\ManagerRegistry;
 
 /**
  * Fixes filters on OneToMany associations
@@ -29,7 +31,7 @@ use Doctrine\ORM\QueryBuilder;
  */
 final class FilterEagerLoadingExtension implements QueryCollectionExtensionInterface
 {
-    public function __construct(private readonly bool $forceEager = true, private readonly ?ResourceClassResolverInterface $resourceClassResolver = null)
+    public function __construct(private readonly bool $forceEager = true, private readonly ?ResourceClassResolverInterface $resourceClassResolver = null, private readonly ?ManagerRegistry $managerRegistry = null)
     {
     }
 
@@ -62,6 +64,10 @@ final class FilterEagerLoadingExtension implements QueryCollectionExtensionInter
         $originAlias = $queryBuilder->getRootAliases()[0];
 
         if (!$joinParts || !isset($joinParts[$originAlias])) {
+            return;
+        }
+
+        if (null !== $this->managerRegistry && !QueryChecker::hasJoinedToManyAssociation($queryBuilder, $this->managerRegistry)) {
             return;
         }
 
@@ -159,8 +165,8 @@ final class FilterEagerLoadingExtension implements QueryCollectionExtensionInter
         $queryBuilderClone->resetDQLPart('from');
         $queryBuilderClone->from($from->getFrom(), $replacement);
 
-        $aliases = ["$originAlias."];
-        $replacements = ["$replacement."];
+        $aliases = [$originAlias];
+        $replacements = [$replacement];
 
         // Change join aliases
         foreach ($joinParts[$originAlias] as $joinPart) {
@@ -171,8 +177,8 @@ final class FilterEagerLoadingExtension implements QueryCollectionExtensionInter
             if (false === $pos) {
                 if ($joinCondition && $this->resourceClassResolver?->isResourceClass($joinString)) {
                     $newAlias = $queryNameGenerator->generateJoinAlias($joinPart->getAlias());
-                    $aliases[] = "{$joinPart->getAlias()}.";
-                    $replacements[] = "$newAlias.";
+                    $aliases[] = $joinPart->getAlias();
+                    $replacements[] = $newAlias;
                     $condition = preg_replace($this->buildReplacePatterns($aliases), $replacements, $joinCondition);
                     $join = new Join($joinPart->getJoinType(), $joinPart->getJoin(), $newAlias, $joinPart->getConditionType(), $condition);
                     $queryBuilderClone->add('join', [$replacement => $join], true); // @phpstan-ignore-line
@@ -183,8 +189,8 @@ final class FilterEagerLoadingExtension implements QueryCollectionExtensionInter
             $alias = substr($joinString, 0, $pos);
             $association = substr($joinString, $pos + 1);
             $newAlias = $queryNameGenerator->generateJoinAlias($association);
-            $aliases[] = "{$joinPart->getAlias()}.";
-            $replacements[] = "$newAlias.";
+            $aliases[] = $joinPart->getAlias();
+            $replacements[] = $newAlias;
             $condition = preg_replace($this->buildReplacePatterns($aliases), $replacements, $joinCondition);
             QueryBuilderHelper::addJoinOnce($queryBuilderClone, $queryNameGenerator, $alias, $association, $joinPart->getJoinType(), $joinPart->getConditionType(), $condition, $originAlias, $newAlias);
         }
@@ -196,6 +202,6 @@ final class FilterEagerLoadingExtension implements QueryCollectionExtensionInter
 
     private function buildReplacePatterns(array $aliases): array
     {
-        return array_map(static fn (string $alias): string => '/\b'.preg_quote($alias, '/').'/', $aliases);
+        return array_map(static fn (string $alias): string => '/(?<![\w.:\\\\])'.preg_quote($alias, '/').'\b/', $aliases);
     }
 }

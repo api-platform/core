@@ -31,6 +31,12 @@ use Symfony\Component\TypeInfo\TypeIdentifier;
  */
 final class UpgradeApiFilterVisitor extends NodeVisitorAbstract
 {
+    private const SCALAR_SCHEMA_TYPES = [
+        'bool' => 'boolean',
+        'float' => 'number',
+        'int' => 'integer',
+    ];
+
     /** DateFilter null-management mode value => the constant name to reference on the filter class. */
     private const FILTER_CONTEXT_CONSTANTS = [
         'exclude_null' => 'EXCLUDE_NULL',
@@ -173,6 +179,10 @@ final class UpgradeApiFilterVisitor extends NodeVisitorAbstract
             $args[] = new Node\Arg(new Node\Expr\ConstFetch(new Node\Name('true')), name: new Node\Identifier('castToNativeType'));
         }
 
+        if ($parameter->scalarOrList) {
+            $args[] = new Node\Arg($this->buildValue($this->scalarOrListSchema($parameter)), name: new Node\Identifier('schema'));
+        }
+
         if (null !== $parameter->filterContext) {
             $args[] = new Node\Arg($this->buildFilterContext($parameter), name: new Node\Identifier('filterContext'));
         }
@@ -192,6 +202,16 @@ final class UpgradeApiFilterVisitor extends NodeVisitorAbstract
         }
 
         return new Node\Expr\ClassConstFetch(new Node\Name($this->shortName($parameter->filterClass)), new Node\Identifier($constant));
+    }
+
+    /**
+     * @return array{oneOf: list<array<string, mixed>>}
+     */
+    private function scalarOrListSchema(UpgradeApiFilterParameter $parameter): array
+    {
+        $type = self::SCALAR_SCHEMA_TYPES[(string) $parameter->nativeType];
+
+        return ['oneOf' => [['type' => $type], ['type' => 'array', 'items' => ['type' => $type]]]];
     }
 
     private function buildValue(mixed $value): Node\Expr
