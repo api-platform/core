@@ -248,6 +248,7 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
     public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): mixed
     {
         $resourceClass = $type;
+        $isRoot = !isset($context['deserialization_path']) && (isset($context['operation']) || ($context['api_platform_input'] ?? false));
 
         if ($inputClass = $this->getInputClass($context)) {
             if (!$this->serializer instanceof DenormalizerInterface) {
@@ -292,6 +293,10 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
         }
 
         if (\is_string($data)) {
+            if ($isRoot) {
+                throw NotNormalizableValueException::createForUnexpectedDataType(\sprintf('The type of the "%s" resource must be "array" (nested document), "string" given.', $resourceClass), $data, ['array'], null, true);
+            }
+
             return $this->getResourceFromIri($data, $context, $resourceClass);
         }
 
@@ -334,11 +339,20 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
                 if ($throwOnPropertyAccessDenied || (null !== $objectToPopulate && null === $previousObject)) {
                     throw new AccessDeniedException($securityMessage ?? 'Access denied', detail: $securityMessage);
                 }
-                if (null !== $previousObject) {
-                    $this->setValue($object, $attribute, $this->propertyAccessor->getValue($previousObject, $attribute));
-                } else {
-                    $this->setValue($object, $attribute, $propertyMetadata->getDefault());
+
+                $revertValue = null !== $previousObject
+                    ? $this->propertyAccessor->getValue($previousObject, $attribute)
+                    : $propertyMetadata->getDefault();
+
+                if (!$this->propertyAccessor->isWritable($object, $attribute)) {
+                    if ($this->propertyAccessor->isReadable($object, $attribute) && $this->propertyAccessor->getValue($object, $attribute) === $revertValue) {
+                        continue;
+                    }
+
+                    throw new AccessDeniedException($securityMessage ?? 'Access denied', detail: $securityMessage);
                 }
+
+                $this->setValue($object, $attribute, $revertValue);
             }
         }
 
