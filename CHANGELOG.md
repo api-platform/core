@@ -1,5 +1,12 @@
 # Changelog
 
+## v4.4.13
+
+### Security
+
+* [1fe8f7785](https://github.com/api-platform/core/commit/1fe8f778568286db4b8d6518975dbc3bcc2156df) fix(serializer): deny when a revert is impossible ([GHSA-gmjj-x67f-pwrf](https://github.com/api-platform/core/security/advisories/GHSA-gmjj-x67f-pwrf))
+* [3540d7a46](https://github.com/api-platform/core/commit/3540d7a4650afb93514e3e36240406db47cac82e) fix(serializer): reject an IRI string as the root document ([GHSA-f4fw-x2vr-6r6w](https://github.com/api-platform/core/security/advisories/GHSA-f4fw-x2vr-6r6w))
+
 ## v4.4.12
 
 ### Bug fixes
