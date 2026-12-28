@@ -34,6 +34,10 @@ final class RootIriDenormalizationTest extends ApiTestCase
 
     protected function setUp(): void
     {
+        if ($this->isMongoDB()) {
+            $this->markTestSkipped();
+        }
+
         $this->recreateSchema([Dummy::class, SecuredDummy::class]);
     }
 
