@@ -1,5 +1,26 @@
 # Changelog
 
+## v5.1.1
+
+### Security
+
+* [1fe8f7785](https://github.com/api-platform/core/commit/1fe8f778568286db4b8d6518975dbc3bcc2156df) fix(serializer): deny when a revert is impossible ([GHSA-gmjj-x67f-pwrf](https://github.com/api-platform/core/security/advisories/GHSA-gmjj-x67f-pwrf))
+* [3540d7a46](https://github.com/api-platform/core/commit/3540d7a4650afb93514e3e36240406db47cac82e) fix(serializer): reject an IRI string as the root document ([GHSA-f4fw-x2vr-6r6w](https://github.com/api-platform/core/security/advisories/GHSA-f4fw-x2vr-6r6w))
+
+### Bug fixes
+
+* [0c4843e83](https://github.com/api-platform/core/commit/0c4843e8327bd94abd8b0ebde1b5054d909ce577) fix(doctrine): keep collections complete when using IriFilter (#9053)
+* [13a985b5a](https://github.com/api-platform/core/commit/13a985b5a0ae0d52e69944e17b563752e016f621) fix(validator): expected types in violation params (#9073)
+* [2a0e5cc74](https://github.com/api-platform/core/commit/2a0e5cc7485c45a87e360a029418c1fc47f560d7) fix(doctrine): DateFilter on custom date types (#9084)
+* [41238407d](https://github.com/api-platform/core/commit/41238407daaf012d5e71943258d1a7afcfba3955) fix(doctrine): convert batch fetch identifiers (#9081)
+* [6293f1099](https://github.com/api-platform/core/commit/6293f1099c9a5ef8f02d88f4c7bb3064fe18c62e) fix(serializer): check policy for potential actions (#9058)
+* [967725e4a](https://github.com/api-platform/core/commit/967725e4abff415a95f587e64d8dc33633ca947e) fix(validator): handle validation groups generators in denormalization errors (#9054)
+* [9cb7007f5](https://github.com/api-platform/core/commit/9cb7007f57f0c6983462800145fde3469301f0d6) fix(doctrine): PUT on composite identifiers (#9078)
+* [a66b68fa4](https://github.com/api-platform/core/commit/a66b68fa4d1a014e474daaa2a35bb35b3ee85ce6) fix(symfony): emit a schema in api:upgrade-filter (#9061)
+* [b71698777](https://github.com/api-platform/core/commit/b71698777585a27a76e0f1c59d848ecaf88fcea7) fix(validator): validate parameters that are cast to a native type (#9012)
+* [e05b64d22](https://github.com/api-platform/core/commit/e05b64d224bf3753c26598add3768dedfcb6b00e) fix(serializer): skip property post-denormalize security when errors were collected (#9072)
+* [ebf5d9082](https://github.com/api-platform/core/commit/ebf5d9082f5c277d0e1f01c3cab8dc87557a23ac) fix(doctrine): bind typed ids in IriFilter arrays (#9080)
+
 ## v5.1.0
 
 API Platform 5.1 contains every change shipped in the v5.0.x releases, plus the changes below.

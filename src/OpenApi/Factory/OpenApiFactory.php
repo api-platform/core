@@ -1113,6 +1113,11 @@ final class OpenApiFactory implements OpenApiFactoryInterface
      */
     private function appendSchemaDefinitions(\ArrayObject $schemas, \ArrayObject $definitions): void
     {
+        // The definitions of the given schema are usually completed in place
+        if ($schemas === $definitions) {
+            return;
+        }
+
         foreach ($definitions as $key => $value) {
             $schemas[$key] = $value;
         }

@@ -290,6 +290,7 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
     {
         $replacedClass = $context[SerializerContextBuilderInterface::REPLACED_CLASS] ?? null;
         unset($context[SerializerContextBuilderInterface::REPLACED_CLASS]);
+        $isRoot = !isset($context['deserialization_path']) && (isset($context['operation']) || ($context['api_platform_input'] ?? false));
 
         if ($inputClass = $this->getInputClass($context)) {
             if (!$this->serializer instanceof DenormalizerInterface) {
@@ -313,6 +314,10 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
         $context = $target->context;
 
         if (\is_string($data)) {
+            if ($isRoot) {
+                throw NotNormalizableValueException::createForUnexpectedDataType(\sprintf('The type of the "%s" resource must be "array" (nested document), "string" given.', $target->resourceClass), $data, ['array'], null, true);
+            }
+
             return $this->getResourceFromIri($data, $context, $target->resourceClass);
         }
 
@@ -324,6 +329,11 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
 
         $previousObject = $this->clone($target->objectToPopulate);
         $object = parent::denormalize($data, $target->class, $format, $context);
+
+        // The deserialization is going to fail, and the security expressions may read a property that was not initialized
+        if (\count($context['not_normalizable_value_exceptions'] ?? []) > 0) {
+            return $object;
+        }
 
         $options = $this->getFactoryOptions($context);
         $propertyNames = iterator_to_array($this->propertyNameCollectionFactory->create($target->resourceClass, $options));
@@ -350,11 +360,20 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer implement
                 if ($throwOnPropertyAccessDenied || (null !== $target->objectToPopulate && null === $previousObject)) {
                     throw new AccessDeniedException($securityMessage ?? 'Access denied', detail: $securityMessage);
                 }
-                if (null !== $previousObject) {
-                    $this->setValue($object, $attribute, $this->propertyAccessor->getValue($previousObject, $attribute));
-                } else {
-                    $this->setValue($object, $attribute, $propertyMetadata->getDefault());
+
+                $revertValue = null !== $previousObject
+                    ? $this->propertyAccessor->getValue($previousObject, $attribute)
+                    : $propertyMetadata->getDefault();
+
+                if (!$this->propertyAccessor->isWritable($object, $attribute)) {
+                    if ($this->propertyAccessor->isReadable($object, $attribute) && $this->propertyAccessor->getValue($object, $attribute) === $revertValue) {
+                        continue;
+                    }
+
+                    throw new AccessDeniedException($securityMessage ?? 'Access denied', detail: $securityMessage);
                 }
+
+                $this->setValue($object, $attribute, $revertValue);
             }
         }
 

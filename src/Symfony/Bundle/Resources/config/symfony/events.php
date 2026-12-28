@@ -79,6 +79,7 @@ return static function (ContainerConfigurator $container) {
         ->args([
             service('validator'),
             service('translator')->nullOnInvalid(),
+            tagged_locator('api_platform.validation_groups_generator'),
         ]);
 
     $services->alias(DenormalizationViolationFactoryInterface::class, 'api_platform.state.denormalization_violation_factory');

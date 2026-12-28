@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace ApiPlatform\Tests\Functional;
 
 use ApiPlatform\Test\ApiTestCase;
+use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\ConstructorOnlyGuardedAccount;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\SecuredSerializedNameAccount;
 use ApiPlatform\Tests\SetupClassResourcesTrait;
 use Symfony\Component\Security\Core\User\InMemoryUser;
@@ -29,7 +30,7 @@ final class SecurityPostDenormalizeSerializedNameTest extends ApiTestCase
      */
     public static function getResources(): array
     {
-        return [SecuredSerializedNameAccount::class];
+        return [SecuredSerializedNameAccount::class, ConstructorOnlyGuardedAccount::class];
     }
 
     public function testSerializedNameCannotBypassSecurityPostDenormalize(): void
@@ -58,5 +59,15 @@ final class SecurityPostDenormalizeSerializedNameTest extends ApiTestCase
 
         $this->assertResponseIsSuccessful();
         $this->assertFalse($response->toArray()['profile']['verified']);
+    }
+
+    public function testConstructorOnlyPropertyIsGuardedByPostDenormalize(): void
+    {
+        self::createClient()->request('POST', '/constructor_only_guarded_accounts', [
+            'headers' => ['Content-Type' => 'application/ld+json'],
+            'json' => ['name' => 'mallory', 'role' => 'admin'],
+        ]);
+
+        $this->assertResponseStatusCodeSame(403);
     }
 }

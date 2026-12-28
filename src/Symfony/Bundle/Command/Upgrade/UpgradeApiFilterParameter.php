@@ -43,6 +43,7 @@ final readonly class UpgradeApiFilterParameter
         public bool $caseSensitive = false,
         public array $arguments = [],
         public ?string $enumClass = null,
+        public bool $scalarOrList = false,
     ) {
     }
 }

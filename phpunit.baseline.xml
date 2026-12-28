@@ -49,7 +49,7 @@
   </line>
  </file>
  <file path="src/Metadata/Resource/Factory/FiltersResourceMetadataCollectionFactory.php">
-  <line number="63" hash="3f3dc5ed5b98671df2409a336d87db4f629303d2">
+  <line number="68" hash="3f3dc5ed5b98671df2409a336d87db4f629303d2">
    <issue><![CDATA[Since api-platform/core 4.4: Declaring filters on the "AbstractDummy" operation through "Operation::$filters" is deprecated, use the "parameters" argument instead. It will be removed in 6.0.]]></issue>
    <issue><![CDATA[Since api-platform/core 4.4: Declaring filters on the "ArrayFilterValidator" operation through "Operation::$filters" is deprecated, use the "parameters" argument instead. It will be removed in 6.0.]]></issue>
    <issue><![CDATA[Since api-platform/core 4.4: Declaring filters on the "ContainNonResource" operation through "Operation::$filters" is deprecated, use the "parameters" argument instead. It will be removed in 6.0.]]></issue>

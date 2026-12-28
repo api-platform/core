@@ -61,7 +61,7 @@ final class PersistProcessor implements ProcessorInterface
             if ($previousData = $context['mapped_previous_data'] ?? $context['previous_data']) {
                 $classMetadata = $manager->getClassMetadata($class);
                 $identifiers = $classMetadata->getIdentifierValues($previousData);
-                $newData = 1 === \count($identifiers) ? $manager->getReference($class, current($identifiers)) : clone $previousData;
+                $newData = 1 === \count($identifiers) ? $manager->getReference($class, current($identifiers)) : ($manager->find($class, $identifiers) ?? clone $previousData);
 
                 foreach ($reflectionProperties as $propertyName => $reflectionProperty) {
                     // // Don't override the property if it's part of the subresource system
