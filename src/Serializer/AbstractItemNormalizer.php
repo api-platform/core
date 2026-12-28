@@ -247,6 +247,7 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer
     public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): mixed
     {
         $resourceClass = $type;
+        $isRoot = !isset($context['deserialization_path']) && (isset($context['operation']) || ($context['api_platform_input'] ?? false));
 
         if ($inputClass = $this->getInputClass($context)) {
             if (!$this->serializer instanceof DenormalizerInterface) {
@@ -290,6 +291,10 @@ abstract class AbstractItemNormalizer extends AbstractObjectNormalizer
         }
 
         if (\is_string($data)) {
+            if ($isRoot) {
+                throw NotNormalizableValueException::createForUnexpectedDataType(\sprintf('The type of the "%s" resource must be "array" (nested document), "string" given.', $resourceClass), $data, ['array'], null, true);
+            }
+
             return $this->getResourceFromIri($data, $context, $resourceClass);
         }
 
