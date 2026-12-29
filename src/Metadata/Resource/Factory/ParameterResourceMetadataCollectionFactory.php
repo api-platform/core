@@ -86,21 +86,33 @@ final class ParameterResourceMetadataCollectionFactory implements ResourceMetada
                 }
             }
 
-            $resourceMetadataCollection[$i] = $resource->withOperations($operations->sort());
+            $resource = $resource->withOperations($operations->sort());
 
-            if (!$graphQlOperations = $resource->getGraphQlOperations()) {
-                continue;
-            }
-
-            $internalPriority = -1;
-            foreach ($graphQlOperations as $operationName => $operation) {
-                $parameters = $this->getDefaultParameters($operation, $resourceClass, $internalPriority, $declaredOperationClasses);
-                if (\count($parameters) > 0) {
-                    $graphQlOperations[$operationName] = $operation->withParameters($parameters);
+            if ($graphQlOperations = $resource->getGraphQlOperations()) {
+                $internalPriority = -1;
+                foreach ($graphQlOperations as $operationName => $operation) {
+                    $parameters = $this->getDefaultParameters($operation, $resourceClass, $internalPriority, $declaredOperationClasses);
+                    if (\count($parameters) > 0) {
+                        $graphQlOperations[$operationName] = $operation->withParameters($parameters);
+                    }
                 }
+
+                $resource = $resource->withGraphQlOperations($graphQlOperations);
             }
 
-            $resourceMetadataCollection[$i] = $resource->withGraphQlOperations($graphQlOperations);
+            if ($mcpOperations = $resource->getMcp()) {
+                $internalPriority = -1;
+                foreach ($mcpOperations as $operationName => $operation) {
+                    $parameters = $this->getDefaultParameters($operation, $resourceClass, $internalPriority, $declaredOperationClasses);
+                    if (\count($parameters) > 0) {
+                        $mcpOperations[$operationName] = $operation->withParameters($parameters);
+                    }
+                }
+
+                $resource = $resource->withMcp($mcpOperations);
+            }
+
+            $resourceMetadataCollection[$i] = $resource;
         }
 
         return $resourceMetadataCollection;
@@ -622,6 +634,10 @@ final class ParameterResourceMetadataCollectionFactory implements ResourceMetada
             }
 
             foreach ($resource->getGraphQlOperations() ?? [] as $operation) {
+                $operationClasses[] = $operation::class;
+            }
+
+            foreach ($resource->getMcp() ?? [] as $operation) {
                 $operationClasses[] = $operation::class;
             }
         }

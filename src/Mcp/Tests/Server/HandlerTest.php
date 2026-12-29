@@ -23,6 +23,7 @@ use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\Link;
 use ApiPlatform\Metadata\McpResource;
 use ApiPlatform\Metadata\McpTool;
+use ApiPlatform\Metadata\McpToolCollection;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Operation\Factory\OperationMetadataFactoryInterface;
 use ApiPlatform\State\ProcessorInterface;
@@ -357,7 +358,9 @@ class HandlerTest extends TestCase
         $provider = $this->createStub(ProviderInterface::class);
         $provider->method('provide')->willThrowException($exception);
 
-        $handler = $this->createHandler($this->createOperationMetadataFactory($operation), $provider);
+        $processor = $this->createStub(ProcessorInterface::class);
+        $processor->method('process')->willReturn(new Response('req-1', new CallToolResult([new TextContent('{}')])));
+        $handler = $this->createHandler($this->createOperationMetadataFactory($operation), $provider, $processor);
 
         $response = $handler->handle((new CallToolRequest('createDummy', []))->withId('req-1'), $this->createStub(SessionInterface::class));
 
@@ -437,6 +440,101 @@ class HandlerTest extends TestCase
         $this->assertSame(Error::INTERNAL_ERROR, $error->code);
         $this->assertStringNotContainsString('secret', $error->message);
         $this->assertSame('req-1', $error->id);
+    }
+
+    public function testCollectionToolCopiesDeclaredInputArgumentsToContextFilters(): void
+    {
+        $operation = new McpToolCollection(
+            name: 'listBooks',
+            class: \stdClass::class,
+            uriVariables: ['tenantId' => new Link()],
+        );
+
+        $schemaFactory = $this->createStub(SchemaFactoryInterface::class);
+        $schema = new Schema();
+        $schema->exchangeArray([
+            'type' => 'object',
+            'properties' => [
+                'page' => ['type' => 'integer'],
+                'status' => ['type' => 'string'],
+                'nullable' => ['type' => ['string', 'null']],
+            ],
+        ]);
+        $schemaFactory->method('buildSchema')->willReturn($schema);
+
+        $capturedContext = null;
+        $provider = $this->createMock(ProviderInterface::class);
+        $provider->expects($this->once())
+            ->method('provide')
+            ->with(
+                $this->anything(),
+                ['tenantId' => 'acme'],
+                $this->callback(static function (array $context) use (&$capturedContext): bool {
+                    $capturedContext = $context;
+
+                    return true;
+                }),
+            )
+            ->willReturn([]);
+
+        $processor = $this->createStub(ProcessorInterface::class);
+        $processor->method('process')->willReturn(new Response('req-1', new CallToolResult([new TextContent('[]')])));
+
+        $schemaValidator = $this->createStub(SchemaValidator::class);
+        $schemaValidator->method('validateAgainstJsonSchema')->willReturn([]);
+
+        $requestStack = new RequestStack();
+        $requestStack->push(new HttpRequest());
+
+        $handler = new Handler(
+            $this->createOperationMetadataFactory($operation),
+            $provider,
+            $processor,
+            $requestStack,
+            new ToolInputSchemaFactory($schemaFactory),
+            schemaValidator: $schemaValidator,
+        );
+
+        $handler->handle(
+            (new CallToolRequest('listBooks', [
+                'tenantId' => 'acme',
+                'page' => 2,
+                'status' => 'published',
+                'nullable' => null,
+                'undeclared' => 'ignored',
+            ]))->withId('req-1'),
+            $this->createStub(SessionInterface::class),
+        );
+
+        $this->assertSame(['page' => 2, 'status' => 'published'], $capturedContext['filters'] ?? null);
+    }
+
+    public function testNonCollectionToolDoesNotPopulateContextFilters(): void
+    {
+        $operation = new McpTool(name: 'createDummy', class: \stdClass::class);
+
+        $capturedContext = null;
+        $provider = $this->createMock(ProviderInterface::class);
+        $provider->expects($this->once())
+            ->method('provide')
+            ->with(
+                $this->anything(),
+                [],
+                $this->callback(static function (array $context) use (&$capturedContext): bool {
+                    $capturedContext = $context;
+
+                    return true;
+                }),
+            )
+            ->willReturn(new \stdClass());
+
+        $processor = $this->createStub(ProcessorInterface::class);
+        $processor->method('process')->willReturn(new Response('req-1', new CallToolResult([new TextContent('{}')])));
+
+        $handler = $this->createHandler($this->createOperationMetadataFactory($operation), $provider, $processor);
+        $handler->handle((new CallToolRequest('createDummy', ['page' => 2]))->withId('req-1'), $this->createStub(SessionInterface::class));
+
+        $this->assertArrayNotHasKey('filters', $capturedContext);
     }
 
     private function createOperationMetadataFactory(?HttpOperation $operation): OperationMetadataFactoryInterface
