@@ -1,5 +1,14 @@
 # Changelog
 
+## v4.3.24
+
+### Security
+
+Third backport of security fixes for Symfony 6.4 users ([#9107](https://github.com/api-platform/core/pull/9107)):
+
+* [GHSA-gmjj-x67f-pwrf](https://github.com/api-platform/core/security/advisories/GHSA-gmjj-x67f-pwrf): property-level `securityPostDenormalize` not enforced for constructor-only properties
+* [GHSA-f4fw-x2vr-6r6w](https://github.com/api-platform/core/security/advisories/GHSA-f4fw-x2vr-6r6w): a bare IRI string as the request body loads an existing resource
+
 ## v4.3.23
 
 ### Security
