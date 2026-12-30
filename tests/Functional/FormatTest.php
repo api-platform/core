@@ -17,6 +17,7 @@ use ApiPlatform\Test\ApiTestCase;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\Issue6384\AcceptHtml;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\WildcardAcceptFormat\WildcardAcceptFormat;
 use ApiPlatform\Tests\SetupClassResourcesTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 final class FormatTest extends ApiTestCase
 {
@@ -70,5 +71,18 @@ final class FormatTest extends ApiTestCase
     {
         self::createClient()->request('GET', '/wildcard_accept_format/1', ['headers' => ['Accept' => 'application/xml']]);
         $this->assertResponseStatusCodeSame(406);
+    }
+
+    #[DataProvider('falsyAcceptHeaders')]
+    public function testFalsyAcceptHeaderReturnsNotAcceptable(string $accept): void
+    {
+        self::createClient()->request('GET', '/wildcard_accept_format/1', ['headers' => ['Accept' => $accept]]);
+        $this->assertResponseStatusCodeSame(406);
+    }
+
+    public static function falsyAcceptHeaders(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'zero' => ['0'];
     }
 }
