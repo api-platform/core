@@ -15,9 +15,9 @@ namespace ApiPlatform\Mcp\Server;
 
 use ApiPlatform\Mcp\JsonSchema\ToolInputSchemaFactory;
 use ApiPlatform\Mcp\State\ToolProvider;
+use ApiPlatform\Metadata\CollectionOperationInterface;
 use ApiPlatform\Metadata\Exception\AccessDeniedException;
 use ApiPlatform\Metadata\Exception\HttpExceptionInterface;
-use ApiPlatform\Metadata\CollectionOperationInterface;
 use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\McpTool;
 use ApiPlatform\Metadata\Operation\Factory\OperationMetadataFactoryInterface;

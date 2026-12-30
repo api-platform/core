@@ -21,6 +21,7 @@ use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpTools;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpToolWithUriVariables;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpWithMarkdown;
 use ApiPlatform\Tests\Fixtures\TestBundle\Entity\McpBook;
+use ApiPlatform\Tests\Fixtures\TestBundle\Entity\McpPaginatedBook;
 use ApiPlatform\Tests\RecreateSchemaTrait;
 use ApiPlatform\Tests\SetupClassResourcesTrait;
 use Mcp\Schema\Extension\Apps\McpApps;
@@ -42,6 +43,7 @@ class McpTest extends ApiTestCase
             McpToolAttribute::class,
             McpToolWithUriVariables::class,
             McpBook::class,
+            McpPaginatedBook::class,
             McpTools::class,
             McpWithMarkdown::class,
             McpResourceExample::class,
@@ -1036,7 +1038,7 @@ class McpTest extends ApiTestCase
             $this->markTestSkipped('PSR-17 HTTP factory implementation not available (required for MCP)');
         }
 
-        $this->recreateSchema([McpBook::class]);
+        $this->recreateSchema([McpPaginatedBook::class]);
         $client = self::createClient();
         $manager = static::getContainer()->get('doctrine')->getManager();
 
@@ -1046,11 +1048,7 @@ class McpTest extends ApiTestCase
             ['Book 3', '978-3', 'published'],
             ['Book 4', '978-4', 'archived'],
         ] as [$title, $isbn, $status]) {
-            $book = new McpBook();
-            $book->setTitle($title);
-            $book->setIsbn($isbn);
-            $book->setStatus($status);
-            $manager->persist($book);
+            $manager->persist(new McpPaginatedBook($title, $isbn, $status));
         }
         $manager->flush();
 

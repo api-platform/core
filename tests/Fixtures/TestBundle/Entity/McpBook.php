@@ -13,16 +13,9 @@ declare(strict_types=1);
 
 namespace ApiPlatform\Tests\Fixtures\TestBundle\Entity;
 
-use ApiPlatform\Doctrine\Orm\Filter\ExactFilter;
-use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
-use ApiPlatform\Doctrine\Orm\State\CollectionProvider;
-use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\McpTool;
 use ApiPlatform\Metadata\McpToolCollection;
-use ApiPlatform\Metadata\Parameters;
-use ApiPlatform\Metadata\QueryParameter;
-use ApiPlatform\Tests\Fixtures\TestBundle\Dto\McpBookFilterDto;
 use ApiPlatform\Tests\Fixtures\TestBundle\Dto\McpBookOutputDto;
 use ApiPlatform\Tests\Fixtures\TestBundle\Dto\SearchDto;
 use ApiPlatform\Tests\Fixtures\TestBundle\State\McpBookListDtoProcessor;
@@ -45,14 +38,6 @@ use Doctrine\ORM\Mapping as ORM;
             processor: McpBookListProcessor::class,
             structuredContent: true,
         ),
-        'list_paginated_books' => new McpToolCollection(
-            description: 'List Paginated Books',
-            input: McpBookFilterDto::class,
-            provider: CollectionProvider::class,
-            paginationItemsPerPage: 2,
-            parameters: new Parameters(['isbn' => new QueryParameter(filter: new ExactFilter())]),
-            structuredContent: true,
-        ),
         'list_books_dto' => new McpTool(
             description: 'List Books and return a DTO',
             input: SearchDto::class,
@@ -62,7 +47,6 @@ use Doctrine\ORM\Mapping as ORM;
         ),
     ]
 )]
-#[ApiFilter(SearchFilter::class, properties: ['status' => 'exact'])]
 #[ORM\Entity]
 class McpBook
 {
