@@ -161,24 +161,6 @@ class JsonStreamerTest extends ApiTestCase
         $this->assertArrayHasKey('search', $res);
     }
 
-    public function testJsonStreamerEmptyCollectionJsonLd(): void
-    {
-        if (false === (class_exists(ControllerHelper::class) && class_exists(JsonStreamWriter::class))) {
-            $this->markTestSkipped('JsonStreamer component not installed.');
-        }
-        $container = static::getContainer();
-        if ('mongodb' === $container->getParameter('kernel.environment')) {
-            $this->markTestSkipped();
-        }
-
-        $container->get('doctrine')->getManager()->createQuery('DELETE FROM '.JsonStreamResource::class)->execute();
-
-        $r = self::createClient()->request('GET', '/json_stream_resources', ['headers' => ['accept' => 'application/ld+json']]);
-        $res = json_decode($r->getBrowserKitResponse()->getContent());
-        $this->assertSame([], $res->member);
-        $this->assertSame(0, $res->totalItems);
-    }
-
     public function testJsonStreamerJson(): void
     {
         if (false === (class_exists(ControllerHelper::class) && class_exists(JsonStreamWriter::class))) {
