@@ -57,7 +57,7 @@ final class ApiProperty
      * @param list<object>|null                                                                                                                           $constraints             Validation constraints (Symfony\Component\Validator\Constraint instances) applied to this property of a resource that is not a PHP class
      */
     public function __construct(
-        private ?string $description = null,
+        private string|\Stringable|null $description = null,
         private ?bool $readable = null,
         private ?bool $writable = null,
         private ?bool $readableLink = null,
@@ -249,10 +249,10 @@ final class ApiProperty
 
     public function getDescription(): ?string
     {
-        return $this->description;
+        return $this->description instanceof \Stringable ? (string) $this->description : $this->description;
     }
 
-    public function withDescription(string $description): static
+    public function withDescription(string|\Stringable $description): static
     {
         $self = clone $this;
         $self->description = $description;
