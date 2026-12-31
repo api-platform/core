@@ -145,6 +145,8 @@ class JsonStreamerTest extends ApiTestCase
         }
 
         $res = json_decode($r->getBrowserKitResponse()->getContent(), true);
+        // decoding to an array hides the difference between a JSON list and a JSON object
+        $this->assertIsArray(json_decode($r->getBrowserKitResponse()->getContent())->member);
 
         $this->assertIsArray($res);
         $this->assertArrayHasKey('@context', $res);
