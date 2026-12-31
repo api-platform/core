@@ -26,21 +26,19 @@ use ApiPlatform\Metadata\Parameters;
 use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
-use Doctrine\ODM\MongoDB\DocumentManager;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\TestCase;
 
 class DoctrineMongoDbOdmParameterResourceMetadataCollectionFactoryTest extends TestCase
 {
-    private DocumentManager $manager;
     private ManagerRegistry $managerRegistry;
 
     protected function setUp(): void
     {
-        $this->manager = DoctrineMongoDbOdmTestCase::createTestDocumentManager();
+        $manager = DoctrineMongoDbOdmTestCase::createTestDocumentManager();
 
         $managerRegistry = $this->createStub(ManagerRegistry::class);
-        $managerRegistry->method('getManagerForClass')->willReturn($this->manager);
+        $managerRegistry->method('getManagerForClass')->willReturn($manager);
         $this->managerRegistry = $managerRegistry;
     }
 

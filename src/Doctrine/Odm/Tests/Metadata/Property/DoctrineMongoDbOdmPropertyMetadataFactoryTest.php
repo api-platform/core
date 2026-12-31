@@ -86,8 +86,8 @@ class DoctrineMongoDbOdmPropertyMetadataFactoryTest extends TestCase
 
         $doctrinePropertyMetadata = $doctrineMongoDbOdmPropertyMetadataFactory->create(Dummy::class, 'id');
 
-        $this->assertSame($doctrinePropertyMetadata->isIdentifier(), true);
-        $this->assertSame($doctrinePropertyMetadata->isWritable(), false);
+        $this->assertTrue($doctrinePropertyMetadata->isIdentifier());
+        $this->assertFalse($doctrinePropertyMetadata->isWritable());
     }
 
     public function testCreateClassMetadata(): void
@@ -110,7 +110,7 @@ class DoctrineMongoDbOdmPropertyMetadataFactoryTest extends TestCase
 
         $doctrinePropertyMetadata = $doctrineMongoDbOdmPropertyMetadataFactory->create(Dummy::class, 'id');
 
-        $this->assertSame($doctrinePropertyMetadata->isIdentifier(), true);
-        $this->assertSame($doctrinePropertyMetadata->isWritable(), false);
+        $this->assertTrue($doctrinePropertyMetadata->isIdentifier());
+        $this->assertFalse($doctrinePropertyMetadata->isWritable());
     }
 }
