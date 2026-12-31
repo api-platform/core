@@ -452,7 +452,8 @@ final class ItemNormalizer extends AbstractItemNormalizer
     private function getResourceShortName(string $resourceClass): string
     {
         if ($this->resourceClassResolver->isResourceClass($resourceClass)) {
-            $resourceMetadata = $this->resourceMetadataCollectionFactory->create($resourceClass);
+            // the class may only be a subclass of a resource, its metadata has no operations then
+            $resourceMetadata = $this->resourceMetadataCollectionFactory->create($this->resourceClassResolver->getResourceClass(null, $resourceClass));
 
             return $resourceMetadata->getOperation()->getShortName();
         }

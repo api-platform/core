@@ -412,7 +412,8 @@ final class DocumentationNormalizer implements NormalizerInterface
         };
 
         if ($nativeType->isSatisfiedBy($typeIsResourceClass) && $className) {
-            $resourceMetadata = $this->resourceMetadataFactory->create($className);
+            // the class may only be a subclass of a resource, its metadata has no operations then
+            $resourceMetadata = $this->resourceMetadataFactory->create($this->resourceClassResolver->getResourceClass(null, $className));
             $operation = $resourceMetadata->getOperation();
 
             if (!\in_array("#{$operation->getShortName()}", $types, true)) {
