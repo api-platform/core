@@ -22,6 +22,7 @@ use ApiPlatform\Metadata\Util\TypeHelper;
 use Symfony\Component\JsonStreamer\Mapping\PropertyMetadata;
 use Symfony\Component\JsonStreamer\Mapping\PropertyMetadataLoaderInterface;
 use Symfony\Component\TypeInfo\Type;
+use Symfony\Component\TypeInfo\Type\CollectionType;
 
 final class WritePropertyMetadataLoader implements PropertyMetadataLoaderInterface
 {
@@ -39,6 +40,13 @@ final class WritePropertyMetadataLoader implements PropertyMetadataLoaderInterfa
 
         if (IriTemplate::class === $className) {
             return $properties;
+        }
+
+        if (Collection::class === $className && isset($properties['member'])) {
+            $memberType = $properties['member']->getType();
+            if ($memberType instanceof CollectionType) {
+                $properties['member'] = $properties['member']->withType(Type::list($memberType->getCollectionValueType()));
+            }
         }
 
         if (Collection::class !== $className && !$this->resourceClassResolver->isResourceClass($className)) {

@@ -35,11 +35,7 @@ class Collection
     public ?PartialCollectionView $view = null;
 
     /**
-     * JsonStreamer reads the "@var" type: "list" makes it write a JSON array, "iterable" a JSON object.
-     *
-     * @var list<T>
-     *
-     * @phpstan-var iterable<T>
+     * @var iterable<T>
      */
     public iterable $member;
 }
