@@ -41,6 +41,15 @@ return static function (ContainerConfigurator $container) {
             service('api_platform.security.resource_access_checker'),
         ]);
 
+    // Between parameter (180) and parameter_validator (191)
+    $services->set('api_platform.mcp.state_provider.security_parameter.pre_read', SecurityParameterProvider::class)
+        ->decorate('api_platform.mcp.state_provider', null, 185)
+        ->args([
+            service('api_platform.mcp.state_provider.security_parameter.pre_read.inner'),
+            service('api_platform.security.resource_access_checker'),
+            'pre_read',
+        ]);
+
     $services->set('api_platform.mcp.state_provider.access_checker.pre_read', AccessCheckerProvider::class)
         ->decorate('api_platform.mcp.state_provider.read', null, 10)
         ->args([

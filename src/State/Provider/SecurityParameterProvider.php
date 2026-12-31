@@ -25,6 +25,7 @@ use ApiPlatform\State\ProviderInterface;
 use ApiPlatform\State\Util\ParameterParserTrait;
 use ApiPlatform\Symfony\Security\AccessDecisionAwareResourceAccessCheckerInterface;
 use ApiPlatform\Symfony\Security\Exception\AccessDeniedException;
+use ApiPlatform\Symfony\Security\ObjectVariableCheckerInterface;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
@@ -40,13 +41,30 @@ final class SecurityParameterProvider implements ProviderInterface
     /**
      * @param ProviderInterface<object> $decorated
      */
-    public function __construct(private readonly ProviderInterface $decorated, private readonly ?ResourceAccessCheckerInterface $resourceAccessChecker = null)
+    public function __construct(private readonly ProviderInterface $decorated, private readonly ?ResourceAccessCheckerInterface $resourceAccessChecker = null, private readonly ?string $event = null)
     {
     }
 
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): object|array|null
     {
+        if ('pre_read' === $this->event) {
+            $this->checkSecurity($operation, $uriVariables, $context, null);
+
+            return $this->decorated->provide($operation, $uriVariables, $context);
+        }
+
         $body = $this->decorated->provide($operation, $uriVariables, $context);
+        $this->checkSecurity($operation, $uriVariables, $context, $body);
+
+        return $body;
+    }
+
+    /**
+     * @param array<string, mixed> $uriVariables
+     * @param array<string, mixed> $context
+     */
+    private function checkSecurity(Operation $operation, array $uriVariables, array $context, object|array|null $body): void
+    {
         $request = $context['request'] ?? null;
 
         $operation = $request?->attributes->get('_api_operation') ?? $operation;
@@ -67,6 +85,10 @@ final class SecurityParameterProvider implements ProviderInterface
         foreach ($parameters as $parameter) {
             $extraProperties = $parameter->getExtraProperties();
             if (null === $security = $parameter->getSecurity()) {
+                continue;
+            }
+
+            if ('pre_read' === $this->event && !$parameter instanceof Link) {
                 continue;
             }
 
@@ -104,6 +126,16 @@ final class SecurityParameterProvider implements ProviderInterface
                 $securityContext[$securityObjectName] = $request?->attributes->get($securityObjectName);
             }
 
+            if (
+                'pre_read' === $this->event
+                && (
+                    !$this->resourceAccessChecker instanceof ObjectVariableCheckerInterface
+                    || $this->resourceAccessChecker->usesObjectVariable($security, $securityContext)
+                )
+            ) {
+                continue;
+            }
+
             $decision = null;
             if ($this->resourceAccessChecker instanceof AccessDecisionAwareResourceAccessCheckerInterface) {
                 $decision = $this->resourceAccessChecker->decide($targetResource, $security, $securityContext);
@@ -130,7 +162,5 @@ final class SecurityParameterProvider implements ProviderInterface
                 throw new $exception($securityMessage ?? 'Access Denied.');
             }
         }
-
-        return $body;
     }
 }

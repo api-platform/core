@@ -1137,6 +1137,7 @@ final class ApiPlatformExtension extends Extension implements PrependExtensionIn
         $loader->load('security.php');
 
         $loader->load('state/security.php');
+        $loader->load($config['use_symfony_listeners'] ? 'security/events.php' : 'security/state.php');
 
         if ($mcpProviderChain) {
             $loader->load('mcp/security.php');

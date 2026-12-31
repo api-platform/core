@@ -449,6 +449,7 @@ class ApiPlatformExtensionTest extends TestCase
             'api_platform.mcp.state_provider.access_checker.post_deserialize',
             'api_platform.mcp.state_provider.access_checker.post_validate',
             'api_platform.mcp.state_provider.security_parameter',
+            'api_platform.mcp.state_provider.security_parameter.pre_read',
             'api_platform.mcp.state_provider.validate',
             'api_platform.mcp.state_provider.parameter_validator',
         ] as $service) {
@@ -480,6 +481,7 @@ class ApiPlatformExtensionTest extends TestCase
             'api_platform.mcp.state_provider.access_checker.post_deserialize',
             'api_platform.mcp.state_provider.access_checker.post_validate',
             'api_platform.mcp.state_provider.security_parameter',
+            'api_platform.mcp.state_provider.security_parameter.pre_read',
         ] as $service) {
             $this->assertNotContainerHasService($service);
         }
