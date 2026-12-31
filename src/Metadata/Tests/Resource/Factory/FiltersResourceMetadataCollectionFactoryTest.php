@@ -26,7 +26,7 @@ class FiltersResourceMetadataCollectionFactoryTest extends TestCase
     public function testResourceNotBeingAClass(): void
     {
         /** @var class-string $resourceClass resource identified by a name which is not a class */
-        $resourceClass = 'DynamicFaq'; // @phpstan-ignore varTag.nativeType
+        $resourceClass = 'DynamicFaq';
         $resourceMetadataCollection = new ResourceMetadataCollection($resourceClass, [
             new ApiResource(class: $resourceClass, operations: ['dynamic_faq_collection' => new GetCollection(class: $resourceClass, name: 'dynamic_faq_collection')]),
         ]);
