@@ -21,6 +21,7 @@ use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpTools;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpToolWithUriVariables;
 use ApiPlatform\Tests\Fixtures\TestBundle\ApiResource\McpWithMarkdown;
 use ApiPlatform\Tests\Fixtures\TestBundle\Entity\McpBook;
+use ApiPlatform\Tests\Fixtures\TestBundle\Entity\McpPaginatedBook;
 use ApiPlatform\Tests\RecreateSchemaTrait;
 use ApiPlatform\Tests\SetupClassResourcesTrait;
 use Mcp\Schema\Extension\Apps\McpApps;
@@ -42,6 +43,7 @@ class McpTest extends ApiTestCase
             McpToolAttribute::class,
             McpToolWithUriVariables::class,
             McpBook::class,
+            McpPaginatedBook::class,
             McpTools::class,
             McpWithMarkdown::class,
             McpResourceExample::class,
@@ -1020,5 +1022,61 @@ class McpTest extends ApiTestCase
         self::assertStringStartsWith('/.well-known/genid/', $structuredContent['@id']);
 
         self::assertArrayNotHasKey('status', $structuredContent);
+    }
+
+    public function testCollectionToolAppliesPaginationAndFilters(): void
+    {
+        if (!class_exists(McpBundle::class)) {
+            $this->markTestSkipped('MCP bundle is not installed');
+        }
+
+        if ($this->isMongoDB()) {
+            $this->markTestSkipped('MCP is not supported with MongoDB');
+        }
+
+        if (!$this->isPsr17FactoryAvailable()) {
+            $this->markTestSkipped('PSR-17 HTTP factory implementation not available (required for MCP)');
+        }
+
+        $this->recreateSchema([McpPaginatedBook::class]);
+        $client = self::createClient();
+        $manager = static::getContainer()->get('doctrine')->getManager();
+
+        foreach ([
+            ['Book 1', '978-1', 'published'],
+            ['Book 2', '978-2', 'published'],
+            ['Book 3', '978-3', 'published'],
+            ['Book 4', '978-4', 'archived'],
+        ] as [$title, $isbn, $status]) {
+            $manager->persist(new McpPaginatedBook($title, $isbn, $status));
+        }
+        $manager->flush();
+
+        $sessionId = $this->initializeMcpSession($client);
+
+        $page2 = $this->callTool($client, $sessionId, 'list_paginated_books', ['page' => 2]);
+        $page2Data = $page2->toArray(false);
+        self::assertResponseIsSuccessful();
+        self::assertArrayNotHasKey('error', $page2Data);
+        $page2Members = $page2Data['result']['structuredContent']['hydra:member'] ?? [];
+        self::assertCount(2, $page2Members);
+        self::assertSame(4, $page2Data['result']['structuredContent']['hydra:totalItems']);
+        self::assertSame(['Book 3', 'Book 4'], array_column($page2Members, 'title'));
+
+        $filteredByStatus = $this->callTool($client, $sessionId, 'list_paginated_books', ['status' => 'archived']);
+        $filteredStatusData = $filteredByStatus->toArray(false);
+        self::assertResponseIsSuccessful();
+        self::assertArrayNotHasKey('error', $filteredStatusData);
+        $statusMembers = $filteredStatusData['result']['structuredContent']['hydra:member'] ?? [];
+        self::assertCount(1, $statusMembers);
+        self::assertSame('Book 4', $statusMembers[0]['title']);
+
+        $filteredByIsbn = $this->callTool($client, $sessionId, 'list_paginated_books', ['isbn' => '978-2']);
+        $filteredIsbnData = $filteredByIsbn->toArray(false);
+        self::assertResponseIsSuccessful();
+        self::assertArrayNotHasKey('error', $filteredIsbnData);
+        $isbnMembers = $filteredIsbnData['result']['structuredContent']['hydra:member'] ?? [];
+        self::assertCount(1, $isbnMembers);
+        self::assertSame('Book 2', $isbnMembers[0]['title']);
     }
 }

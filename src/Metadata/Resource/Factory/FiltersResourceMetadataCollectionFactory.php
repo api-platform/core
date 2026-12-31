@@ -72,7 +72,7 @@ final class FiltersResourceMetadataCollectionFactory implements ResourceMetadata
             }
 
             if ($operations) {
-                $resourceMetadataCollection[$i] = $resource->withOperations($operations);
+                $resource = $resource->withOperations($operations);
             }
 
             foreach ($graphQlOperations = $resource->getGraphQlOperations() ?? [] as $operationName => $operation) {
@@ -80,8 +80,18 @@ final class FiltersResourceMetadataCollectionFactory implements ResourceMetadata
             }
 
             if ($graphQlOperations) {
-                $resourceMetadataCollection[$i] = $resource->withGraphQlOperations($graphQlOperations);
+                $resource = $resource->withGraphQlOperations($graphQlOperations);
             }
+
+            foreach ($mcpOperations = $resource->getMcp() ?? [] as $operationName => $operation) {
+                $mcpOperations[$operationName] = $operation->withFilters(array_unique(array_merge($resource->getFilters() ?? [], $operation->getFilters() ?? [], $filters)));
+            }
+
+            if ($mcpOperations) {
+                $resource = $resource->withMcp($mcpOperations);
+            }
+
+            $resourceMetadataCollection[$i] = $resource;
         }
 
         return $resourceMetadataCollection;

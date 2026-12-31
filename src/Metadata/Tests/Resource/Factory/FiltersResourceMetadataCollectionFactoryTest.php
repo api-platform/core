@@ -16,6 +16,7 @@ namespace ApiPlatform\Metadata\Tests\Resource\Factory;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Exception\ResourceClassNotFoundException;
 use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\McpToolCollection;
 use ApiPlatform\Metadata\Resource\Factory\FiltersResourceMetadataCollectionFactory;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
@@ -40,6 +41,19 @@ class FiltersResourceMetadataCollectionFactoryTest extends TestCase
         foreach ($result[0]->getOperations() as $operation) {
             $this->assertSame([], $operation->getFilters());
         }
+    }
+
+    public function testMcpCollectionInheritsResourceFilters(): void
+    {
+        $resource = new ApiResource(filters: ['status'], mcp: [
+            'list_books' => new McpToolCollection(filters: ['isbn']),
+        ]);
+        $decorated = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
+        $decorated->method('create')->willReturn(new ResourceMetadataCollection(\stdClass::class, [$resource]));
+
+        $result = (new FiltersResourceMetadataCollectionFactory($decorated))->create(\stdClass::class);
+
+        $this->assertSame(['status', 'isbn'], $result[0]->getMcp()['list_books']->getFilters());
     }
 
     public function testResourceNotFound(): void

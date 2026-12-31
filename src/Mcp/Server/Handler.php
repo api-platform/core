@@ -15,6 +15,7 @@ namespace ApiPlatform\Mcp\Server;
 
 use ApiPlatform\Mcp\JsonSchema\ToolInputSchemaFactory;
 use ApiPlatform\Mcp\State\ToolProvider;
+use ApiPlatform\Metadata\CollectionOperationInterface;
 use ApiPlatform\Metadata\Exception\AccessDeniedException;
 use ApiPlatform\Metadata\Exception\HttpExceptionInterface;
 use ApiPlatform\Metadata\HttpOperation;
@@ -101,8 +102,10 @@ final class Handler implements RequestHandlerInterface
             return Error::forMethodNotFound(\sprintf('MCP operation "%s" not found.', $operationNameOrUri), $request->getId());
         }
 
+        $inputSchema = null;
         if (!$isResource && $operation instanceof McpTool) {
-            $validationErrors = $this->schemaValidator->validateAgainstJsonSchema([] === $arguments ? new \stdClass() : $arguments, $this->inputSchemaFactory->create($operation));
+            $inputSchema = $this->inputSchemaFactory->create($operation);
+            $validationErrors = $this->schemaValidator->validateAgainstJsonSchema([] === $arguments ? new \stdClass() : $arguments, $inputSchema);
             if ([] !== $validationErrors) {
                 if (\in_array('internal', array_column($validationErrors, 'keyword'), true)) {
                     $this->logger->error('Tool input schema validation failed internally.', ['tool' => $operationNameOrUri, 'validation_errors' => $validationErrors]);
@@ -127,8 +130,9 @@ final class Handler implements RequestHandlerInterface
             }
         }
 
+        $httpRequest = $this->requestStack->getCurrentRequest();
         $context = [
-            'request' => $this->requestStack->getCurrentRequest(),
+            'request' => $httpRequest,
             'mcp_request' => $request,
             'mcp_session' => $session,
             'uri_variables' => $uriVariables,
@@ -137,6 +141,23 @@ final class Handler implements RequestHandlerInterface
 
         if (!$isResource) {
             $context['mcp_data'] = $arguments;
+
+            if ($operation instanceof CollectionOperationInterface) {
+                $allowedKeys = array_diff_key($inputSchema['properties'] ?? [], $uriVariables);
+                $filters = array_filter(
+                    array_intersect_key($arguments, $allowedKeys),
+                    static fn (mixed $value): bool => null !== $value,
+                );
+
+                if ($httpRequest) {
+                    $httpRequest = clone $httpRequest;
+                    $httpRequest->attributes->set('_api_filters', $filters);
+                    $httpRequest->attributes->set('_api_query_parameters', $filters);
+                    $context['request'] = $httpRequest;
+                }
+
+                $context['filters'] = $filters;
+            }
         }
 
         $operation = $operation->withExtraProperties(
