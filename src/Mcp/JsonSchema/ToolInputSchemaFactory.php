@@ -37,6 +37,15 @@ final class ToolInputSchemaFactory
 
         $schema = $this->schemaFactory->buildSchema($inputClass, $inputFormat, Schema::TYPE_INPUT, $tool, null, [SchemaFactory::FORCE_SUBSCHEMA => true])->getArrayCopy();
 
+        // Tool arguments are always a single object. Without an input class, a collection tool
+        // gets the resource collection schema ("type": "array"), which MCP clients reject.
+        if ('array' === ($schema['type'] ?? null)) {
+            $schema = (array) ($schema['items'] ?? []);
+        }
+
+        unset($schema['$schema']);
+        $schema['type'] = 'object';
+
         $required = [];
         foreach ($schema['required'] ?? [] as $name) {
             $required[$name] = $name;
