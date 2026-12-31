@@ -37,6 +37,7 @@ use GraphQL\Type\Definition\InputObjectType;
 use GraphQL\Type\Definition\ListOfType;
 use GraphQL\Type\Definition\NonNull;
 use GraphQL\Type\Definition\NullableType;
+use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type as GraphQLType;
 use GraphQL\Type\Definition\WrappingType;
 use Psr\Container\ContainerInterface;
@@ -354,6 +355,9 @@ final class FieldsBuilder implements FieldsBuilderEnumInterface
                 $resolve = null;
             } else {
                 $resolve = ($this->resolverFactory)($resourceClass, $rootResource, $resourceOperation, $this->propertyMetadataFactory);
+                if ($args) {
+                    $resolve = $this->restoreParameterKeys($resolve, $resourceOperation);
+                }
             }
 
             return [
@@ -490,7 +494,7 @@ final class FieldsBuilder implements FieldsBuilderEnumInterface
      * gt/gte/lt/lte/ne) and falls back to its `getNativeType()` for plain scalars.
      * Bracketed keys (`order[:property]` → `order[name]`) collapse into a single
      * list-wrapped input object; dotted keys (`colors.price`) flatten to a nested
-     * key (`colors__price`) so the runtime `__`→`.` contract is preserved.
+     * key (`colors__price`) as a GraphQL name can't contain a dot.
      *
      * @param array<string, mixed> $tree
      */
@@ -510,7 +514,7 @@ final class FieldsBuilder implements FieldsBuilderEnumInterface
                 // Bracketed key (order[name], order[:property] expanded). The portion
                 // before the first bracket becomes one input object whose fields are
                 // the bracketed accessors, list-shaped for :property-template filters.
-                $rootKey = substr($key, 0, (int) strpos($key, '['));
+                $rootKey = str_replace('.', $this->nestingSeparator, substr($key, 0, (int) strpos($key, '[')));
                 preg_match_all('/\[([^\[\]]+)\]/', $key, $matches);
                 $accessors = $matches[1];
 
@@ -524,6 +528,12 @@ final class FieldsBuilder implements FieldsBuilderEnumInterface
                 $entityClass = $this->getStateOptionsClass($operation, $operation->getClass() ?? '');
                 $cursor = &$node;
                 foreach ($accessors as $i => $accessor) {
+                    if (str_contains($accessor, '.')) {
+                        $field = str_replace('.', $this->nestingSeparator, $accessor);
+                        $cursor['#keys'][$field] = $accessor;
+                        $accessor = $field;
+                    }
+
                     if ($i === \count($accessors) - 1) {
                         if (!isset($cursor[$accessor])) {
                             $cursor[$accessor] = $this->bracketLeaf($parameter, $filter, $accessor, $leafType, $name, $entityClass);
@@ -538,8 +548,8 @@ final class FieldsBuilder implements FieldsBuilderEnumInterface
                 continue;
             }
 
-            // Dotted key: flatten to the nesting-separator form (colors.price -> colors__price)
-            // so it matches the legacy runtime contract (ReadProvider converts __ back to .).
+            // Dotted key: flatten to the nesting-separator form (colors.price -> colors__price),
+            // restoreParameterKeys() gives the key back to the resolver.
             $argKey = str_replace('.', $this->nestingSeparator, $key);
 
             if (\is_array($schema) && 'object' === ($schema['type'] ?? null) && \is_array($schema['properties'] ?? null)) {
@@ -563,6 +573,34 @@ final class FieldsBuilder implements FieldsBuilderEnumInterface
             }
             $tree[$argKey] = $type;
         }
+    }
+
+    /**
+     * Parameters read their value by key, which differs from the name of the argument when it contains a dot.
+     */
+    private function restoreParameterKeys(callable $resolve, Operation $operation): callable
+    {
+        $keys = [];
+        foreach ($operation->getParameters() ?? [] as $parameter) {
+            $key = explode('[', $parameter->getKey() ?? '', 2)[0];
+            if (str_contains($key, '.')) {
+                $keys[str_replace('.', $this->nestingSeparator, $key)] = $key;
+            }
+        }
+
+        if (!$keys) {
+            return $resolve;
+        }
+
+        return static function (?array $source, array $args, mixed $context, ResolveInfo $info) use ($resolve, $keys): mixed {
+            foreach ($keys as $name => $key) {
+                if (\array_key_exists($name, $args)) {
+                    $args[$key] = $args[$name];
+                }
+            }
+
+            return $resolve($source, $args, $context, $info);
+        };
     }
 
     /**
@@ -701,7 +739,8 @@ final class FieldsBuilder implements FieldsBuilderEnumInterface
             return $this->typesContainer->get($name);
         }
 
-        unset($node['#name'], $node['#list'], $node['#nonNull']);
+        $keys = $node['#keys'] ?? [];
+        unset($node['#name'], $node['#list'], $node['#nonNull'], $node['#keys']);
 
         $fields = [];
         foreach ($node as $fieldKey => $fieldValue) {
@@ -715,7 +754,19 @@ final class FieldsBuilder implements FieldsBuilderEnumInterface
             }
         }
 
-        $inputObject = new InputObjectType(['name' => $name, 'fields' => $fields]);
+        $config = ['name' => $name, 'fields' => $fields];
+        if ($keys) {
+            $config['parseValue'] = static function (array $value) use ($keys): array {
+                $parsed = [];
+                foreach ($value as $field => $fieldValue) {
+                    $parsed[$keys[$field] ?? $field] = $fieldValue;
+                }
+
+                return $parsed;
+            };
+        }
+
+        $inputObject = new InputObjectType($config);
         $type = $list ? GraphQLType::listOf($inputObject) : $inputObject;
         if ($nonNull) {
             $type = GraphQLType::nonNull($type);
