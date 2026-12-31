@@ -168,7 +168,7 @@ You may run a mongo instance using docker:
 ## Components tests
 
 > [!NOTE]
-> This requires linking dependencies together, we recommend to use `composer global require --dev soyuka/pmu` (see [soyuka/pmu](github.com/soyuka/pmu)).
+> This requires linking dependencies together, we recommend to use `composer global require --dev soyuka/pmu` (see [soyuka/pmu](https://github.com/soyuka/pmu)).
 
 API Platform is split into several components, components have their own set of tests. 
 
