@@ -32,7 +32,7 @@ final class ParameterValidatorProviderTest extends TestCase
 {
     public function testProvideWithoutRequest(): void
     {
-        $validator = $this->createMock(ValidatorInterface::class);
+        $validator = $this->createStub(ValidatorInterface::class);
         $decorated = $this->createMock(ProviderInterface::class);
         $decorated->expects($this->once())->method('provide')->willReturn(new \stdClass());
 

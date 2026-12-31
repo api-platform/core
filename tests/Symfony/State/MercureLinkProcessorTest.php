@@ -30,7 +30,7 @@ class MercureLinkProcessorTest extends TestCase
         $request = new Request();
         $decorated = $this->createMock(ProcessorInterface::class);
         $decorated->expects($this->once())->method('process');
-        $discovery = new Discovery(new HubRegistry($this->createMock(HubInterface::class), ['example.com' => $this->createMock(HubInterface::class)]));
+        $discovery = new Discovery(new HubRegistry($this->createStub(HubInterface::class), ['example.com' => $this->createMock(HubInterface::class)]));
         $operation = new Get(mercure: ['hub' => 'example.com']);
         $processor = new MercureLinkProcessor($decorated, $discovery);
         $processor->process($obj, $operation, [], ['request' => $request]);

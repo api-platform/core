@@ -67,7 +67,7 @@ class CollectionProviderTest extends TestCase
             []
         );
 
-        $resourceMetadataCollectionFactory = $this->createMock(ResourceMetadataCollectionFactoryInterface::class);
+        $resourceMetadataCollectionFactory = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
 
         $dataProvider = new CollectionProvider($resourceMetadataCollectionFactory, $managerRegistry, [$extension]);
         $this->assertEquals([], $dataProvider->provide($operation));
@@ -110,7 +110,7 @@ class CollectionProviderTest extends TestCase
             ->willReturn([]);
 
         $dataProvider = new CollectionProvider(
-            $this->createMock(ResourceMetadataCollectionFactoryInterface::class),
+            $this->createStub(ResourceMetadataCollectionFactoryInterface::class),
             $managerRegistryMock,
             [$extensionMock]
         );

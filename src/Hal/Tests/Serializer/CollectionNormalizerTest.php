@@ -34,8 +34,8 @@ class CollectionNormalizerTest extends TestCase
     #[Group('legacy')]
     public function testSupportsNormalize(): void
     {
-        $resourceClassResolverMock = $this->createMock(ResourceClassResolverInterface::class);
-        $resourceMetadataFactoryMock = $this->createMock(ResourceMetadataCollectionFactoryInterface::class);
+        $resourceClassResolverMock = $this->createStub(ResourceClassResolverInterface::class);
+        $resourceMetadataFactoryMock = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
         $normalizer = new CollectionNormalizer($resourceClassResolverMock, 'page', $resourceMetadataFactoryMock);
 
         $this->assertTrue($normalizer->supportsNormalization([], CollectionNormalizer::FORMAT, ['resource_class' => 'Foo']));

@@ -526,9 +526,9 @@ class FieldsBuilderTest extends TestCase
         $typesContainer->method('has')->willReturnMap([['NotRegisteredType', false]]);
         $typesContainer->method('all')->willReturn([]);
 
-        $typeBuilder = $this->createMock(ContextAwareTypeBuilderInterface::class);
+        $typeBuilder = $this->createStub(ContextAwareTypeBuilderInterface::class);
 
-        $filterLocator = $this->createMock(ContainerInterface::class);
+        $filterLocator = $this->createStub(ContainerInterface::class);
 
         $nameConverter = $advancedNameConverterFactory ? $advancedNameConverterFactory($this) : new CustomConverter();
 

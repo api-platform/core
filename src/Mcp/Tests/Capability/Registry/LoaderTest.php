@@ -138,7 +138,7 @@ class LoaderTest extends TestCase
         $metadataCollectionFactory = $this->createMock(ResourceMetadataCollectionFactoryInterface::class);
         $metadataCollectionFactory->method('create')->willReturn(new ResourceMetadataCollection(\stdClass::class, [$resource]));
 
-        $schemaFactory = $this->createMock(SchemaFactoryInterface::class);
+        $schemaFactory = $this->createStub(SchemaFactoryInterface::class);
 
         $registry = $this->createMock(RegistryInterface::class);
         $registry->expects($this->once())
@@ -169,7 +169,7 @@ class LoaderTest extends TestCase
         $metadataCollectionFactory = $this->createMock(ResourceMetadataCollectionFactoryInterface::class);
         $metadataCollectionFactory->method('create')->willReturn(new ResourceMetadataCollection(\stdClass::class, [$resource]));
 
-        $schemaFactory = $this->createMock(SchemaFactoryInterface::class);
+        $schemaFactory = $this->createStub(SchemaFactoryInterface::class);
 
         $registry = $this->createMock(RegistryInterface::class);
         $registry->expects($this->never())->method('registerTool');

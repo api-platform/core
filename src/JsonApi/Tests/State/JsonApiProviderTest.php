@@ -48,7 +48,7 @@ class JsonApiProviderTest extends TestCase
         $request->setRequestFormat('jsonapi');
         $operation = new Get(class: \stdClass::class, shortName: 'dummy');
         $context = ['request' => $request];
-        $decorated = $this->createMock(ProviderInterface::class);
+        $decorated = $this->createStub(ProviderInterface::class);
         $provider = $this->createProvider($decorated);
         $provider->provide($operation, [], $context);
 

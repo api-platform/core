@@ -36,9 +36,9 @@ class EntrypointNormalizerTest extends TestCase
         $collection = new ResourceNameCollection();
         $entrypoint = new Entrypoint($collection);
 
-        $factoryMock = $this->createMock(ResourceMetadataCollectionFactoryInterface::class);
-        $iriConverterMock = $this->createMock(IriConverterInterface::class);
-        $urlGeneratorMock = $this->createMock(UrlGeneratorInterface::class);
+        $factoryMock = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
+        $iriConverterMock = $this->createStub(IriConverterInterface::class);
+        $urlGeneratorMock = $this->createStub(UrlGeneratorInterface::class);
 
         $normalizer = new EntrypointNormalizer($factoryMock, $iriConverterMock, $urlGeneratorMock);
 

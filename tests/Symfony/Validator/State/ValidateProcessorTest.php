@@ -84,7 +84,7 @@ class ValidateProcessorTest extends TestCase
         $result = new \stdClass();
         $decorated = $this->createMock(ProcessorInterface::class);
         $decorated->expects($this->once())->method('process')->with($obj)->willReturn($result);
-        $validator = $this->createMock(ValidatorInterface::class);
+        $validator = $this->createStub(ValidatorInterface::class);
         $processor = new ValidateProcessor($decorated, $validator);
         $this->assertSame($result, $processor->process($obj, new Post()));
     }
@@ -94,7 +94,7 @@ class ValidateProcessorTest extends TestCase
         $obj = new \stdClass();
         $decorated = $this->createMock(ProcessorInterface::class);
         $decorated->expects($this->once())->method('process')->with($obj)->willReturn(null);
-        $validator = $this->createMock(ValidatorInterface::class);
+        $validator = $this->createStub(ValidatorInterface::class);
         $processor = new ValidateProcessor($decorated, $validator);
         $result = $processor->process($obj, new Post());
         $this->assertNull($result);

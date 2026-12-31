@@ -32,7 +32,7 @@ class HydraLinkProcessorTest extends TestCase
         $request = new Request();
 
         $context = ['request' => $request];
-        $decorated = $this->createMock(ProcessorInterface::class);
+        $decorated = $this->createStub(ProcessorInterface::class);
         $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
         $urlGenerator->expects($this->once())->method('generate')->with('api_doc', ['_format' => 'jsonld'], UrlGeneratorInterface::ABS_URL)->willReturn('/docs');
         (new HydraLinkProcessor($decorated, $urlGenerator))->process($data, $operation, [], $context);
