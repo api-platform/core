@@ -93,6 +93,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
         ?ResourceLinkageResolver $resourceLinkageResolver = null,
         ?SubtypeResolverInterface $subtypeResolver = null,
         private readonly ?ViewResolverFactoryInterface $viewResolverFactory = null,
+        private readonly bool $writeIdAsIris = false,
     ) {
         parent::__construct($propertyNameCollectionFactory, $propertyMetadataFactory, $iriConverter, $resourceClassResolver, $propertyAccessor, $nameConverter, $classMetadataFactory, $defaultContext, $resourceMetadataCollectionFactory, $resourceAccessChecker, $tagCollector, $operationResourceResolver, $subtypeResolver);
         $this->useIriAsId = $useIriAsId;

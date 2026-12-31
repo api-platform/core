@@ -82,6 +82,13 @@ final class JsonApiUseIriAsIdTest extends TestCase
         $this->assertTrue($this->container->getDefinition('api_platform.jsonapi.denormalizer.item')->getArgument(12));
     }
 
+    public function testSettingWriteIdAsIrisResolvesToTrue(): void
+    {
+        (new ApiPlatformExtension())->load($this->buildConfig(['write_id_as_iris' => true]), $this->container);
+
+        $this->assertTrue($this->container->getDefinition('api_platform.jsonapi.denormalizer.item')->getArgument('$writeIdAsIris'));
+    }
+
     private function buildConfig(?array $jsonapi = null): array
     {
         $config = ['api_platform' => [

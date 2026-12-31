@@ -755,6 +755,7 @@ final class ApiPlatformExtension extends Extension implements PrependExtensionIn
         $loader->load('state/jsonapi.php');
 
         $useIriAsId = $config['jsonapi']['use_iri_as_id'];
+        $writeIdAsIris = $config['jsonapi']['write_id_as_iris'];
         $strictMemberNames = $config['jsonapi']['strict_member_names'] ?? false;
 
         $container->getDefinition('api_platform.jsonapi.name_converter.reserved_attribute_name')->replaceArgument(1, $strictMemberNames);
@@ -767,6 +768,7 @@ final class ApiPlatformExtension extends Extension implements PrependExtensionIn
         ]);
         $itemNormalizer->addArgument($useIriAsId);
         $itemNormalizer->addArgument(new Reference('api_platform.jsonapi.resource_linkage_resolver'));
+        $itemNormalizer->setArgument('$writeIdAsIris', $writeIdAsIris);
 
         $itemDenormalizer = $container->getDefinition('api_platform.jsonapi.denormalizer.item');
         $itemDenormalizer->replaceArgument(7, [
@@ -774,6 +776,7 @@ final class ApiPlatformExtension extends Extension implements PrependExtensionIn
             JsonApiItemNormalizer::STRICT_RESOURCE_TYPE => $config['jsonapi']['strict_resource_type'] ?? false,
         ]);
         $itemDenormalizer->addArgument($useIriAsId);
+        $itemDenormalizer->setArgument('$writeIdAsIris', $writeIdAsIris);
     }
 
     private function registerJsonLdHydraConfiguration(ContainerBuilder $container, array $formats, PhpFileLoader $loader, array $config): void
