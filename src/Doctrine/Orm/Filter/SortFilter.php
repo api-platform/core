@@ -60,6 +60,10 @@ final class SortFilter implements FilterInterface, JsonSchemaFilterInterface, Op
         }
 
         $value = $parameter->getValue(null);
+        if (\is_array($value) && array_is_list($value)) {
+            $value = $value[0] ?? null;
+        }
+
         if (!\is_string($value)) {
             return;
         }

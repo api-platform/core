@@ -50,7 +50,7 @@ final class ParameterExtension implements AggregationCollectionExtensionInterfac
      */
     private function applyFilter(Builder $aggregationBuilder, ?string $resourceClass = null, ?Operation $operation = null, array &$context = []): void
     {
-        foreach ($operation->getParameters() ?? [] as $parameter) {
+        foreach ($this->getParametersInRequestOrder($operation, $context) as $parameter) {
             if (null === ($v = $parameter->getValue()) || $v instanceof ParameterNotFound) {
                 continue;
             }
@@ -89,6 +89,46 @@ final class ParameterExtension implements AggregationCollectionExtensionInterfac
         if (isset($context['match'])) {
             $aggregationBuilder->match()->addAnd($context['match']);
         }
+    }
+
+    private function getParametersInRequestOrder(?Operation $operation, array $context): iterable
+    {
+        $parameters = $operation?->getParameters();
+        if (null === $parameters) {
+            return [];
+        }
+
+        $positions = $this->getParameterPositions($context);
+        if (null === $positions) {
+            return $parameters;
+        }
+
+        $requested = [];
+        $others = [];
+        foreach ($parameters as $parameter) {
+            $position = $positions[$parameter->getKey()] ?? null;
+            if (null === $position) {
+                $others[] = $parameter;
+                continue;
+            }
+
+            $requested[$position][] = $parameter;
+        }
+
+        ksort($requested);
+
+        $ordered = [];
+        foreach ($requested as $group) {
+            foreach ($group as $parameter) {
+                $ordered[] = $parameter;
+            }
+        }
+
+        foreach ($others as $parameter) {
+            $ordered[] = $parameter;
+        }
+
+        return $ordered;
     }
 
     /**
