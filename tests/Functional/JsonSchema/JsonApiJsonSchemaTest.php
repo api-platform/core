@@ -123,6 +123,18 @@ class JsonApiJsonSchemaTest extends ApiTestCase
         $this->assertSame('#/definitions/Species.jsonapi.resource', $included['items']['anyOf'][0]['$ref']);
     }
 
+    public function testRelatedDefinitionsArePartOfEverySchema(): void
+    {
+        $animalObservationSchema = $this->schemaFactory->buildSchema(AnimalObservation::class, 'jsonapi', Schema::TYPE_OUTPUT);
+        $this->assertArrayHasKey('Animal.jsonapi.resource', $animalObservationSchema->getDefinitions());
+        $this->assertArrayHasKey('Species.jsonapi.resource', $animalObservationSchema->getDefinitions());
+
+        $animalSchema = $this->schemaFactory->buildSchema(Animal::class, 'jsonapi', Schema::TYPE_OUTPUT);
+        $this->assertArrayHasKey('Species.jsonapi.resource', $animalSchema->getDefinitions());
+
+        $this->assertEquals($animalObservationSchema, $this->schemaFactory->buildSchema(AnimalObservation::class, 'jsonapi', Schema::TYPE_OUTPUT));
+    }
+
     public function testJsonApiIncludedSchemaHonorsParentGroups(): void
     {
         $operation = $this->operationMetadataFactory->create('_api_/json_api_grouped_books/{id}_get');

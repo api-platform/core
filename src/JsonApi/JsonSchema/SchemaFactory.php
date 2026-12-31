@@ -74,11 +74,6 @@ final class SchemaFactory implements SchemaFactoryInterface, SchemaFactoryAwareI
         ],
     ];
 
-    /**
-     * @var array<string, bool>
-     */
-    private $builtSchema = [];
-
     private readonly ResourceLinkageResolver $resourceLinkageResolver;
 
     public function __construct(private readonly SchemaFactoryInterface $schemaFactory, private readonly PropertyMetadataFactoryInterface $propertyMetadataFactory, ResourceClassResolverInterface $resourceClassResolver, ?ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory = null, private ?DefinitionNameFactoryInterface $definitionNameFactory = null, ?ResourceLinkageResolver $resourceLinkageResolver = null)
@@ -306,14 +301,8 @@ final class SchemaFactory implements SchemaFactoryInterface, SchemaFactoryAwareI
                     $serializerContext ??= $this->getSerializerContext($operation, $type);
                     $definitionName = $this->definitionNameFactory->create($relatedClassName, $format, $inputOrOutputClass, $operation, $serializerContext + ['schema_type' => $type]);
 
-                    // to avoid recursion
-                    if ($this->builtSchema[$definitionName] ?? false) {
-                        $refs[$this->getSchemaUriPrefix($schema->getVersion()).$definitionName] = '$ref';
-                        continue;
-                    }
-
+                    // buildSchema() adds the definition before its properties, a circular relation stops here
                     if (!isset($definitions[$definitionName])) {
-                        $this->builtSchema[$definitionName] = true;
                         $subSchema = new Schema($schema->getVersion());
                         $subSchema->setDefinitions($schema->getDefinitions());
                         $subSchema = $this->buildSchema($relatedClassName, $format, $type, $operation, $subSchema, $serializerContext + [self::FORCE_SUBSCHEMA => true], false);
