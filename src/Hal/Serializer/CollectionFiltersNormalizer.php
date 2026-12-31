@@ -16,6 +16,7 @@ namespace ApiPlatform\Hal\Serializer;
 use ApiPlatform\Metadata\FilterInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
+use ApiPlatform\Metadata\Util\IriHelper;
 use ApiPlatform\Metadata\Util\SearchVariablesTrait;
 use ApiPlatform\State\Util\StateOptionsTrait;
 use Psr\Container\ContainerInterface;
@@ -66,7 +67,7 @@ final class CollectionFiltersNormalizer implements NormalizerInterface, Normaliz
             return $normalizedData;
         }
 
-        $requestParts = parse_url($context['request_uri'] ?? '');
+        $requestParts = parse_url($context['uri'] ?? $context['request_uri'] ?? '');
         if (!\is_array($requestParts)) {
             return $normalizedData;
         }
@@ -84,8 +85,9 @@ final class CollectionFiltersNormalizer implements NormalizerInterface, Normaliz
         }
 
         if ($keys) {
+            $baseUrl = IriHelper::createIri($requestParts + ['path' => ''], [], urlGenerationStrategy: $operation->getUrlGenerationStrategy());
             $normalizedData['_links']['search'] = [
-                'href' => \sprintf('%s{?%s}', $requestParts['path'] ?? '', implode(',', $keys)),
+                'href' => \sprintf('%s{?%s}', $baseUrl, implode(',', $keys)),
                 'templated' => true,
             ];
         }
