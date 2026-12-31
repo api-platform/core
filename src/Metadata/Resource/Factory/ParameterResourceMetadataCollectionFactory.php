@@ -419,7 +419,8 @@ final class ParameterResourceMetadataCollectionFactory implements ResourceMetada
             'enum' => array_column($enumType->getClassName()::cases(), 'value'),
         ];
 
-        if ($nativeType->isSatisfiedBy(static fn (Type $t): bool => $t instanceof CollectionType)) {
+        if ($nativeType->isSatisfiedBy(static fn (Type $t): bool => $t instanceof CollectionType)
+            && !$nativeType->isSatisfiedBy(static fn (Type $t): bool => $t instanceof BackedEnumType)) {
             $schema = ['type' => 'array', 'items' => $schema];
         }
 
