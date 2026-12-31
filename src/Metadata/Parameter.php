@@ -43,6 +43,7 @@ abstract class Parameter
      * @param ?callable(mixed): mixed                         $castFn           the closure used to cast your parameter, this gets called only when $castToNativeType is set
      * @param ?string                                         $filterClass      the class to use when resolving filter properties (from stateOptions)
      * @param list<Operation|class-string<Operation>>|null    $operations       a list of operations (instances or class names) this parameter applies to (if null, applies to all operations)
+     * @param ?bool                                           $requestOrder     whether this parameter is applied in the order it appears in the request, relative to the other parameters that set it (defaults to true for sort filters)
      *
      * @phpstan-param array<string, mixed>|null $schema
      *
@@ -72,6 +73,7 @@ abstract class Parameter
         protected mixed $default = null,
         protected ?string $filterClass = null,
         protected ?array $operations = null,
+        protected ?bool $requestOrder = null,
     ) {
     }
 
@@ -436,6 +438,19 @@ abstract class Parameter
     {
         $self = clone $this;
         $self->operations = $operations;
+
+        return $self;
+    }
+
+    public function getRequestOrder(): ?bool
+    {
+        return $this->requestOrder;
+    }
+
+    public function withRequestOrder(bool $requestOrder): static
+    {
+        $self = clone $this;
+        $self->requestOrder = $requestOrder;
 
         return $self;
     }

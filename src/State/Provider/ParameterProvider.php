@@ -17,6 +17,7 @@ use ApiPlatform\Metadata\CollectionOperationInterface;
 use ApiPlatform\Metadata\HttpOperation;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Parameter;
+use ApiPlatform\Metadata\Parameters;
 use ApiPlatform\State\Exception\ParameterNotSupportedException;
 use ApiPlatform\State\Exception\ProviderNotFoundException;
 use ApiPlatform\State\Pagination\PaginationOptions;
@@ -105,7 +106,7 @@ final class ParameterProvider implements ProviderInterface, StopwatchAwareInterf
         }
 
         if ($parameters) {
-            $operation = $operation->withParameters($parameters);
+            $operation = $operation->withParameters($this->sortByRequestOrder($parameters, $request));
         }
 
         if ($operation instanceof HttpOperation) {
@@ -117,6 +118,70 @@ final class ParameterProvider implements ProviderInterface, StopwatchAwareInterf
         $this->stopwatch?->stop('api_platform.provider.parameter');
 
         return $this->decorated?->provide($operation, $uriVariables, $context);
+    }
+
+    private function sortByRequestOrder(Parameters $parameters, ?Request $request): Parameters
+    {
+        $positions = [];
+        $counter = 0;
+        $this->collectRequestPositions($request?->attributes->get('_api_query_parameters') ?? [], '', $positions, $counter);
+
+        $all = [];
+        $slots = [];
+        $byPosition = [];
+        foreach ($parameters as $name => $parameter) {
+            $index = \count($all);
+            $all[] = [$name, $parameter];
+
+            if (true !== $parameter->getRequestOrder() || $parameter->getValue() instanceof ParameterNotFound) {
+                continue;
+            }
+
+            $slots[] = $index;
+            $byPosition[$positions[$parameter->getKey()] ?? \PHP_INT_MAX][] = $index;
+        }
+
+        if (\count($slots) < 2) {
+            return $parameters;
+        }
+
+        ksort($byPosition);
+
+        $sorted = [];
+        foreach ($byPosition as $indexes) {
+            foreach ($indexes as $index) {
+                $sorted[] = $index;
+            }
+        }
+
+        $reordered = [];
+        foreach ($slots as $i => $slot) {
+            $reordered[$slot] = $all[$sorted[$i]];
+        }
+
+        $result = new Parameters();
+        foreach ($all as $index => [$name, $parameter]) {
+            [$name, $parameter] = $reordered[$index] ?? [$name, $parameter];
+            $result->add($name, $parameter);
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param array<array-key, mixed> $values
+     * @param array<string, int>      $positions
+     */
+    private function collectRequestPositions(array $values, string $prefix, array &$positions, int &$counter): void
+    {
+        foreach ($values as $key => $value) {
+            $path = '' === $prefix ? (string) $key : $prefix.'['.$key.']';
+            $positions[$path] ??= $counter++;
+
+            if (\is_array($value)) {
+                $this->collectRequestPositions($value, $path, $positions, $counter);
+            }
+        }
     }
 
     /**

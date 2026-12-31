@@ -48,6 +48,7 @@ class Link extends Parameter
         array|string|null $filterContext = null,
         ?Type $nativeType = null,
         ?bool $castToArray = null,
+        ?bool $requestOrder = null,
     ) {
         // For the inverse property shortcut
         if ($this->parameterName && class_exists($this->parameterName)) {
@@ -71,6 +72,7 @@ class Link extends Parameter
             filterContext: $filterContext,
             nativeType: $nativeType,
             castToArray: $castToArray,
+            requestOrder: $requestOrder,
         );
     }
 
