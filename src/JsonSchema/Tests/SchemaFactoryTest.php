@@ -600,7 +600,7 @@ class SchemaFactoryTest extends TestCase
     public function testBuildSchemaIgnoresDiscriminatorMapForResourceNotBeingAClass(): void
     {
         /** @var class-string $resourceClass */
-        $resourceClass = 'DynamicFaq'; // @phpstan-ignore varTag.nativeType
+        $resourceClass = 'DynamicFaq';
 
         $propertyNameCollectionFactory = $this->createStub(PropertyNameCollectionFactoryInterface::class);
         $propertyNameCollectionFactory->method('create')->willReturn(new PropertyNameCollection(['name']));

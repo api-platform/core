@@ -43,7 +43,7 @@ final class DynamicResourceDefinitions
     public static function all(): array
     {
         /** @var class-string $faq resource identified by a name which is not a class */
-        $faq = self::FAQ; // @phpstan-ignore varTag.nativeType
+        $faq = self::FAQ;
 
         return [
             self::FAQ => [
