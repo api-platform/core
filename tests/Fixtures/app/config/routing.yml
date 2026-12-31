@@ -1,3 +1,8 @@
 api:
     resource: '.'
     type: 'api_platform'
+
+# Well-known URIs are rooted at the host (RFC 8615), import them without the API prefix
+api_well_known:
+    resource: '.'
+    type: 'api_platform_well_known'

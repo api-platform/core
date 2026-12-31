@@ -21,7 +21,9 @@
     ],
     "require": {
         "php": ">=8.2",
-        "api-platform/metadata": "^5.1"
+        "api-platform/metadata": "^5.1",
+        "symfony/http-foundation": "^7.4 || ^8.0",
+        "symfony/web-link": "^7.4 || ^8.0"
     },
     "extra": {
         "branch-alias": {

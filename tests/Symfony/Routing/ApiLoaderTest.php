@@ -301,6 +301,43 @@ class ApiLoaderTest extends TestCase
         $this->assertNotNull($routeCollection->get('api_genid'));
     }
 
+    public function testApiLoaderDoesNotRegisterTheApiCatalogWithTheApiRoutes(): void
+    {
+        // The API routes are usually imported with a prefix, under which a well-known URI is meaningless (RFC 8615)
+        $routeCollection = $this->getApiLoaderWithResourceMetadataCollection(new ResourceMetadataCollection(Dummy::class, []), apiCatalogEnabled: true)->load(null, ApiLoader::TYPE);
+
+        $this->assertNotNull($routeCollection->get('api_entrypoint'));
+        $this->assertNull($routeCollection->get('api_catalog'));
+    }
+
+    public function testApiLoaderWellKnownTypeRegistersTheApiCatalogOnly(): void
+    {
+        $resourceCollection = new ResourceMetadataCollection(Dummy::class, [
+            (new ApiResource())->withShortName('dummy')->withOperations(new Operations([
+                'api_dummies_get_collection' => (new GetCollection())->withUriTemplate('/dummies{._format}'),
+            ])),
+        ]);
+
+        $routeCollection = $this->getApiLoaderWithResourceMetadataCollection($resourceCollection, apiCatalogEnabled: true)->load(null, ApiLoader::TYPE_WELL_KNOWN);
+
+        $this->assertSame(['api_catalog'], array_keys($routeCollection->all()));
+        $this->assertSame('/.well-known/api-catalog', $routeCollection->get('api_catalog')->getPath());
+        $this->assertSame(['GET', 'HEAD'], $routeCollection->get('api_catalog')->getMethods());
+        $this->assertSame('api_platform.action.api_catalog', $routeCollection->get('api_catalog')->getDefault('_controller'));
+    }
+
+    public function testApiLoaderWellKnownTypeIsEmptyWhenTheApiCatalogIsDisabled(): void
+    {
+        $routeCollection = $this->getApiLoaderWithResourceMetadataCollection(new ResourceMetadataCollection(Dummy::class, []))->load(null, ApiLoader::TYPE_WELL_KNOWN);
+
+        $this->assertCount(0, $routeCollection);
+    }
+
+    public function testApiLoaderSupportsTheWellKnownType(): void
+    {
+        $this->assertTrue($this->getApiLoaderWithResourceMetadataCollection(new ResourceMetadataCollection(Dummy::class, []))->supports(null, ApiLoader::TYPE_WELL_KNOWN));
+    }
+
     public function testApiLoaderUsesOperationRoutePriority(): void
     {
         $resourceCollection = new ResourceMetadataCollection(Dummy::class, [
@@ -388,7 +425,7 @@ class ApiLoaderTest extends TestCase
         $this->assertSame(RelatedDummyEntity::class, $route->getDefault('_api_resource_class'));
     }
 
-    private function getApiLoaderWithResourceMetadataCollection(ResourceMetadataCollection $resourceCollection, ?ResourceMetadataCollection $relatedResourceCollection = null, array $formats = ['jsonld' => ['application/ld+json']]): ApiLoader
+    private function getApiLoaderWithResourceMetadataCollection(ResourceMetadataCollection $resourceCollection, ?ResourceMetadataCollection $relatedResourceCollection = null, array $formats = ['jsonld' => ['application/ld+json']], bool $apiCatalogEnabled = false): ApiLoader
     {
         $routingConfig = __DIR__.'/../../../src/Symfony/Bundle/Resources/config/routing';
 
@@ -430,7 +467,7 @@ class ApiLoaderTest extends TestCase
 
         $resourceMetadataFactory = $resourceMetadataFactoryProphecy->reveal();
 
-        return new ApiLoader($kernelProphecy->reveal(), $resourceNameCollectionFactoryProphecy->reveal(), $resourceMetadataFactory, $containerProphecy->reveal(), $formats, [], false, true, true, false);
+        return new ApiLoader($kernelProphecy->reveal(), $resourceNameCollectionFactoryProphecy->reveal(), $resourceMetadataFactory, $containerProphecy->reveal(), $formats, [], false, true, true, false, $apiCatalogEnabled);
     }
 
     private function getRoute(string $path, string $controller, ?bool $stateless, string $resourceClass, array $identifiers, string $operationName, array $extraDefaults = [], array $methods = [], array $requirements = [], array $options = [], string $host = '', array $schemes = [], string $condition = ''): Route

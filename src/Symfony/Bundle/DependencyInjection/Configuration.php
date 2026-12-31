@@ -41,6 +41,7 @@ use Symfony\Component\JsonStreamer\JsonStreamWriter;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Serializer\Exception\ExceptionInterface as SerializerExceptionInterface;
 use Symfony\Component\Serializer\NameConverter\CamelCaseToSnakeCaseNameConverter;
+use Symfony\Component\WebLink\JsonLinksetSerializer;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -137,6 +138,7 @@ final class Configuration implements ConfigurationInterface
                 ->booleanNode('enable_scalar')->defaultValue(class_exists(TwigBundle::class))->info('Enable Scalar API Reference')->end()
                 ->booleanNode('enable_entrypoint')->defaultTrue()->info('Enable the entrypoint')->end()
                 ->booleanNode('enable_docs')->defaultTrue()->info('Enable the docs')->end()
+                ->booleanNode('enable_api_catalog')->defaultValue(class_exists(JsonLinksetSerializer::class))->info('Enable the API catalog (RFC 9727) served at "/.well-known/api-catalog" by the "api_platform_well_known" routes. Requires the entrypoint and symfony/web-link 8.2 or later.')->end()
                 ->booleanNode('enable_head_request_optimization')->defaultTrue()->info('Skip response body construction on HEAD requests so collections are not iterated. Disable to process HEAD identically to GET.')->end()
                 ->booleanNode('enable_profiler')->defaultTrue()->info('Enable the data collector and the WebProfilerBundle integration.')->end()
                 ->booleanNode('enable_phpdoc_parser')->defaultTrue()->info('Enable resource metadata collector using PHPStan PhpDocParser.')->end()

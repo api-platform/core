@@ -95,6 +95,7 @@ use Symfony\Component\Serializer\NameConverter\CamelCaseToSnakeCaseNameConverter
 use Symfony\Component\Serializer\Normalizer\NumberNormalizer;
 use Symfony\Component\Uid\AbstractUid;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
+use Symfony\Component\WebLink\JsonLinksetSerializer;
 use Symfony\Component\Yaml\Yaml;
 use Twig\Environment;
 
@@ -193,6 +194,7 @@ final class ApiPlatformExtension extends Extension implements PrependExtensionIn
         $this->registerOAuthConfiguration($container, $config);
         $this->registerOpenApiConfiguration($container, $config, $loader);
         $this->registerSwaggerConfiguration($container, $config, $loader);
+        $this->registerApiCatalogConfiguration($container, $config, $loader);
         $this->registerJsonApiConfiguration($container, $formats, $loader, $config);
         $this->registerJsonLdHydraConfiguration($container, $formats, $loader, $config);
         $this->registerJsonHalConfiguration($formats, $loader);
@@ -739,6 +741,21 @@ final class ApiPlatformExtension extends Extension implements PrependExtensionIn
         }
         $container->setParameter('api_platform.swagger_ui.extra_configuration', $config['openapi']['swagger_ui_extra_configuration'] ?: $config['swagger']['swagger_ui_extra_configuration']);
         $container->setParameter('api_platform.scalar.extra_configuration', $config['openapi']['scalar_extra_configuration']);
+    }
+
+    private function registerApiCatalogConfiguration(ContainerBuilder $container, array $config, PhpFileLoader $loader): void
+    {
+        if ($config['enable_api_catalog'] && !class_exists(JsonLinksetSerializer::class)) {
+            throw new \LogicException('The API catalog cannot be enabled as it requires symfony/web-link 8.2 or later. Try running "composer require symfony/web-link:^8.2", or set "api_platform.enable_api_catalog" to false.');
+        }
+
+        // The catalog is anchored on the entrypoint
+        $enabled = $config['enable_api_catalog'] && $config['enable_entrypoint'];
+        $container->setParameter('api_platform.enable_api_catalog', $enabled);
+
+        if ($enabled) {
+            $loader->load('api_catalog.php');
+        }
     }
 
     private function registerJsonApiConfiguration(ContainerBuilder $container, array $formats, PhpFileLoader $loader, array $config): void

@@ -48,6 +48,7 @@ return static function (ContainerConfigurator $container) {
             service('api_platform.state_provider.main'),
             service('api_platform.state_processor.main'),
             '%api_platform.entrypoint_formats%',
+            service('api_platform.documentation.api_catalog_factory')->nullOnInvalid(),
         ]);
 
     $services->set('api_platform.action.documentation', DocumentationAction::class)

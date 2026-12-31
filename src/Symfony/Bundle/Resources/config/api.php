@@ -273,6 +273,7 @@ return function (ContainerConfigurator $container) {
             '%api_platform.enable_entrypoint%',
             '%api_platform.enable_docs%',
             '%api_platform.graphql.graphiql.enabled%',
+            '%api_platform.enable_api_catalog%',
         ])
         ->tag('routing.loader');
 

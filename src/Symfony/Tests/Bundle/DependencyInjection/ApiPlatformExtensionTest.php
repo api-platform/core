@@ -40,6 +40,7 @@ use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Doctrine\ORM\OptimisticLockException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RequiresMethod;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\McpBundle\McpBundle;
@@ -56,6 +57,7 @@ use Symfony\Component\JsonSchema\DefinitionProcessor\DefinitionProcessorInterfac
 use Symfony\Component\ObjectMapper\ObjectMapper;
 use Symfony\Component\ObjectMapper\ObjectMapperInterface;
 use Symfony\Component\Serializer\NameConverter\MetadataAwareNameConverter;
+use Symfony\Component\WebLink\JsonLinksetSerializer;
 
 class ApiPlatformExtensionTest extends TestCase
 {
@@ -324,6 +326,54 @@ class ApiPlatformExtensionTest extends TestCase
             'api_platform.upgrade.filter_command',
         ]);
         $this->assertServiceHasTags('api_platform.upgrade.filter_command', ['console.command']);
+    }
+
+    #[RequiresMethod(JsonLinksetSerializer::class, 'serialize')]
+    public function testApiCatalogIsEnabledByDefaultWithWebLink82(): void
+    {
+        (new ApiPlatformExtension())->load(self::DEFAULT_CONFIG, $this->container);
+
+        $this->assertTrue($this->container->getParameter('api_platform.enable_api_catalog'));
+        $this->assertContainerHas(['api_platform.documentation.api_catalog_factory', 'api_platform.action.api_catalog']);
+    }
+
+    #[RequiresMethod(JsonLinksetSerializer::class, 'serialize')]
+    public function testApiCatalogIsDisabledWithTheEntrypoint(): void
+    {
+        $config = self::DEFAULT_CONFIG;
+        $config['api_platform']['enable_entrypoint'] = false;
+
+        (new ApiPlatformExtension())->load($config, $this->container);
+
+        $this->assertFalse($this->container->getParameter('api_platform.enable_api_catalog'));
+        $this->assertNotContainerHasService('api_platform.documentation.api_catalog_factory');
+        $this->assertNotContainerHasService('api_platform.action.api_catalog');
+    }
+
+    public function testApiCatalogCanBeDisabled(): void
+    {
+        $config = self::DEFAULT_CONFIG;
+        $config['api_platform']['enable_api_catalog'] = false;
+
+        (new ApiPlatformExtension())->load($config, $this->container);
+
+        $this->assertFalse($this->container->getParameter('api_platform.enable_api_catalog'));
+        $this->assertNotContainerHasService('api_platform.action.api_catalog');
+    }
+
+    public function testApiCatalogRequiresWebLink82(): void
+    {
+        if (class_exists(JsonLinksetSerializer::class)) {
+            $this->markTestSkipped('symfony/web-link 8.2 or later is installed.');
+        }
+
+        $config = self::DEFAULT_CONFIG;
+        $config['api_platform']['enable_api_catalog'] = true;
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('The API catalog cannot be enabled as it requires symfony/web-link 8.2 or later.');
+
+        (new ApiPlatformExtension())->load($config, $this->container);
     }
 
     public function testSwaggerUiDisabledConfiguration(): void
