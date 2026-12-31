@@ -19,6 +19,7 @@ use ApiPlatform\JsonSchema\DefinitionNameFactory;
 use ApiPlatform\JsonSchema\DefinitionNameFactoryInterface;
 use ApiPlatform\JsonSchema\ResourceMetadataTrait;
 use ApiPlatform\JsonSchema\Schema;
+use ApiPlatform\JsonSchema\SchemaFactory as JsonSchemaFactory;
 use ApiPlatform\JsonSchema\SchemaFactoryAwareInterface;
 use ApiPlatform\JsonSchema\SchemaFactoryInterface;
 use ApiPlatform\JsonSchema\SchemaUriPrefixTrait;
@@ -120,12 +121,14 @@ final class SchemaFactory implements SchemaFactoryInterface, SchemaFactoryAwareI
 
         // We don't use the serializer context here as JSON:API doesn't leverage serializer groups for related resources.
         // That is done by query parameter. @see https://jsonapi.org/format/#fetching-includes
-        $jsonApiSerializerContext = $serializerContext;
+        $jsonSerializerContext = $jsonApiSerializerContext = $serializerContext;
         if (true === ($serializerContext[self::DISABLE_JSON_SCHEMA_SERIALIZER_GROUPS] ?? true) && $inputOrOutputClass === $className) {
             $jsonApiSerializerContext['groups'] = null;
+            // this JSON schema ignores the groups, it must not take the explicit definition name of the one that honors them
+            $jsonSerializerContext = [JsonSchemaFactory::OPENAPI_DEFINITION_NAME => null] + $jsonApiSerializerContext;
         }
 
-        $schema = $this->schemaFactory->buildSchema($className, 'json', $type, $operation, $schema, $jsonApiSerializerContext, $forceCollection);
+        $schema = $this->schemaFactory->buildSchema($className, 'json', $type, $operation, $schema, $jsonSerializerContext, $forceCollection);
         $definitionName = $this->definitionNameFactory->create($className, $format, $inputOrOutputClass, $operation, $jsonApiSerializerContext + ['schema_type' => $type]);
         if (Schema::TYPE_INPUT === $type) {
             $definitionName .= '.input';
