@@ -289,7 +289,7 @@ class IriConverterTest extends TestCase
         $resourceMetadataCollectionFactoryProphecy->create(Dummy::class)->shouldBeCalled()->willReturn(new ResourceMetadataCollection(Dummy::class, []));
 
         $iriConverter = $this->getIriConverter(null, $routerProphecy, null, $resourceMetadataCollectionFactoryProphecy, null, $skolemIriConverter);
-        $this->assertEquals($route, $iriConverter->getIriFromResource(Dummy::class, UrlGeneratorInterface::ABS_PATH, $operation));
+        $this->assertSame($route, $iriConverter->getIriFromResource(Dummy::class, UrlGeneratorInterface::ABS_PATH, $operation));
     }
 
     public function testSkolemDecisionIsMemoized(): void
@@ -541,7 +541,11 @@ class IriConverterTest extends TestCase
 
         $uriVariablesConverter = $this->createMock(UriVariablesConverterInterface::class);
         $uriVariablesConverter->expects($this->once())->method('convert')
-            ->with(['id' => '1'], Dummy::class, $this->callback(static fn (array $context): bool => $operation === $context['operation']))
+            ->with(['id' => '1'], Dummy::class, $this->callback(static function (array $context) use ($operation): bool {
+                self::assertSame($operation, $context['operation']);
+
+                return true;
+            }))
             ->willReturn(['id' => 1]);
 
         $iriConverter = $this->getUriVariablesIriConverter($this->getMatchingRouter('/dummies/1', ['id' => '1']), $operation, $uriVariablesConverter);
