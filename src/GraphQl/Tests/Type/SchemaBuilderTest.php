@@ -99,6 +99,15 @@ class SchemaBuilderTest extends TestCase
         $this->assertSame($typeFoo, $schema->getType('Foo'));
     }
 
+    public function testSchemaIsBuiltOnce(): void
+    {
+        $this->typesFactoryProphecy->getTypes()->willReturn([]);
+        $this->fieldsBuilderProphecy->getNodeQueryFields()->willReturn(['node_fields']);
+        $this->resourceNameCollectionFactoryProphecy->create()->shouldBeCalledOnce()->willReturn(new ResourceNameCollection());
+
+        $this->assertSame($this->schemaBuilder->getSchema(), $this->schemaBuilder->getSchema());
+    }
+
     public static function schemaProvider(): array
     {
         return [

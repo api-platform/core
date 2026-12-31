@@ -34,11 +34,18 @@ use GraphQL\Type\Schema;
  */
 final class SchemaBuilder implements SchemaBuilderInterface
 {
+    private ?Schema $schema = null;
+
     public function __construct(private readonly ResourceNameCollectionFactoryInterface $resourceNameCollectionFactory, private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory, private readonly TypesFactoryInterface $typesFactory, private readonly TypesContainerInterface $typesContainer, private readonly FieldsBuilderEnumInterface $fieldsBuilder)
     {
     }
 
     public function getSchema(): Schema
+    {
+        return $this->schema ??= $this->buildSchema();
+    }
+
+    private function buildSchema(): Schema
     {
         $types = $this->typesFactory->getTypes();
         foreach ($types as $typeId => $type) {
