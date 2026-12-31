@@ -165,9 +165,6 @@ final class ApiLoader extends Loader
         return self::TYPE === $type || self::TYPE_IRIS === $type;
     }
 
-    /**
-     * Load external files.
-     */
     private function loadExternalFiles(RouteCollection $routeCollection): void
     {
         $routeCollection->addCollection($this->fileLoader->load('docs.php'));
