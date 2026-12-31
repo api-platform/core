@@ -21,6 +21,7 @@ use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 final class UnprocessableValueException extends NotNormalizableValueException
 {
     public const TYPE_MISMATCH_ERROR = '13ff6cd3-d9ac-451a-af4a-846e8e36056f';
+    public const INVALID_VALUE_ERROR = '738a9b40-852b-4f95-898b-41cccaa99898';
 
     public function __construct(string $message, mixed $value, string $path, private readonly string $violationCode)
     {
