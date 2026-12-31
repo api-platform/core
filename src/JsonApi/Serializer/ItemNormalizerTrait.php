@@ -133,7 +133,7 @@ trait ItemNormalizerTrait
     {
         if ($this->useIriAsId) {
             $requested = $id;
-            $actual = $this->iriConverter->getIriFromResource($object);
+            $actual = $this->iriConverter->getIriFromResource($object, UrlGeneratorInterface::ABS_PATH, $operation);
         } elseif (\count($operation->getUriVariables() ?? []) > 1) {
             return;
         } else {
