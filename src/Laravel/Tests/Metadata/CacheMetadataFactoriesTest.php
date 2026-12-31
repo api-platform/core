@@ -123,7 +123,7 @@ class CacheMetadataFactoriesTest extends TestCase
         $decorated = $this->createMock(PropertyMetadataFactoryInterface::class);
         $decorated->expects($this->exactly(2))
             ->method('create')
-            ->willReturnCallback(static fn (string $resourceClass, string $property) => match ($property) {
+            ->willReturnCallback(static fn (string $resourceClass, string $property): ApiProperty => match ($property) {
                 'title' => $title,
                 'isbn' => $isbn,
                 default => throw new \LogicException(\sprintf('Unexpected property "%s".', $property)),

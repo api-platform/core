@@ -40,6 +40,7 @@ use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Symfony\Component\PropertyAccess\Exception\NoSuchPropertyException;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
+use Symfony\Component\PropertyAccess\PropertyPathInterface;
 use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use Symfony\Component\Serializer\Exception\UnexpectedValueException;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
@@ -676,7 +677,7 @@ class ItemNormalizerTest extends TestCase
         );
 
         $propertyMetadataFactory = $this->createMock(PropertyMetadataFactoryInterface::class);
-        $propertyMetadataFactory->method('create')->willReturnCallback(static function ($class, $property) {
+        $propertyMetadataFactory->method('create')->willReturnCallback(static function (string $class, string $property): ApiProperty {
             return match ($property) {
                 'id' => (new ApiProperty())->withReadable(true)->withIdentifier(true),
                 'name' => (new ApiProperty())->withReadable(true),
@@ -697,10 +698,10 @@ class ItemNormalizerTest extends TestCase
 
         $resourceClassResolver = $this->createMock(ResourceClassResolverInterface::class);
         $resourceClassResolver->method('getResourceClass')->willReturn(Dummy::class);
-        $resourceClassResolver->method('isResourceClass')->willReturnCallback(static fn ($class) => \in_array($class, [Dummy::class, RelatedDummy::class], true));
+        $resourceClassResolver->method('isResourceClass')->willReturnCallback(static fn (string $class) => \in_array($class, [Dummy::class, RelatedDummy::class], true));
 
         $propertyAccessor = $this->createMock(PropertyAccessorInterface::class);
-        $propertyAccessor->method('getValue')->willReturnCallback(static function ($object, $property) {
+        $propertyAccessor->method('getValue')->willReturnCallback(static function (object|array $object, string|PropertyPathInterface $property) {
             return match ($property) {
                 'id' => 1,
                 'name' => 'Dummy with relationships',
