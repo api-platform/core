@@ -127,7 +127,7 @@ class SchemaFactoryTest extends TestCase
 
         foreach ($resultSchema['allOf'] as $schema) {
             if (isset($schema['$ref'])) {
-                $this->assertEquals($schema['$ref'], '#/definitions/HalCollectionBaseSchema');
+                $this->assertEquals('#/definitions/HalCollectionBaseSchema', $schema['$ref']);
                 continue;
             }
 

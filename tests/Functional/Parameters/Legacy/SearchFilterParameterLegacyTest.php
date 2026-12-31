@@ -67,9 +67,9 @@ final class SearchFilterParameterLegacyTest extends ApiTestCase
         $this->assertEquals('baz', $a['hydra:member'][0]['foo']);
 
         $response = self::createClient()->request('GET', $route.'?order[foo]=asc');
-        $this->assertEquals($response->toArray()['hydra:member'][0]['foo'], 'bar');
+        $this->assertEquals('bar', $response->toArray()['hydra:member'][0]['foo']);
         $response = self::createClient()->request('GET', $route.'?order[foo]=desc');
-        $this->assertEquals($response->toArray()['hydra:member'][0]['foo'], 'foo');
+        $this->assertEquals('foo', $response->toArray()['hydra:member'][0]['foo']);
 
         $response = self::createClient()->request('GET', $route.'?searchPartial[foo]=az');
         $members = $response->toArray()['hydra:member'];
@@ -122,7 +122,7 @@ final class SearchFilterParameterLegacyTest extends ApiTestCase
         $route = 'legacy_search_filter_parameter';
         $response = self::createClient()->request('GET', $route.'?foo=baz');
         $a = $response->toArray();
-        $this->assertEquals($a['hydra:member'][0]['foo'], 'baz');
+        $this->assertEquals('baz', $a['hydra:member'][0]['foo']);
     }
 
     #[DataProvider('partialFilterParameterProviderForSearchFilterParameter')]

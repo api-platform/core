@@ -41,9 +41,9 @@ final class StringableSecurityParameterTest extends TestCase
     #[DataProvider('metadataProvider')]
     public function testOnMetadata(Metadata $metadata): void
     {
-        $this->assertSame($metadata->getSecurity(), 'stringable_security');
-        $this->assertSame($metadata->getSecurityPostDenormalize(), 'stringable_security_post_denormalize');
-        $this->assertSame($metadata->getSecurityPostValidation(), 'stringable_security_post_validation');
+        $this->assertSame('stringable_security', $metadata->getSecurity());
+        $this->assertSame('stringable_security_post_denormalize', $metadata->getSecurityPostDenormalize());
+        $this->assertSame('stringable_security_post_validation', $metadata->getSecurityPostValidation());
     }
 
     public static function metadataProvider(): \Generator
@@ -109,7 +109,7 @@ final class StringableSecurityParameterTest extends TestCase
             securityPostDenormalize: $stringableSecurityPostDenormalize,
         );
 
-        $this->assertSame($metadata->getSecurity(), 'stringable_security');
-        $this->assertSame($metadata->getSecurityPostDenormalize(), 'stringable_security_post_denormalize');
+        $this->assertSame('stringable_security', $metadata->getSecurity());
+        $this->assertSame('stringable_security_post_denormalize', $metadata->getSecurityPostDenormalize());
     }
 }

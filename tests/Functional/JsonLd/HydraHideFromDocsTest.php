@@ -39,7 +39,7 @@ class HydraHideFromDocsTest extends ApiTestCase
         ]);
 
         foreach ($response->toArray()['hydra:supportedClass'] as $supportedClass) {
-            $this->assertNotEquals($supportedClass['hydra:title'], 'HideHydraClass');
+            $this->assertNotEquals('HideHydraClass', $supportedClass['hydra:title']);
             if ('HideHydraOperation' === $supportedClass['hydra:title']) {
                 $this->assertEmpty($supportedClass['hydra:supportedOperation']);
             }

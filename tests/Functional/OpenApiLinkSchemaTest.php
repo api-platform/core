@@ -51,8 +51,8 @@ final class OpenApiLinkSchemaTest extends ApiTestCase
 
         $this->assertCount(2, $parameters);
         $this->assertSame(['parentId', 'id'], array_column($parameters, 'name'));
-        $this->assertSame($parameters[0]['name'], 'parentId');
-        $this->assertSame($parameters[1]['name'], 'id');
+        $this->assertSame('parentId', $parameters[0]['name']);
+        $this->assertSame('id', $parameters[1]['name']);
 
         $parentParam = $parameters[0];
         $idParam = $parameters[1];
@@ -99,7 +99,7 @@ final class OpenApiLinkSchemaTest extends ApiTestCase
         $this->assertArrayHasKey('/link_schema_parents_by_code/{parentCode}/children/{id}', $json['paths']);
         $byCodeParameters = $json['paths']['/link_schema_parents_by_code/{parentCode}/children/{id}']['get']['parameters'];
 
-        $this->assertSame($byCodeParameters[0]['name'], 'parentCode');
+        $this->assertSame('parentCode', $byCodeParameters[0]['name']);
         $parentCodeParam = $byCodeParameters[0];
 
         $this->assertNotNull($parentCodeParam);
@@ -107,7 +107,7 @@ final class OpenApiLinkSchemaTest extends ApiTestCase
         $this->assertTrue($parentCodeParam['required']);
         $this->assertSame(['type' => 'integer'], $parentCodeParam['schema']);
 
-        $this->assertSame($byCodeParameters[1]['name'], 'id');
+        $this->assertSame('id', $byCodeParameters[1]['name']);
         $parentId = $byCodeParameters[1];
 
         $this->assertNotNull($parentId);

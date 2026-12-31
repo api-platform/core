@@ -401,7 +401,7 @@ final class EagerLoadingExtension implements QueryCollectionExtensionInterface, 
 
             if (true !== $propertyMetadata->getFetchEager() && true !== $propertyMetadata->isReadableLink() && $this->resourceClassResolver?->isResourceClass($shapeTargetClass)) {
                 // a collection of IRIs is still initialized to render each IRI
-                if ($classMetadata->associationMappings[$association]['type'] & ClassMetadata::TO_MANY) {
+                if ($classMetadata->isCollectionValuedAssociation($association)) {
                     $relations[] = [$property, $association, $propertyMetadata, null, false];
                 }
 

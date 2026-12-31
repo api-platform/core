@@ -149,7 +149,7 @@ class SchemaFactoryTest extends TestCase
 
         $this->assertNull($resultSchema->getRootDefinitionKey());
         $this->assertTrue(isset($resultSchema['allOf'][0]['$ref']));
-        $this->assertEquals($resultSchema['allOf'][0]['$ref'], '#/definitions/JsonApiCollectionBaseSchema');
+        $this->assertEquals('#/definitions/JsonApiCollectionBaseSchema', $resultSchema['allOf'][0]['$ref']);
 
         $jsonApiCollectionBaseSchemaNoPagination = $resultSchema['definitions']['JsonApiCollectionBaseSchemaNoPagination'];
         $this->assertTrue(isset($jsonApiCollectionBaseSchemaNoPagination['properties']));

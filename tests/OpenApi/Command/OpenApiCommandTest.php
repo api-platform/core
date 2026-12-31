@@ -145,7 +145,7 @@ YAML;
 
         $assertExample($json['components']['schemas']['Issue6317']['properties'], 'id');
         $assertExample($json['components']['schemas']['Issue6317.jsonld']['allOf'][1]['properties'], 'id');
-        $this->assertEquals($json['components']['schemas']['Issue6317.jsonhal']['allOf'][1]['$ref'], '#/components/schemas/Issue6317');
+        $this->assertEquals('#/components/schemas/Issue6317', $json['components']['schemas']['Issue6317.jsonhal']['allOf'][1]['$ref']);
     }
 
     private function assertYaml(string $data): void
