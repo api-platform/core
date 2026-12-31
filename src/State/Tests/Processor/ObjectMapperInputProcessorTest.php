@@ -104,12 +104,12 @@ class ObjectMapperInputProcessorTest extends TestCase
         $entity = new \stdClass();
         $entity->id = 1;
         $result = new \stdClass();
-        $operation = new Post(class: \stdClass::class, map: true);
+        $operation = new Post(class: ObjectMapperInputDummy::class, input: ['class' => \stdClass::class], map: true);
 
         $objectMapper = $this->createMock(ObjectMapperInterface::class);
         $objectMapper->expects($this->once())
             ->method('map')
-            ->with($dto, \stdClass::class)
+            ->with($dto, ObjectMapperInputDummy::class)
             ->willReturn($entity);
 
         $decorated = $this->createMock(ProcessorInterface::class);
@@ -130,7 +130,7 @@ class ObjectMapperInputProcessorTest extends TestCase
         $mappedEntity = new \stdClass();
         $mappedEntity->id = 42;
         $result = new \stdClass();
-        $operation = new Post(class: \stdClass::class, map: true);
+        $operation = new Post(class: ObjectMapperInputDummy::class, input: ['class' => \stdClass::class], map: true);
 
         $request = new Request();
         $request->attributes->set('mapped_data', $existingEntity);

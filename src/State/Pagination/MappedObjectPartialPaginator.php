@@ -45,7 +45,7 @@ final class MappedObjectPartialPaginator implements \IteratorAggregate, PartialP
     public function getIterator(): \Traversable
     {
         foreach ($this->entities as $entity) {
-            yield $this->mapper->map($entity, $this->resourceClass);
+            yield $entity instanceof $this->resourceClass ? $entity : $this->mapper->map($entity, $this->resourceClass);
         }
     }
 }
