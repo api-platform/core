@@ -23,6 +23,7 @@ use ApiPlatform\Doctrine\Orm\Tests\Fixtures\Entity\PropertyCollectionIriOnlyRela
 use ApiPlatform\Doctrine\Orm\Tests\Fixtures\Entity\RelatedDummy;
 use ApiPlatform\Doctrine\Orm\Tests\Fixtures\Entity\ThirdLevel;
 use ApiPlatform\Doctrine\Orm\Tests\Fixtures\Entity\UnknownDummy;
+use ApiPlatform\Doctrine\Orm\Tests\Fixtures\Entity\UriTemplateEmbeddedRelation;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGenerator;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\Exception\PropertyNotFoundException;
@@ -30,8 +31,10 @@ use ApiPlatform\Metadata\Exception\ResourceClassNotFoundException;
 use ApiPlatform\Metadata\Exception\RuntimeException;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Property\Factory\AttributePropertyMetadataFactory;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
+use ApiPlatform\Metadata\Property\Factory\SerializerPropertyMetadataFactory;
 use ApiPlatform\Metadata\Property\PropertyNameCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
@@ -43,9 +46,12 @@ use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Serializer\Mapping\AttributeMetadata;
 use Symfony\Component\Serializer\Mapping\ClassMetadataInterface;
+use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactory;
 use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactoryInterface;
+use Symfony\Component\Serializer\Mapping\Loader\AttributeLoader;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\TypeInfo\Type;
 
@@ -1405,5 +1411,84 @@ class EagerLoadingExtensionTest extends TestCase
         $queryBuilder = $queryBuilderMock;
         $eagerExtensionTest = new EagerLoadingExtension($propertyNameCollectionFactoryMock, $propertyMetadataFactoryMock, 30);
         $eagerExtensionTest->applyToCollection($queryBuilder, new QueryNameGenerator(), PropertyCollectionIriOnly::class, new GetCollection(normalizationContext: [AbstractNormalizer::GROUPS => 'read']));
+    }
+
+    #[DataProvider('provideUriTemplateRelations')]
+    public function testJoinsUriTemplateRelationOnlyWhenEmbedded(string $format, bool $readableLink, ?ApiProperty $getterMetadata, bool $joined, array $serializedNameGroups = ['*']): void
+    {
+        $relation = 'propertyCollectionIriOnlyRelation';
+        $getter = 'embeddedRelation';
+        $relationMetadata = new ApiProperty(readable: true, readableLink: $readableLink, uriTemplate: '/property-collection-relations');
+
+        $propertyMetadataFactory = $this->createStub(PropertyMetadataFactoryInterface::class);
+        $propertyMetadataFactory->method('create')->willReturnCallback(static fn (string $class, string $property): ApiProperty => $getter === $property ? $getterMetadata : $relationMetadata);
+
+        $getterAttributeMetadata = new AttributeMetadata($getter);
+        $getterAttributeMetadata->setSerializedName($relation, $serializedNameGroups);
+        $serializerClassMetadata = $this->createStub(ClassMetadataInterface::class);
+        $serializerClassMetadata->method('getAttributesMetadata')->willReturn([$relation => new AttributeMetadata($relation)] + ($getterMetadata ? [$getter => $getterAttributeMetadata] : []));
+        $classMetadataFactory = $this->createStub(ClassMetadataFactoryInterface::class);
+        $classMetadataFactory->method('getMetadataFor')->willReturn($serializerClassMetadata);
+        $classMetadataFactory->method('hasMetadataFor')->willReturn(true);
+
+        $request = new Request();
+        $request->setRequestFormat($format);
+
+        $extension = new EagerLoadingExtension($this->createStub(PropertyNameCollectionFactoryInterface::class), $propertyMetadataFactory, classMetadataFactory: $classMetadataFactory);
+        $extension->applyToCollection($this->createQueryBuilderForRelation(PropertyCollectionIriOnly::class, $relation, $joined), new QueryNameGenerator(), PropertyCollectionIriOnly::class, new GetCollection(), ['request' => $request, AbstractNormalizer::GROUPS => ['read']]);
+    }
+
+    public static function provideUriTemplateRelations(): iterable
+    {
+        yield 'link only' => ['jsonhal', false, null, false];
+        yield 'embedded' => ['jsonhal', true, null, true];
+        yield 'embedded by another property' => ['jsonhal', false, new ApiProperty(readable: true, readableLink: true), true];
+        yield 'embedded by another property, serialized name of the active group' => ['jsonhal', false, new ApiProperty(readable: true, readableLink: true), true, ['read']];
+        yield 'embedded by a property which is not readable' => ['jsonhal', false, new ApiProperty(readable: false, readableLink: true), false];
+        yield 'JSON-LD never embeds' => ['jsonld', true, new ApiProperty(readable: true, readableLink: true), false];
+    }
+
+    #[DataProvider('provideGroupsOfUriTemplateRelations')]
+    public function testJoinsUriTemplateRelationDependingOnGroups(string $relation, array $groups, bool $joined): void
+    {
+        $classMetadataFactory = new ClassMetadataFactory(new AttributeLoader());
+        $propertyMetadataFactory = new SerializerPropertyMetadataFactory($classMetadataFactory, new AttributePropertyMetadataFactory());
+
+        $request = new Request();
+        $request->setRequestFormat('jsonhal');
+
+        $extension = new EagerLoadingExtension($this->createStub(PropertyNameCollectionFactoryInterface::class), $propertyMetadataFactory, classMetadataFactory: $classMetadataFactory);
+        $extension->applyToCollection($this->createQueryBuilderForRelation(UriTemplateEmbeddedRelation::class, $relation, $joined), new QueryNameGenerator(), UriTemplateEmbeddedRelation::class, new GetCollection(normalizationContext: [AbstractNormalizer::GROUPS => $groups]), ['request' => $request]);
+    }
+
+    public static function provideGroupsOfUriTemplateRelations(): iterable
+    {
+        yield 'link only' => ['relation', ['read'], false];
+        yield 'embedded' => ['relation', ['read', 'embed'], true];
+        yield 'renamed relation, link only' => ['renamedRelation', ['read'], false];
+        yield 'renamed relation, embedded' => ['renamedRelation', ['read', 'embed'], true];
+    }
+
+    private function createQueryBuilderForRelation(string $class, string $relation, bool $joined): QueryBuilder
+    {
+        $classMetadata = $this->createStub(ClassMetadata::class);
+        $classMetadata->associationMappings = [
+            $relation => ['fetch' => ClassMetadata::FETCH_LAZY, 'joinColumns' => [['nullable' => true]], 'targetEntity' => PropertyCollectionIriOnlyRelation::class],
+        ];
+        $relatedClassMetadata = $this->createStub(ClassMetadata::class);
+        $relatedClassMetadata->associationMappings = [];
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager->method('getClassMetadata')->willReturnMap([
+            [$class, $classMetadata],
+            [PropertyCollectionIriOnlyRelation::class, $relatedClassMetadata],
+        ]);
+
+        $queryBuilder = $this->createMock(QueryBuilder::class);
+        $queryBuilder->method('getRootAliases')->willReturn(['o']);
+        $queryBuilder->method('getDQLPart')->willReturn([]);
+        $queryBuilder->method('getEntityManager')->willReturn($entityManager);
+        $queryBuilder->expects($joined ? $this->once() : $this->never())->method('leftJoin')->with("o.$relation", "{$relation}_a1")->willReturnSelf();
+
+        return $queryBuilder;
     }
 }

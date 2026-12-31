@@ -74,6 +74,7 @@ final class XmlPropertyExtractor extends AbstractPropertyExtractor
                 'genId' => $this->phpize($property, 'genId', 'bool'),
                 'hydra' => $this->phpize($property, 'hydra', 'bool'),
                 'uriTemplate' => $this->phpize($property, 'uriTemplate', 'string'),
+                'queryParameters' => isset($property->queryParameters->values) ? $this->buildValues($property->queryParameters->values) : null,
                 'property' => $this->phpize($property, 'property', 'string'),
                 'nativeType' => $this->phpize($property, 'nativeType', 'string'),
             ];

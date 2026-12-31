@@ -145,6 +145,11 @@ XML_WRAP
         $this->buildValues($resource->addChild('extraProperties'), $values);
     }
 
+    private function buildQueryParameters(\SimpleXMLElement $resource, array $values): void
+    {
+        $this->buildValues($resource->addChild('queryParameters'), $values);
+    }
+
     private function buildValues(\SimpleXMLElement $resource, array $values): void
     {
         $node = $resource->addChild('values');

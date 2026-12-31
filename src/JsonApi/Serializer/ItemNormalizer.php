@@ -320,7 +320,10 @@ final class ItemNormalizer extends AbstractItemNormalizer
                         httpOperation: true
                     );
 
-                    $components['links'][$attribute] = $this->iriConverter->getIriFromResource($object, UrlGeneratorInterface::ABS_PATH, $operation, $childContext);
+                    if (null !== $iri = $this->getUriTemplateIri($object, $operation, $propertyMetadata->getQueryParameters(), $childContext)) {
+                        $components['links'][$attribute] = $iri;
+                    }
+
                     $cacheKey = null;
                 }
 

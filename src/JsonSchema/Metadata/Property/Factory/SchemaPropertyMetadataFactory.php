@@ -80,8 +80,9 @@ final class SchemaPropertyMetadataFactory implements PropertyMetadataFactoryInte
         }
 
         $propertySchema = $propertyMetadata->getSchema() ?? [];
+        $isUriTemplateLink = !$isInput && null !== $propertyMetadata->getUriTemplate();
 
-        if (null !== $propertyMetadata->getUriTemplate() || (!\array_key_exists('readOnly', $propertySchema) && false === $propertyMetadata->isWritable() && !$propertyMetadata->isInitializable())) {
+        if ($isUriTemplateLink || (!\array_key_exists('readOnly', $propertySchema) && false === $propertyMetadata->isWritable() && !$propertyMetadata->isInitializable())) {
             $propertySchema['readOnly'] = true;
         }
 
@@ -104,10 +105,10 @@ final class SchemaPropertyMetadataFactory implements PropertyMetadataFactoryInte
             $propertySchema['externalDocs'] = ['url' => $iri];
         }
 
-        return $propertyMetadata->withSchema($this->getTypeSchema($propertyMetadata, $propertySchema, $link));
+        return $propertyMetadata->withSchema($this->getTypeSchema($propertyMetadata, $propertySchema, $link, $isUriTemplateLink));
     }
 
-    private function getTypeSchema(ApiProperty $propertyMetadata, array $propertySchema, ?bool $link): array
+    private function getTypeSchema(ApiProperty $propertyMetadata, array $propertySchema, ?bool $link, bool $isUriTemplateLink): array
     {
         $type = $propertyMetadata->getNativeType();
 
@@ -117,7 +118,7 @@ final class SchemaPropertyMetadataFactory implements PropertyMetadataFactoryInte
         };
         $isResourceClass = $type?->isSatisfiedBy($typeIsResourceClass);
 
-        if (null !== $propertyMetadata->getUriTemplate() || (!\array_key_exists('readOnly', $propertySchema) && false === $propertyMetadata->isWritable() && !$propertyMetadata->isInitializable()) && !$className) {
+        if ($isUriTemplateLink || (!\array_key_exists('readOnly', $propertySchema) && false === $propertyMetadata->isWritable() && !$propertyMetadata->isInitializable()) && !$className) {
             $propertySchema['readOnly'] = true;
         }
 
@@ -137,7 +138,7 @@ final class SchemaPropertyMetadataFactory implements PropertyMetadataFactoryInte
             return $propertySchema;
         }
 
-        if ($type instanceof CollectionType && null !== $propertyMetadata->getUriTemplate()) {
+        if ($type instanceof CollectionType && $isUriTemplateLink) {
             $type = $type->getCollectionValueType();
         }
 

@@ -193,6 +193,25 @@ class SchemaPropertyMetadataFactoryTest extends TestCase
         $this->assertSame(['type' => 'string', 'format' => 'iri-reference', 'example' => 'https://example.com/'], $apiProperty->getSchema());
     }
 
+    public function testUriTemplateOnlyAffectsTheOutputSchema(): void
+    {
+        $resourceClassResolver = $this->createMock(ResourceClassResolverInterface::class);
+        $resourceClassResolver->method('isResourceClass')->willReturn(true);
+
+        $apiProperty = new ApiProperty(nativeType: Type::list(Type::object(Dummy::class)), writable: true, writableLink: false, uriTemplate: '/dummies');
+        $decorated = $this->createMock(PropertyMetadataFactoryInterface::class);
+        $decorated->method('create')->willReturn($apiProperty);
+
+        $schemaPropertyMetadataFactory = new SchemaPropertyMetadataFactory($resourceClassResolver, $decorated);
+        $iriSchema = ['type' => 'string', 'format' => 'iri-reference', 'example' => 'https://example.com/'];
+
+        $output = $schemaPropertyMetadataFactory->create(Dummy::class, 'relatedDummies', ['schema_type' => Schema::TYPE_OUTPUT]);
+        $this->assertSame(['readOnly' => true] + $iriSchema, $output->getSchema());
+
+        $input = $schemaPropertyMetadataFactory->create(Dummy::class, 'relatedDummies', ['schema_type' => Schema::TYPE_INPUT]);
+        $this->assertSame(['type' => 'array', 'items' => $iriSchema], $input->getSchema());
+    }
+
     public function testMixed(): void
     {
         $resourceClassResolver = $this->createMock(ResourceClassResolverInterface::class);
