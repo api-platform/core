@@ -258,6 +258,12 @@ final class ItemNormalizer extends AbstractItemNormalizer
         );
     }
 
+    public function reset(): void
+    {
+        parent::reset();
+        $this->componentsCache = [];
+    }
+
     /**
      * {@inheritdoc}
      */
@@ -414,6 +420,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
                     );
 
                     $components['links'][$attribute] = $this->iriConverter->getIriFromResource($object, UrlGeneratorInterface::ABS_PATH, $operation, $childContext);
+                    $cacheKey = null;
                 }
 
                 $components['relationships'][] = $relation;
@@ -424,7 +431,7 @@ final class ItemNormalizer extends AbstractItemNormalizer
             }
         }
 
-        if (false !== $context['cache_key']) {
+        if ($cacheKey && false !== $context['cache_key']) {
             $this->componentsCache[$cacheKey] = $components;
         }
 
