@@ -26,7 +26,7 @@ and add them using a configuration file or even while the server is
 running. ([Alur et al.](http://www.corej2eepatterns.com/InterceptingFilter.htm) describe this approach in detail under the name
 Intercepting Filter.)
 
-For API Platform 3, we refactored the whole metadata susbsytem to be more flexible, powerful, and covering more use cases.
+For API Platform 3, we refactored the whole metadata subsystem to be more flexible, powerful, and covering more use cases.
 This led to the refactoring of the two main interfaces allowing to plug a data source in API Platform: the state provider and the state processor interfaces.
 
 Leveraging these new interfaces, it should be possible to simplify the code base and to remove most code duplication by transforming most of the code currently
@@ -39,12 +39,12 @@ stored in the kernel event listeners and in the GraphQL resolvers in dedicated s
 3. Replace `PlaceholderController` by a controller calling the main `StateProcessor` and `StateProvider` objects directly.
 4. Remove the GraphQL resolvers, call the main `StateProcessor` and StateProvider objects directly.
 
-Consenquently, transforming the raw request body (e.g. the raw JSON document) to a PHP data structure will be the responsibility of a processor.
+Consequently, transforming the raw request body (e.g. the raw JSON document) to a PHP data structure will be the responsibility of a processor.
 The default one will use the Symfony Serializer component to do so, but this will give the opportunity to the user to replace this class by one using another Serializer if necessary.
 This will also allow the user to access the raw body if necessary, and will enable a whole class of optimizations, extra validations (e.g. validating a raw JSON string against a JSON Schema) etc.
 Similarly, transforming PHP data structures into strings to be stored in response bodies will now be the responsibility of a state provider.
 
-This will reduce the weigth of the code base and improve the whole design of API Platform.
+This will reduce the weight of the code base and improve the whole design of API Platform.
 
 This new design will also replace what we currently call [the "DTO" feature](https://api-platform.com/docs/core/dto/): a "data transformer" will now be just another state provider or processor.
 

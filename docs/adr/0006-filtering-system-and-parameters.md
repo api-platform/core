@@ -96,7 +96,7 @@ We need a way to instruct the program to parse query parameters and produce a li
 
 ## Considered Options
 
-Let's define a new Attribute `Parameter` that holds informations (filters, context, schema) tight to a parameter `key`. 
+Let's define a new Attribute `Parameter` that holds information (filters, context, schema) tight to a parameter `key`. 
 
 ```php
 namespace ApiPlatform\Metadata;
@@ -253,7 +253,7 @@ class UuidParameter implements ParameterProviderInterface {
 
 ### Filters
 
-Filters should remain mostly unchanged, the current informations about the `property` to filter should also be specified inside a `Parameter`.
+Filters should remain mostly unchanged, the current information about the `property` to filter should also be specified inside a `Parameter`.
 They alter the Doctrine/Elasticsearch Query, therefore we need one interface per persistence layer supported. The current logic within API Platform is:
 
 ```php
