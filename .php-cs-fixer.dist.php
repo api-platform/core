@@ -29,6 +29,8 @@ $finder = PhpCsFixer\Finder::create()
     ])
     ->notPath('tests/Fixtures/app/config/reference.php')
     ->notPath('src/Symfony/Bundle/DependencyInjection/Configuration.php')
+    // Property hooks need PHP 8.4, the fixer runs on PHP 8.3
+    ->notPath('src/Doctrine/Common/Tests/Fixtures/PropertyHooks/PersistProcessorTestHookedStub.php')
     ->append([
         'tests/Fixtures/app/console',
     ]);

@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace ApiPlatform\Doctrine\Common\Tests\State;
 
 use ApiPlatform\Doctrine\Common\State\PersistProcessor;
+use ApiPlatform\Doctrine\Common\Tests\Fixtures\PropertyHooks\PersistProcessorTestHookedStub;
+use ApiPlatform\Doctrine\Common\Tests\Fixtures\PropertyHooks\PersistProcessorTestHookTargetStub;
 use ApiPlatform\Doctrine\Common\Tests\Fixtures\TestBundle\Entity\Dummy;
 use ApiPlatform\Doctrine\Common\Tests\Fixtures\TestBundle\Entity\DummyWithUninitializedProperties;
 use ApiPlatform\Metadata\Get;
@@ -31,6 +33,7 @@ use Doctrine\Persistence\Mapping\ClassMetadata as PersistenceClassMetadata;
 use Doctrine\Persistence\Mapping\RuntimeReflectionService;
 use Doctrine\Persistence\ObjectManager;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\TestCase;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Prophecy\Prediction\CallPrediction;
@@ -252,6 +255,47 @@ class PersistProcessorTest extends TestCase
         $this->assertSame($device, $result);
         $this->assertSame($userReference, $device->user);
         $this->assertSame('device-uuid', $device->id);
+    }
+
+    #[RequiresPhp('>= 8.4.0')]
+    public function testPersistPutDoesNotCopyVirtualProperties(): void
+    {
+        $previousTarget = new PersistProcessorTestHookTargetStub();
+        $previousTarget->status = 'previous';
+        $managed = new PersistProcessorTestHookedStub();
+        $managed->id = 'hooked-id';
+        $managed->target = $previousTarget;
+
+        $newTarget = new PersistProcessorTestHookTargetStub();
+        $newTarget->status = 'new';
+        $data = new PersistProcessorTestHookedStub();
+        $data->target = $newTarget;
+
+        $classMetadata = new ORMClassMetadata(PersistProcessorTestHookedStub::class);
+        $classMetadata->mapField(['fieldName' => 'id', 'type' => 'string', 'id' => true]);
+        $classMetadata->wakeupReflection(new RuntimeReflectionService());
+
+        $managerProphecy = $this->prophesize(EntityManagerInterface::class);
+        $managerProphecy->getClassMetadata(PersistProcessorTestHookedStub::class)->willReturn($classMetadata);
+        $managerProphecy->getReference(PersistProcessorTestHookedStub::class, 'hooked-id')->willReturn($managed);
+        $managerProphecy->contains($managed)->willReturn(true);
+        $managerProphecy->flush()->shouldBeCalled();
+        $managerProphecy->refresh($managed)->shouldBeCalled();
+
+        $managerRegistryProphecy = $this->prophesize(ManagerRegistry::class);
+        $managerRegistryProphecy->getManagerForClass(PersistProcessorTestHookedStub::class)->willReturn($managerProphecy->reveal());
+
+        $result = (new PersistProcessor($managerRegistryProphecy->reveal()))->process(
+            $data,
+            new Put(extraProperties: ['standard_put' => true]),
+            ['id' => 'hooked-id'],
+            ['previous_data' => $managed],
+        );
+
+        $this->assertSame($managed, $result);
+        $this->assertSame($newTarget, $managed->target);
+        $this->assertSame('new', $managed->status);
+        $this->assertSame('previous', $previousTarget->status, 'The virtual property was copied onto the previous target.');
     }
 
     private function createRelationMetadata(): PersistenceClassMetadata
