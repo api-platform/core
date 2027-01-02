@@ -15,9 +15,11 @@ namespace ApiPlatform\Elasticsearch\Tests\Filter;
 
 use ApiPlatform\Elasticsearch\Filter\ConstantScoreFilterInterface;
 use ApiPlatform\Elasticsearch\Filter\TermFilter;
+use ApiPlatform\Elasticsearch\Serializer\NameConverter\InnerFieldsNameConverter;
 use ApiPlatform\Elasticsearch\Tests\Fixtures\Foo;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\Exception\InvalidArgumentException;
+use ApiPlatform\Metadata\Exception\PropertyNotFoundException;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
@@ -27,6 +29,7 @@ use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
+use Symfony\Component\Serializer\NameConverter\CamelCaseToSnakeCaseNameConverter;
 use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 use Symfony\Component\TypeInfo\Type;
 
@@ -116,6 +119,34 @@ class TermFilterTest extends TestCase
         self::assertEquals(
             ['bool' => ['must' => [['nested' => ['path' => 'foo', 'query' => ['term' => ['foo.bar' => 'Krupicka']]]]]]],
             $termFilter->apply([], Foo::class, null, ['filters' => ['foo.bar' => 'Krupicka']])
+        );
+    }
+
+    public function testApplyWithNestedArrayPropertyAndNameConverter(): void
+    {
+        $propertyMetadataFactory = $this->createStub(PropertyMetadataFactoryInterface::class);
+        $propertyMetadataFactory->method('create')->willReturnCallback(static fn (string $resourceClass, string $property): ApiProperty => match ($property) {
+            'relatedFoos' => (new ApiProperty())->withNativeType(Type::list(Type::object(Foo::class))),
+            'bar' => (new ApiProperty())->withNativeType(Type::string()),
+            default => throw new PropertyNotFoundException(),
+        });
+
+        $resourceClassResolver = $this->createStub(ResourceClassResolverInterface::class);
+        $resourceClassResolver->method('isResourceClass')->willReturn(true);
+
+        $termFilter = new TermFilter(
+            $this->createStub(PropertyNameCollectionFactoryInterface::class),
+            $propertyMetadataFactory,
+            $resourceClassResolver,
+            $this->createStub(IriConverterInterface::class),
+            $this->createStub(PropertyAccessorInterface::class),
+            new InnerFieldsNameConverter(new CamelCaseToSnakeCaseNameConverter()),
+            ['relatedFoos.bar' => null]
+        );
+
+        self::assertSame(
+            ['bool' => ['must' => [['nested' => ['path' => 'related_foos', 'query' => ['term' => ['related_foos.bar' => 'Krupicka']]]]]]],
+            $termFilter->apply([], Foo::class, null, ['filters' => ['relatedFoos.bar' => 'Krupicka']])
         );
     }
 
