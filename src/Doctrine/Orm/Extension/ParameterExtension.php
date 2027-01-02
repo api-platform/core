@@ -18,10 +18,12 @@ use ApiPlatform\Doctrine\Orm\Filter\FilterInterface;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ParameterNotFound;
+use ApiPlatform\State\Util\RequestParser;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 
 /**
@@ -50,7 +52,7 @@ final class ParameterExtension implements QueryCollectionExtensionInterface, Que
      */
     private function applyFilter(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void
     {
-        foreach ($operation?->getParameters() ?? [] as $parameter) {
+        foreach ($this->getParametersInRequestOrder($operation, $context) as $parameter) {
             if (null === ($v = $parameter->getValue()) || $v instanceof ParameterNotFound) {
                 continue;
             }
@@ -76,6 +78,52 @@ final class ParameterExtension implements QueryCollectionExtensionInterface, Que
                 ['filters' => $values, 'parameter' => $parameter] + $context
             );
         }
+    }
+
+    private function getParametersInRequestOrder(?Operation $operation, array $context): iterable
+    {
+        $parameters = $operation?->getParameters();
+        if (null === $parameters) {
+            return [];
+        }
+
+        $request = $context['request'] ?? null;
+        $queryString = $request instanceof Request ? RequestParser::getQueryString($request) : null;
+        if (null === $queryString) {
+            return $parameters;
+        }
+
+        $positions = [];
+        foreach (explode('&', $queryString) as $i => $pair) {
+            $positions[urldecode(explode('=', $pair, 2)[0])] ??= $i;
+        }
+
+        $requested = [];
+        $others = [];
+        foreach ($parameters as $parameter) {
+            $position = $positions[$parameter->getKey()] ?? null;
+            if (null === $position) {
+                $others[] = $parameter;
+                continue;
+            }
+
+            $requested[$position][] = $parameter;
+        }
+
+        ksort($requested);
+
+        $ordered = [];
+        foreach ($requested as $group) {
+            foreach ($group as $parameter) {
+                $ordered[] = $parameter;
+            }
+        }
+
+        foreach ($others as $parameter) {
+            $ordered[] = $parameter;
+        }
+
+        return $ordered;
     }
 
     /**
