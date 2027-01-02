@@ -42,4 +42,17 @@ final class PaginationLinksTest extends ApiTestCase
         $this->assertSame('/jsonapi_page_links_dummies?page%5Bpage%5D=1', $links['prev']);
         $this->assertSame('/jsonapi_page_links_dummies?page%5Bpage%5D=3', $links['next']);
     }
+
+    public function testPageAfterTheLastPageOmitsNext(): void
+    {
+        $response = self::createClient()->request('GET', '/jsonapi_page_links_dummies?page[page]=5', [
+            'headers' => ['Accept' => 'application/vnd.api+json'],
+        ]);
+
+        $this->assertResponseIsSuccessful();
+        $links = $response->toArray()['links'];
+        $this->assertSame('/jsonapi_page_links_dummies?page%5Bpage%5D=5', $links['self']);
+        $this->assertSame('/jsonapi_page_links_dummies?page%5Bpage%5D=4', $links['last']);
+        $this->assertArrayNotHasKey('next', $links);
+    }
 }
