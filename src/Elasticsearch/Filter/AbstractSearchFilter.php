@@ -59,9 +59,9 @@ abstract class AbstractSearchFilter extends AbstractFilter implements ConstantSc
                 continue;
             }
 
-            $property = null === $this->nameConverter ? $property : $this->nameConverter->normalize($property, $resourceClass, null, $context);
             $nestedPath = $this->getNestedFieldPath($resourceClass, $property);
             $nestedPath = null === $nestedPath || null === $this->nameConverter ? $nestedPath : $this->nameConverter->normalize($nestedPath, $resourceClass, null, $context);
+            $property = null === $this->nameConverter ? $property : $this->nameConverter->normalize($property, $resourceClass, null, $context);
 
             $searches[] = $this->getQuery($property, $values, $nestedPath);
         }
