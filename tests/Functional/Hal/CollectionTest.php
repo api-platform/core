@@ -83,6 +83,19 @@ final class CollectionTest extends ApiTestCase
         $this->assertSame([10], array_column($body['_embedded']['item'], 'id'));
     }
 
+    public function testPageAfterTheLastPageOmitsNext(): void
+    {
+        $response = self::createClient()->request('GET', '/hal_collection_paged?page=5', [
+            'headers' => ['Accept' => 'application/hal+json'],
+        ]);
+        $this->assertResponseIsSuccessful();
+        $body = $response->toArray();
+        $this->assertSame('/hal_collection_paged?page=5', $body['_links']['self']['href']);
+        $this->assertSame('/hal_collection_paged?page=4', $body['_links']['last']['href']);
+        $this->assertArrayNotHasKey('next', $body['_links']);
+        $this->assertArrayNotHasKey('_embedded', $body);
+    }
+
     public function testPartialPaginationDropsFirstAndLast(): void
     {
         $response = self::createClient()->request('GET', '/hal_collection_paged?page=2&partial=1', [

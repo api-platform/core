@@ -64,7 +64,7 @@ final class CollectionNormalizer extends AbstractCollectionNormalizer
                 $data['links']['prev'] = $this->createPageIri($parsed, $currentPage - 1., $urlGenerationStrategy);
             }
 
-            if (null !== $lastPage && $currentPage !== $lastPage || null === $lastPage && $pageTotalItems >= $itemsPerPage) {
+            if (null !== $lastPage && $currentPage < $lastPage || null === $lastPage && $pageTotalItems >= $itemsPerPage) {
                 $data['links']['next'] = $this->createPageIri($parsed, $currentPage + 1., $urlGenerationStrategy);
             }
         }
